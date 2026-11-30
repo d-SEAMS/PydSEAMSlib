@@ -1,5 +1,5 @@
 # Copyright (c) d-SEAMS developers
-"""The tutorial job imports the 2.14 frame.
+"""The tutorial job imports the package matching the source tree.
 
 PyPI ``pydseamslib`` 2.11.1 has no ``dseams.userframe``, its ``chill_plus``
 has no ``graph`` argument, and it labels the mixed TIP4P dump 12
@@ -8,14 +8,19 @@ one on ``sys.path``.
 """
 
 import inspect
+from pathlib import Path
+import tomllib
 
 
-def test_frame_is_the_in_tree_214_package():
+def test_frame_is_the_in_tree_package():
     import dseams
     import pydseams
     from dseams import userframe
 
-    assert dseams.__version__ == "2.14.3"
-    assert pydseams.__version__ == "2.14.3"
+    project = Path(__file__).resolve().parents[3] / "pyproject.toml"
+    with project.open("rb") as stream:
+        expected_version = tomllib.load(stream)["project"]["version"]
+    assert dseams.__version__ == expected_version
+    assert pydseams.__version__ == expected_version
     assert "graph" in inspect.signature(userframe.Frame.chill_plus).parameters
     assert "edge" in inspect.signature(userframe.Frame.cages_by_signature).parameters
