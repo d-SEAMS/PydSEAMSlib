@@ -345,10 +345,12 @@ def discretize_nmax(n_max, edges):
     Parameters
     ----------
     n_max : array_like
-        Largest cage cluster per frame (``X[:, 1]``).
+        Largest cage cluster per frame, from the ``n_max`` feature column.
     edges : sequence of float
-        Increasing bin edges; state ``i`` is ``edges[i] <= n_max < edges[i+1]``,
-        below the first edge is state 0, at or above the last is the last.
+        Increasing thresholds. State 0 is below the first threshold.
+        State ``i`` includes values from ``edges[i - 1]`` up to
+        ``edges[i]``, excluding the upper edge. Values at or above the
+        final threshold have state ``len(edges)``.
 
     Returns
     -------

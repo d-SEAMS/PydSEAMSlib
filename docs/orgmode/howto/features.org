@@ -74,22 +74,25 @@ and deterministic.
 
 * deeptime
 
-~discretize_nmax~ bins the largest-cluster series (~X[:, 1]~) into
-integer states for ~deeptime.markov.msm.MaximumLikelihoodMSM~.
-~to_deeptime~ fits a time-lagged independent component analysis (TICA)
-model on the full feature matrix:
+Look up the ~n_max~ column by name and bin it into integer states. Each
+state records how many thresholds the largest cluster size reaches.
 
 #+begin_src python
-dtrajs = discretize_nmax(X[:, 1], edges=[10, 50, 150, 400])
+column = feat.feature_names.index("n_max")
+dtrajs = discretize_nmax(X[:, column], edges=[10, 50, 150, 400])
 print("discrete states:", dtrajs)
 #+end_src
 
-With ~deeptime~ installed:
+For a longer trajectory, install ~deeptime~ and fit a time-lagged
+independent component analysis (TICA) model. The matrix must have more
+frames than the lag. Here ~X_long~ is the feature matrix from that
+trajectory and the lag is five saved frames.
 
 #+begin_src text
 from pydseams.features import to_deeptime
 
-msm = to_deeptime(X, lagtime=5)
+tica = to_deeptime(X_long, lagtime=5)
+projection = tica.transform(X_long)
 #+end_src
 
 * PyEMMA
