@@ -28,13 +28,38 @@ def iter_trajectory(
     cutoff=None,
     bonded="auto",
 ):
-    """Yield frames selected by atom and residue names through readcon.
+    """Read periodic frames selected by atom and residue names.
 
-    Coordinate-only formats such as XTC and TRR take a labelled topology
-    with the same atom count and order. Indices follow Python slicing.
-    Each selected residue contributes one centre and its named hydrogens.
-    Coordinates are in angstroms. Frames retain the full periodic cell.
-    Install the readcon extra to use this reader.
+    Parameters
+    ----------
+    path : str or path-like
+        Trajectory to read. Install the ``readcon`` extra to use this reader.
+    atom_name : str
+        Name of the centre atom. Each selected residue must contain one
+        matching centre.
+    topology : str or path-like, optional
+        Labelled topology with the same atom count and order as the
+        trajectory. Provide it for coordinate-only formats such as XTC
+        and TRR.
+    residue_name : str, optional
+        Name of the residue to select. By default, consider all residues.
+    hydrogen_names : str or sequence of str, optional
+        Hydrogen sites in each selected residue. Include these sites for
+        the hydrogen-bond graph.
+    start, stop, stride : int, optional
+        Zero-based start, exclusive stop and positive step in frames.
+        By default, read every frame.
+    cutoff : float, optional
+        Neighbour cutoff in angstroms. By default, use the configured cutoff.
+    bonded : {"auto", "hbond", "cutoff"}, optional
+        Neighbour graph. By default, select the hydrogen-bond graph when
+        hydrogen coordinates are available.
+
+    Yields
+    ------
+    Frame
+        Selected centres and their hydrogens in angstroms. Each frame
+        retains the periodic cell and the one-based trajectory frame number.
     """
     import numpy as np
     import readcon

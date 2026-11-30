@@ -43,6 +43,16 @@ Constructors
 Package-level aliases: ``pydseams.from_ase``, ``from_arrays``,
 ``from_xyz``, ``from_chemfiles``, ``from_con``.
 
+``from_arrays(numbers=...)`` stores one integer type code per analysed
+atom as ``c_type``. Use the same codes when selecting species in later
+analyses.
+
+``pydseams.iter_trajectory`` selects sites by residue and atom name
+across multiple frames. For XTC and TRR, supply a matching labelled
+topology and install the ``readcon`` extra. See
+`Count hydrogen bonds in water <../tutorials/hydrogen-bonds.rst>`_
+for an example with water oxygens and hydrogens.
+
 Geometry and graphs
 ~~~~~~~~~~~~~~~~~~~
 

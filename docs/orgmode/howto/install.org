@@ -31,6 +31,7 @@ pip install 'pydseamslib[mdanalysis]'
 | ~pip install 'pydseamslib[ase]'~ | ~from_ase~, ~Frame.to_ase~ |
 | ~pip install 'pydseamslib[solvis]'~ | ~to_solvis~ (includes ASE) |
 | ~pip install 'pydseamslib[mdanalysis]'~ | ~pydseams.adapters.IceStates~ |
+| ~python -m pip install 'pydseamslib[readcon]'~ | ~iter_trajectory~ with atom and residue selection from a labelled topology (includes ASE) |
 
 Without the corresponding extra, ~from_ase~, ~to_ase~, ~to_solvis~, and
 ~IceStates~ raise ~ImportError~ explaining which extra to install.

@@ -3,7 +3,7 @@ Tutorials
 =========
 
 
-Start with `Quickstart <../quickstart.rst>`_ to install Python and
+Start with `Quickstart <../quickstart.rst>`_ to install the package and
 classify a cell built in memory. Then choose a tutorial for the structure
 you want to measure.
 

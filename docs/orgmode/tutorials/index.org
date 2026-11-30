@@ -2,7 +2,7 @@
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil num:nil
 
-Start with [[file:../quickstart.org][Quickstart]] to install Python and
+Start with [[file:../quickstart.org][Quickstart]] to install the package and
 classify a cell built in memory. Then choose a tutorial for the structure
 you want to measure.
 
