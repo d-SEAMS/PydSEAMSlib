@@ -41,6 +41,7 @@ ORG_PAGES = [
     "docs/orgmode/tutorials/bulk-ice.org",
     "docs/orgmode/tutorials/classify-ice.org",
     "docs/orgmode/tutorials/confined-water.org",
+    "docs/orgmode/tutorials/hydrogen-bonds.org",
     "docs/orgmode/tutorials/ice-and-clathrate.org",
     "docs/orgmode/tutorials/order-parameters.org",
     "docs/orgmode/tutorials/paper-figures.org",

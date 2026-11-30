@@ -22,6 +22,8 @@ Available tutorials
     +----------------------------------------------+--------------------------------------------------------------------------------+
     | `Ice and clathrate <ice-and-clathrate.rst>`_ | CHILL+ stars and signature cages on sI clathrate                               |
     +----------------------------------------------+--------------------------------------------------------------------------------+
+    | `Hydrogen bonds <hydrogen-bonds.rst>`_       | Count unique water pairs in a frame and a labelled trajectory                  |
+    +----------------------------------------------+--------------------------------------------------------------------------------+
     | `Primitive rings <rings.rst>`_               | Hydrogen-bond and cutoff primitive ring census                                 |
     +----------------------------------------------+--------------------------------------------------------------------------------+
     | `Order parameters <order-parameters.rst>`_   | Steinhardt q\ :sub:`l`\ and the Lechner-Dellago average                        |

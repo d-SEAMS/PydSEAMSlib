@@ -152,6 +152,7 @@ framework.
    tutorials/dseams
    tutorials/bulk-ice
    tutorials/ice-and-clathrate
+   tutorials/hydrogen-bonds
    tutorials/rings
    tutorials/order-parameters
    tutorials/confined-water

@@ -13,6 +13,7 @@ Tutorials are learning-oriented. Follow them in order to learn the
 | [[file:dseams.md][dseams]] | CHILL+, q4/q6, rings, and cages on NumPy arrays through ~import dseams~ |
 | [[file:bulk-ice.org][Bulk ice]] | Compare cutoff CHILL+, mutual-4 CHILL+, and cages on mixed TIP4P and cubic ice |
 | [[file:ice-and-clathrate.org][Ice and clathrate]] | CHILL+ stars and signature cages on sI clathrate |
+| [[file:hydrogen-bonds.org][Hydrogen bonds]] | Count unique water pairs in a frame and a labelled trajectory |
 | [[file:rings.org][Primitive rings]] | Hydrogen-bond and cutoff primitive ring census |
 | [[file:order-parameters.org][Order parameters]] | Steinhardt q_l and the Lechner-Dellago average |
 | [[file:confined-water.org][Confined water]] | In-plane RDF, monolayer rings, and prisms |
