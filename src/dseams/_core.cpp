@@ -2,12 +2,16 @@
 // Nanobind front. Arrays are the caller's buffers; the C API reads them in place.
 
 #include <seams.h>
+#include <array>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
+#include <nanobind/stl/array.h>
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/vector.h>
 
 namespace nb = nanobind;
 
@@ -52,6 +56,39 @@ struct Frame {
     Frame &operator=(const Frame &) = delete;
 };
 
+struct HbondLifetimeAccumulator {
+    seams_hbond_tcf *handle = nullptr;
+
+    HbondLifetimeAccumulator(size_t max_lag, size_t origin_stride, double dt, bool directed) {
+        check(seams_hbond_tcf_create(max_lag, origin_stride, dt, directed, &handle));
+    }
+    ~HbondLifetimeAccumulator() { seams_hbond_tcf_destroy(handle); }
+    HbondLifetimeAccumulator(const HbondLifetimeAccumulator &) = delete;
+    HbondLifetimeAccumulator &operator=(const HbondLifetimeAccumulator &) = delete;
+
+    void push(const std::vector<std::array<int, 2>> &edges) {
+        std::vector<int> donors;
+        std::vector<int> acceptors;
+        donors.reserve(edges.size());
+        acceptors.reserve(edges.size());
+        for (const auto &[donor, acceptor] : edges) {
+            donors.push_back(donor);
+            acceptors.push_back(acceptor);
+        }
+        check(seams_hbond_tcf_push(handle, donors.data(), acceptors.data(), edges.size()));
+    }
+
+    nb::tuple curve() const {
+        size_t count = 0;
+        check(seams_hbond_tcf_curve(handle, nullptr, nullptr, nullptr, nullptr, 0, &count));
+        std::vector<double> lag_time(count), intermittent(count), continuous(count);
+        std::vector<size_t> n_origins(count);
+        check(seams_hbond_tcf_curve(handle, lag_time.data(), intermittent.data(),
+                                    continuous.data(), n_origins.data(), count, &count));
+        return nb::make_tuple(lag_time, intermittent, continuous, n_origins);
+    }
+};
+
 } // namespace
 
 NB_MODULE(_core, m) {
@@ -64,6 +101,11 @@ NB_MODULE(_core, m) {
     m.def("version", []() { return std::string(seams_version_string()); });
     m.def("set_num_threads", [](int n) { check(seams_set_num_threads(n)); });
     m.def("num_threads", []() { return seams_get_num_threads(); });
+
+    nb::class_<HbondLifetimeAccumulator>(m, "HbondLifetimeAccumulator")
+        .def(nb::init<size_t, size_t, double, bool>())
+        .def("push", &HbondLifetimeAccumulator::push)
+        .def("curve", &HbondLifetimeAccumulator::curve);
 
     nb::class_<Frame>(m, "Frame")
         .def(nb::init<>())

@@ -12,6 +12,7 @@ waters and 256 primitive six-rings. ``core_counts.check`` asserts both.
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -214,6 +215,65 @@ def rings(positions, box, cutoff=3.5, max_depth=6):
     frame = Frame()
     frame.set_frame(pos, _as_box(box))
     return frame.rings(cutoff, max_depth)
+
+
+@dataclass(frozen=True)
+class HbondLifetime:
+    """Hydrogen-bond correlation and survival at each lag.
+
+    Attributes
+    ----------
+    lag_time : numpy.ndarray
+        Lag times in the same unit as the frame spacing.
+    intermittent : numpy.ndarray
+        Fraction of starting bonds present at the lag, including reformed bonds.
+    continuous : numpy.ndarray
+        Fraction of starting bonds present at every saved frame through the lag.
+    n_origins : numpy.ndarray
+        Number of starting bond observations contributing at each lag.
+    """
+
+    lag_time: np.ndarray
+    intermittent: np.ndarray
+    continuous: np.ndarray
+    n_origins: np.ndarray
+
+
+def hbond_lifetime(edge_sets, *, dt, max_lag=0, origin_stride=1, directed=True):
+    """Measure hydrogen-bond persistence from consecutive frames.
+
+    Parameters
+    ----------
+    edge_sets : iterable of iterable of tuple of int
+        One collection of (donor, acceptor) ids per saved frame. Keep the ids
+        consistent across frames and include empty collections for frames
+        without bonds. Duplicate edges in a frame count once.
+    dt : float
+        Positive, uniform time spacing between saved frames.
+    max_lag : int, default=0
+        Maximum lag in frames. Zero includes all lags.
+    origin_stride : int, default=1
+        Spacing between time origins in frames.
+    directed : bool, default=True
+        Preserve donor and acceptor roles. With False, either orientation
+        represents the same pair.
+
+    Returns
+    -------
+    HbondLifetime
+        Intermittent correlation, continuous survival and starting bond counts
+        on the same lag grid.
+    """
+    accumulator = _core.HbondLifetimeAccumulator(max_lag, origin_stride, dt, directed)
+    for edges in edge_sets:
+        accumulator.push(list(edges))
+    lag_time, intermittent, continuous, n_origins = accumulator.curve()
+    return HbondLifetime(
+        np.asarray(lag_time, dtype=np.float64),
+        np.asarray(intermittent, dtype=np.float64),
+        np.asarray(continuous, dtype=np.float64),
+        np.asarray(n_origins, dtype=np.uintp),
+    )
 
 
 def _reduced_cell(vectors):
