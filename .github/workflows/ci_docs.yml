@@ -53,6 +53,12 @@ jobs:
             sphinx-design sphinxcontrib-bibtex sphinx-contributors \
             sphinxcontrib-mermaid sphinx-sitemap
           sphinx-build -b html docs/source html
+      - name: Check gallery images in the Pages artifact
+        run: |
+          for figure in interface brine sii sh; do
+            grep -F "src=\"../_images/$figure.png\"" html/tutorials/paper-figures.html
+            test -s "html/_images/$figure.png"
+          done
       - name: SEO metadata
         run: |
           python docs/check_seo.py --self-test
