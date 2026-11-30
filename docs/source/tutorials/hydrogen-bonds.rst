@@ -8,7 +8,7 @@ bond between them, then repeat the same analysis on a trajectory.
 
 .. code:: bash
 
-    python -m pip install 'pydseamslib==2.14.3'
+    python -m pip install 'pydseamslib==2.15.0'
 
 Build and check a two-water frame
 ---------------------------------
@@ -71,7 +71,7 @@ the corresponding names from your topology.
 
 .. code:: bash
 
-    python -m pip install 'pydseamslib[readcon]==2.14.3'
+    python -m pip install 'pydseamslib[readcon]==2.15.0'
 
 .. code:: python
 
@@ -89,10 +89,34 @@ the corresponding names from your topology.
 
 Save these Python blocks together, then call
 ``list(count_water_bonds("water.xtc", "water.gro"))`` with your paths.
-The result gives the frame number and unique pair count for each
-saved frame. A count measures the population; a survival curve follows
-the same bond identities over time. Save trajectories with hydrogens
-at the cadence needed to resolve the breaks you want to study.
+The result gives the frame number and unique pair count for each saved
+frame.
+
+Measure how long pairs persist
+------------------------------
+
+Save one pair collection per frame, including empty frames. The
+intermittent curve measures presence at the two ends of a lag. The
+continuous curve requires presence at every saved frame in between.
+Here the pair breaks and reforms across three frames saved every 0.5 ps.
+
+.. code:: python
+
+    from dseams import hbond_lifetime
+
+
+    lifetime = hbond_lifetime([pairs, set(), pairs], dt=0.5, directed=False)
+    assert lifetime.lag_time.tolist() == [0.0, 0.5, 1.0]
+    assert lifetime.intermittent.tolist() == [1.0, 0.0, 1.0]
+    assert lifetime.continuous.tolist() == [1.0, 0.0, 0.0]
+
+At a lag of 1 ps the bond has reformed, while its continuous survival is
+zero. Use ``directed=False`` for the unordered pairs from ``water_pairs``.
+For a trajectory, pass ``(water_pairs(frame) for frame in frames)`` with
+the actual saved-frame spacing as ``dt``. Stable oxygen IDs identify each
+pair across frames. Use ``max_lag`` in frames to limit the calculation to
+the time scales of interest. A break and reunion between consecutive
+saved frames is invisible to both curves.
 
 For ring sizes on the same H-bond graph, see
 `Primitive rings <rings.rst>`_.

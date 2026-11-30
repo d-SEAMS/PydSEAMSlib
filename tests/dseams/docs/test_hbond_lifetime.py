@@ -11,7 +11,7 @@ def test_break_and_return():
         iter([[(1, 2), (1, 2)], [], [(1, 2)]]), dt=0.5, max_lag=2
     )
     np.testing.assert_array_equal(result.lag_time, [0.0, 0.5, 1.0])
-    np.testing.assert_array_equal(result.n_origins, [2, 1, 1])
+    np.testing.assert_array_equal(result.n_origins, [3, 2, 1])
     np.testing.assert_array_equal(result.intermittent, [1.0, 0.0, 1.0])
     np.testing.assert_array_equal(result.continuous, [1.0, 0.0, 0.0])
 

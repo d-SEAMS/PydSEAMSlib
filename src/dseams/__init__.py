@@ -230,7 +230,8 @@ class HbondLifetime:
     continuous : numpy.ndarray
         Fraction of starting bonds present at every saved frame through the lag.
     n_origins : numpy.ndarray
-        Number of starting bond observations contributing at each lag.
+        Number of starting frames contributing at each lag, including empty
+        frames.
     """
 
     lag_time: np.ndarray
@@ -261,8 +262,9 @@ def hbond_lifetime(edge_sets, *, dt, max_lag=0, origin_stride=1, directed=True):
     Returns
     -------
     HbondLifetime
-        Intermittent correlation, continuous survival and starting bond counts
-        on the same lag grid.
+        Intermittent correlation, continuous survival and time-origin counts
+        on the same lag grid. The curves are NaN where the starting frames
+        contain no bonds.
     """
     accumulator = _core.HbondLifetimeAccumulator(max_lag, origin_stride, dt, directed)
     for edges in edge_sets:
