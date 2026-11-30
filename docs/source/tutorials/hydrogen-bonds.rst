@@ -55,11 +55,12 @@ Expected output:
 
     1 hydrogen-bonded water pair
 
-Each row of ``frame.hbonds`` starts with the centre oxygen atom ID.
-The remaining entries are bonded oxygen IDs. Both ends list the
-bond, so counting all row entries would include the centres and list
-each pair twice. The sorted pairs give connectivity without a donor
-direction.
+Each row of ``frame.hbonds`` starts with its centre oxygen's atom ID.
+The other entries are bonded oxygen IDs. For frames built from arrays,
+these IDs start at 1 and follow selection order. The molecule IDs
+passed to ``from_arrays`` assign hydrogens to their parent oxygens.
+Both ends list each bond, so taking a set of sorted pairs gives a
+single pair for each connection.
 
 Count pairs across a labelled trajectory
 ----------------------------------------
@@ -113,8 +114,9 @@ Here the pair breaks and reforms across three frames saved every 0.5 ps.
 At a lag of 1 ps the bond has reformed, while its continuous survival is
 zero. Use ``directed=False`` for the unordered pairs from ``water_pairs``.
 For a trajectory, pass ``(water_pairs(frame) for frame in frames)`` with
-the actual saved-frame spacing as ``dt``. Stable oxygen IDs identify each
-pair across frames. Use ``max_lag`` in frames to limit the calculation to
+the actual saved-frame spacing as ``dt``. Keep the selected residues in
+the same order across frames so the oxygen IDs track the same pairs.
+Use ``max_lag`` in frames to limit the calculation to
 the time scales of interest. A break and reunion between consecutive
 saved frames is invisible to both curves.
 

@@ -108,5 +108,6 @@ and salt ions. The listed species remain in the cloud:
     print(brine_frame.n_atoms)
 
 The first entry is the analysed water species. The remaining species
-keep their atomic numbers as ``c_type`` for ``ion_environment``. See the
+keep their atomic numbers as ``c_type`` for ``ion_environment``. The frame
+prints ``217``, including 216 oxygens and one sodium. See the
 `ASE how-to <howto/ase.rst>`_ and `features how-to <howto/features.rst>`_.

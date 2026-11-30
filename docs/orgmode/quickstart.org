@@ -103,5 +103,6 @@ print(brine_frame.n_atoms)
 #+end_src
 
 The first entry is the analysed water species. The remaining species
-keep their atomic numbers as ~c_type~ for ~ion_environment~. See the
+keep their atomic numbers as ~c_type~ for ~ion_environment~. The frame
+prints ~217~, including 216 oxygens and one sodium. See the
 [[file:howto/ase.org][ASE how-to]] and [[file:howto/features.org][features how-to]].

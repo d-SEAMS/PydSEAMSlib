@@ -18,7 +18,7 @@ holds three import names over the same engine:
 | --- | --- |
 | `pydseams` | The `Frame` package: `read`, `from_ase`, `features`, `band`, solvis, and the compiled `pydseams.yoda` surface over `libyodaLib` |
 | `pydseamslib` | Re-exports `pydseams` (`pydseamslib.Frame is pydseams.Frame`) |
-| `dseams` | The 2.14 API over the stable C API (`seams.h`): `chill_plus`, `q4q6`, `neighbours`, `rings`, `cages`, `symmetry`, `dseams.Frame`, and `dseams.userframe` |
+| `dseams` | The array interface to `seams.h`, with CHILL+, local order, neighbours, rings, cages, symmetry, and hydrogen-bond lifetimes |
 
 The C++ engine and `seams` CLI live in
 [`seams-core`](https://github.com/d-SEAMS/seams-core), built here as a
@@ -147,7 +147,7 @@ lengths or the nine LAMMPS numbers `ox, oy, oz, lx, ly, lz, xy, xz, yz`.
 ## Development
 
 The engine is [seams-core](https://github.com/d-SEAMS/seams-core), a
-Meson subproject here. `subprojects/seams-core.wrap` pins tag `v2.14.3`,
+Meson subproject here. `subprojects/seams-core.wrap` pins tag `v2.15.0`,
 and the other wraps carry the revisions that tag pins. Engine changes
 go to d-SEAMS/seams-core, not to this repository.
 The contributing guide at the repository root has the layout, the test
