@@ -484,3 +484,4 @@ docs/source/_generate/
 
 !/subprojects/packagefiles/
 !/subprojects/packagefiles/**
+.pixi/

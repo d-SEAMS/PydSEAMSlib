@@ -1,0 +1,36 @@
+[workspace]
+name = "pydseamslib"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
+
+# Mirrors environment.yml: the C++ and Rust toolchains plus meson build
+# the extension and its seams-core subproject; pytest, pre-commit and the
+# C++ linters are what CI runs.
+[dependencies]
+python = ">=3.11,<3.14"
+c-compiler = "*"
+cxx-compiler = "*"
+rust = "*"
+meson = "*"
+ninja = "*"
+cmake = "*"
+pkg-config = "*"
+libsqlite = "*"
+eigen = "*"
+libblas = "*"
+liblapack = "*"
+nanobind = "*"
+numpy = "*"
+pip = "*"
+pytest = "*"
+pre-commit = "*"
+identify = ">=2.6"
+clang-format = "*"
+cppcheck = "*"
+cpplint = "*"
+ruff = "*"
+
+[tasks]
+build = "pip install -v '.[test,ase]'"
+test = { cmd = "python -m pytest -vvv tests/python", depends-on = ["build"] }
+lint = "pre-commit run -a"
