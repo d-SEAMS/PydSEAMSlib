@@ -3,8 +3,9 @@ Tutorials
 =========
 
 
-Tutorials are learning-oriented. Follow them in order to learn the
-``Frame`` and ``dseams`` Python APIs.
+Start with `Quickstart <../quickstart.rst>`_ to install Python and
+classify a cell built in memory. Then choose a tutorial for the structure
+you want to measure.
 
 Available tutorials
 -------------------
@@ -22,7 +23,7 @@ Available tutorials
     +----------------------------------------------+--------------------------------------------------------------------------------+
     | `Ice and clathrate <ice-and-clathrate.rst>`_ | CHILL+ stars and signature cages on sI clathrate                               |
     +----------------------------------------------+--------------------------------------------------------------------------------+
-    | `Hydrogen bonds <hydrogen-bonds.rst>`_       | Count unique water pairs in a frame and a labelled trajectory                  |
+    | `Hydrogen bonds <hydrogen-bonds.rst>`_       | Count water pairs and measure how long they persist                            |
     +----------------------------------------------+--------------------------------------------------------------------------------+
     | `Primitive rings <rings.rst>`_               | Hydrogen-bond and cutoff primitive ring census                                 |
     +----------------------------------------------+--------------------------------------------------------------------------------+
@@ -33,22 +34,14 @@ Available tutorials
     | `Paper figures <paper-figures.rst>`_         | Reproduce key d-SEAMS paper structural analyses in Python                      |
     +----------------------------------------------+--------------------------------------------------------------------------------+
 
-What a tutorial covers
-----------------------
-
-Each tutorial states prerequisites, lists learning goals, and walks
-through runnable steps with expected output. The main workflow is
-``ds.read`` (or ``ds.from_arrays``) to ``Frame.chill_plus`` and
-``Frame.cages``.
-
-Getting help
-------------
+Find a task or look up an API
+-----------------------------
 
 `How-to guides <../howto/index.rst>`_
     solve a specific task
 
-`Python surface <../reference/python.rst>`_
-    live names and records
+`Python reference <../reference/python.rst>`_
+    find arguments and return values
 
 `Explanation <../explanation/index.rst>`_
-    why the surface is split
+    understand the analysis methods and interfaces

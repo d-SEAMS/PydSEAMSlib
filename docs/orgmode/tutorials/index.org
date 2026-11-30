@@ -2,8 +2,9 @@
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil num:nil
 
-Tutorials are learning-oriented. Follow them in order to learn the
-~Frame~ and ~dseams~ Python APIs.
+Start with [[file:../quickstart.org][Quickstart]] to install Python and
+classify a cell built in memory. Then choose a tutorial for the structure
+you want to measure.
 
 * Available tutorials
 
@@ -13,21 +14,14 @@ Tutorials are learning-oriented. Follow them in order to learn the
 | [[file:dseams.md][dseams]] | CHILL+, q4/q6, rings, and cages on NumPy arrays through ~import dseams~ |
 | [[file:bulk-ice.org][Bulk ice]] | Compare cutoff CHILL+, mutual-4 CHILL+, and cages on mixed TIP4P and cubic ice |
 | [[file:ice-and-clathrate.org][Ice and clathrate]] | CHILL+ stars and signature cages on sI clathrate |
-| [[file:hydrogen-bonds.org][Hydrogen bonds]] | Count unique water pairs in a frame and a labelled trajectory |
+| [[file:hydrogen-bonds.org][Hydrogen bonds]] | Count water pairs and measure how long they persist |
 | [[file:rings.org][Primitive rings]] | Hydrogen-bond and cutoff primitive ring census |
 | [[file:order-parameters.org][Order parameters]] | Steinhardt q_l and the Lechner-Dellago average |
 | [[file:confined-water.org][Confined water]] | In-plane RDF, monolayer rings, and prisms |
 | [[file:paper-figures.org][Paper figures]] | Reproduce key d-SEAMS paper structural analyses in Python |
 
-* What a tutorial covers
-
-Each tutorial states prerequisites, lists learning goals, and walks
-through runnable steps with expected output. The main workflow is
-~ds.read~ (or ~ds.from_arrays~) to ~Frame.chill_plus~ and
-~Frame.cages~.
-
-* Getting help
+* Find a task or look up an API
 
 - [[file:../howto/index.org][How-to guides]] :: solve a specific task
-- [[file:../reference/python.org][Python surface]] :: live names and records
-- [[file:../explanation/index.org][Explanation]] :: why the surface is split
+- [[file:../reference/python.org][Python reference]] :: find arguments and return values
+- [[file:../explanation/index.org][Explanation]] :: understand the analysis methods and interfaces

@@ -3,34 +3,20 @@ Quickstart
 ==========
 
 
+Install the Python package and classify a cubic ice cell. The example
+builds the coordinates in memory, so it needs no trajectory download.
 
 Install
 -------
 
-.. code:: bash
-
-    pip install pydseamslib
-    pip install 'pydseamslib[ase]'
-    pip install 'pydseamslib[solvis]'
-    pip install 'pydseamslib[mdanalysis]'
-
-``pydseams`` is the package name to import (``import pydseams as ds``). The
-``[ase]`` extra adds ASE support for ``from_ase`` and ``to_ase``, ``[solvis]``
-adds ASE and solvis-tools for ``to_solvis``, and ``[mdanalysis]`` adds
-MDAnalysis support for ``IceStates``. ``import pydseamslib`` and
-``import dseams`` are included in the same installation.
-
-With pixi, add the PyPI package:
+Use Python 3.11 or later. The wheel bundles the d-SEAMS engine.
 
 .. code:: bash
 
-    pixi add --pypi pydseamslib
+    python -m pip install pydseamslib
 
-Requires Python 3.11 or later. Prebuilt wheels bundle the d-SEAMS C++
-engine so no compilation step is needed.
-
-The full extra and source-build details are in the
-`install how-to <howto/install.rst>`_.
+Import ``pydseams`` from that installation. For pixi, optional integrations
+and source builds, see `Install the Python package <howto/install.rst>`_.
 
 Classify a frame
 ----------------
@@ -64,7 +50,8 @@ it with CHILL+ and topological cages:
     print(frame.chill_plus())
     print(frame.cages())
 
-Expected output:
+CHILL+ labels all 216 sites cubic. The cage score also assigns all
+216 sites to cubic ice through double-diamond cage membership.
 
 ::
 
@@ -95,6 +82,13 @@ five vertices already carry a cage label:
 
 Mixed ASE selections
 --------------------
+
+This example requires ASE. Install it in the same environment before
+running the block below.
+
+.. code:: bash
+
+    python -m pip install 'pydseamslib[ase]'
 
 Pass a sequence to ``from_ase`` when an ASE ``Atoms`` object mixes water
 and salt ions. The listed species remain in the cloud:

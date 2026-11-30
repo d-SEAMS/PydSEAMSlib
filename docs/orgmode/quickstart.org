@@ -2,32 +2,19 @@
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil num:nil
 
+Install the Python package and classify a cubic ice cell. The example
+builds the coordinates in memory, so it needs no trajectory download.
+
 * Install
 
-#+begin_src bash
-pip install pydseamslib
-pip install 'pydseamslib[ase]'
-pip install 'pydseamslib[solvis]'
-pip install 'pydseamslib[mdanalysis]'
-#+end_src
-
-~pydseams~ is the package name to import (~import pydseams as ds~). The
-~[ase]~ extra adds ASE support for ~from_ase~ and ~to_ase~, ~[solvis]~
-adds ASE and solvis-tools for ~to_solvis~, and ~[mdanalysis]~ adds
-MDAnalysis support for ~IceStates~. ~import pydseamslib~ and
-~import dseams~ are included in the same installation.
-
-With pixi, add the PyPI package:
+Use Python 3.11 or later. The wheel bundles the d-SEAMS engine.
 
 #+begin_src bash
-pixi add --pypi pydseamslib
+python -m pip install pydseamslib
 #+end_src
 
-Requires Python 3.11 or later. Prebuilt wheels bundle the d-SEAMS C++
-engine so no compilation step is needed.
-
-The full extra and source-build details are in the
-[[file:howto/install.org][install how-to]].
+Import ~pydseams~ from that installation. For pixi, optional integrations
+and source builds, see [[file:howto/install.org][Install the Python package]].
 
 * Classify a frame
 
@@ -60,7 +47,8 @@ print(frame.chill_plus())
 print(frame.cages())
 #+end_src
 
-Expected output:
+CHILL+ labels all 216 sites cubic. The cage score also assigns all
+216 sites to cubic ice through double-diamond cage membership.
 
 #+begin_example
 IceCounts(cubic=216)
@@ -89,6 +77,13 @@ print(frame.cages(seeded=True, ring_adjacent=True))
 ~IceFeaturizer~ turns ~ring_adjacent=True~ on by default.
 
 * Mixed ASE selections
+
+This example requires ASE. Install it in the same environment before
+running the block below.
+
+#+begin_src bash
+python -m pip install 'pydseamslib[ase]'
+#+end_src
 
 Pass a sequence to ~from_ase~ when an ASE ~Atoms~ object mixes water
 and salt ions. The listed species remain in the cloud:
