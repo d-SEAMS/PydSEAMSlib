@@ -2,9 +2,9 @@
 name: Build documentation
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 jobs:
   build_docs:
     name: Build documentation
@@ -43,6 +43,10 @@ jobs:
             -Dwith_chemfiles=enabled -Dwith_readcon=enabled
           meson compile -C bbdir
           DOCS_CI=1 meson test -C bbdir docs_science_tutorials --print-errorlogs
+          for figure in interface brine sii sh; do
+            install -D "bbdir/docs-science/figures/$figure.png" \
+              "docs/source/_static/science/$figure.png"
+          done
       - name: Generate Docs
         run: |
           pip install numpy sphinx shibuya myst-parser sphinx-copybutton \

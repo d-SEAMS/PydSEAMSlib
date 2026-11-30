@@ -73,3 +73,32 @@ Point the same calls (``chill_plus``, ``cages``, ``cages_by_signature``,
 ``find_prisms``, ``monolayer_rings``, and ``rdf_2d``) at the figshare
 project 73545 trajectories to reproduce the nucleation, nanotube, and
 monolayer figures.
+
+Rendered examples
+-----------------
+
+The documentation build runs the analysis and renders the structures
+below. The first two figures show molecular environments at ice
+interfaces. The last two show cages in bulk clathrates.
+
+.. figure:: ../_static/science/interface.png
+   :alt: Molecular environments classified at an ice-water interface
+
+   CHILL+ labels local environments across the ice-water interface.
+
+.. figure:: ../_static/science/brine.png
+   :alt: Ice and solution in a brine-front simulation
+
+   A snapshot from the brine-front trajectory at 230 K.
+
+.. figure:: ../_static/science/sii.png
+   :alt: Water cage in a structure II clathrate
+
+   Structure II clathrate. The cage search finds pentagonal
+   dodecahedra and cages with twelve pentagonal and four hexagonal faces.
+
+.. figure:: ../_static/science/sh.png
+   :alt: Water cage in a structure H clathrate
+
+   Structure H clathrate. The cage census distinguishes the small,
+   medium, and large face signatures.
