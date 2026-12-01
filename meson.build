@@ -40,9 +40,17 @@ endif
 # the subproject, and libyodaLib plus the Rust crates are static inside
 # the shared libraries that the wheel ships.
 engine_version = '>=' + meson.project_version()
-seams_core_dep = dependency('seams-core', version: engine_version, required: false)
+seams_core_dep = dependency(
+    'seams-core',
+    version: engine_version,
+    required: false,
+)
 seams_dep = dependency('seams', version: engine_version, required: false)
-seams_lang_dep = dependency('seams-lang', version: engine_version, required: false)
+seams_lang_dep = dependency(
+    'seams-lang',
+    version: engine_version,
+    required: false,
+)
 use_installed_engine = (
     seams_core_dep.found()
     and seams_dep.found()
