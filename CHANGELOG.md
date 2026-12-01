@@ -25,6 +25,7 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 ### Fixed
 
+- Build the Linkcell exception library in Nix packages and test the installed Python extension.
 - Show the rendered ice-interface, brine, and clathrate figures in the Python tutorials.
 
 
