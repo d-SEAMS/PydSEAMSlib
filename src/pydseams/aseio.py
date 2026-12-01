@@ -56,17 +56,16 @@ def _restricted_cell(atoms):
 
     if not bool(np.all(atoms.get_pbc())):
         raise ValueError("from_ase requires a cell periodic in all three directions")
-    cell = atoms.get_cell()
-    matrix = np.asarray(cell, dtype=float)
+    matrix = np.asarray(atoms.get_cell(), dtype=float)
     scale = max(1.0, float(np.linalg.norm(matrix)))
     if abs(float(np.linalg.det(matrix))) <= np.finfo(float).eps * scale**3:
         raise ValueError("from_ase cannot convert a singular cell")
-    restricted, rotation = cell.standard_form("lower")
-    restricted = np.asarray(restricted, dtype=float)
-    rotation = np.asarray(rotation, dtype=float)
-    if np.any(np.diag(restricted) < 0.0):
-        restricted = -restricted
-        rotation = -rotation
+    # QR of the transposed cell gives the lower-triangular LAMMPS cell.
+    # Flip corresponding columns and rows to keep all edge lengths positive.
+    orthogonal, upper = np.linalg.qr(matrix.T)
+    signs = np.where(np.diag(upper) < 0.0, -1.0, 1.0)
+    restricted = upper.T * signs
+    rotation = orthogonal.T * signs[:, None]
     positions = np.asarray(atoms.get_positions(), dtype=float) @ rotation.T
     origin = np.asarray(atoms.get_celldisp(), dtype=float).reshape(3) @ rotation.T
     return restricted, rotation, positions, origin
