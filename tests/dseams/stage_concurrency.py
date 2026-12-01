@@ -65,7 +65,9 @@ class StageConcurrency(unittest.TestCase):
         first = run_runner(env)
         self.assertEqual(0, first.returncode, first.stdout)
         build = Path(env["DSEAMS_BUILD"])
-        shared = sorted((build / "pydseams-stage" / "pydseams" / "_native").glob("_core*.so"))
+        shared = sorted(
+            (build / "pydseams-stage" / "pydseams" / "_native").glob("_core*.so")
+        )
         self.assertTrue(shared, "no pydseams._native._core in the stage")
         before = {path: path.stat().st_ino for path in shared}
         # A process that has the shared object mapped keeps reading the

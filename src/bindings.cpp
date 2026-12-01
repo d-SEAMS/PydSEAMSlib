@@ -119,9 +119,8 @@ Array<double, 2> cloudPositions(const Cloud &cloud) {
         coordinates[3 * i + 1] = point.y;
         coordinates[3 * i + 2] = point.z;
     }
-    nb::capsule owner(coordinates.get(), [](void *memory) noexcept {
-        delete[] static_cast<double *>(memory);
-    });
+    nb::capsule owner(coordinates.get(),
+                      [](void *memory) noexcept { delete[] static_cast<double *>(memory); });
     return {coordinates.release(), {count, 3}, owner};
 }
 
@@ -141,8 +140,7 @@ nb::dict iceCounts(const Cloud &cloud) {
     return result;
 }
 
-nb::dict classifyIce(Cloud &cloud, const std::vector<std::vector<int>> &neighbours,
-                     bool ovito) {
+nb::dict classifyIce(Cloud &cloud, const std::vector<std::vector<int>> &neighbours, bool ovito) {
     const auto rule = ovito ? chill::ChillPlusRule::Ovito : chill::ChillPlusRule::Published;
     chill::applyChillPlus(cloud, neighbours, rule);
     return iceCounts(cloud);
@@ -268,7 +266,15 @@ NB_MODULE(_yoda, m) {
     m.def("_frame_arrays", [](const Cloud &cloud) {
         const auto box = gen::makeFracBox(cloud);
         const std::array values{
-            box.ox, box.oy, box.oz, box.lx, box.ly, box.lz, box.xy, box.xz, box.yz,
+            box.ox,
+            box.oy,
+            box.oz,
+            box.lx,
+            box.ly,
+            box.lz,
+            box.xy,
+            box.xz,
+            box.yz,
         };
         return nb::make_tuple(cloudPositions(cloud), values);
     });
@@ -277,7 +283,8 @@ NB_MODULE(_yoda, m) {
             return 1;
         }
         const int first = cloud.pts.front().type;
-        return std::all_of(cloud.pts.begin(), cloud.pts.end(),
+        return std::all_of(cloud.pts.begin(),
+                           cloud.pts.end(),
                            [first](const auto &point) { return point.type == first; })
                    ? first
                    : 1;
@@ -289,9 +296,8 @@ NB_MODULE(_yoda, m) {
         for (size_t i = 0; i < count; ++i) {
             labels[i] = static_cast<int>(cloud.pts[i].iceType);
         }
-        nb::capsule owner(labels.get(), [](void *memory) noexcept {
-            delete[] static_cast<int *>(memory);
-        });
+        nb::capsule owner(labels.get(),
+                          [](void *memory) noexcept { delete[] static_cast<int *>(memory); });
         return {labels.release(), {count}, owner};
     });
     m.def("_chill_plus", &classifyIce);
@@ -642,35 +648,47 @@ NB_MODULE(_yoda, m) {
         [](const std::vector<std::vector<int>> &rings,
            const std::vector<std::vector<int>> &nList,
            const std::string &spec) {
-            return cageRows(cage::findBySignature(rings, nList, cage::Signature::parse(spec))).first;
+            return cageRows(cage::findBySignature(rings, nList, cage::Signature::parse(spec)))
+                .first;
         },
         "Closed polyhedra matching a ring-size census or named table entry.",
         nb::arg("rings"),
         nb::arg("nList"),
         nb::arg("spec"));
-    m.def("_signature_cages",
-          [](const Cloud &cloud, const std::vector<std::vector<int>> &graph,
-             const std::string &spec, std::optional<int> maxRingSize,
-             const std::optional<std::string> &edge) {
-              const auto signature = cage::Signature::parse(spec);
-              const auto depth = maxRingSize.value_or(
-                  std::max(signature.maxRingSize(), primitive::minimumRingSize));
-              const auto rings = primitive::ringNetwork(graph, depth);
-              if (!edge) {
-                  return cageRows(cage::findBySignature(rings, graph, signature));
-              }
-              std::vector<std::array<double, 3>> positions;
-              positions.reserve(cloud.pts.size());
-              for (const auto &point : cloud.pts) {
-                  positions.push_back({point.x, point.y, point.z});
-              }
-              const auto found = cage::findBySignatures(
-                  rings, graph, {signature}, {}, &positions, &cloud.box,
-                  cage::parseEdgeWindow(*edge), &cloud.boxLow);
-              return cageRows(found.front());
-          },
-          nb::arg("cloud"), nb::arg("graph"), nb::arg("spec"),
-          nb::arg("max_ring_size").none(), nb::arg("edge").none());
+    m.def(
+        "_signature_cages",
+        [](const Cloud &cloud,
+           const std::vector<std::vector<int>> &graph,
+           const std::string &spec,
+           std::optional<int> maxRingSize,
+           const std::optional<std::string> &edge) {
+            const auto signature = cage::Signature::parse(spec);
+            const auto depth = maxRingSize.value_or(
+                std::max(signature.maxRingSize(), primitive::minimumRingSize));
+            const auto rings = primitive::ringNetwork(graph, depth);
+            if (!edge) {
+                return cageRows(cage::findBySignature(rings, graph, signature));
+            }
+            std::vector<std::array<double, 3>> positions;
+            positions.reserve(cloud.pts.size());
+            for (const auto &point : cloud.pts) {
+                positions.push_back({point.x, point.y, point.z});
+            }
+            const auto found = cage::findBySignatures(rings,
+                                                      graph,
+                                                      {signature},
+                                                      {},
+                                                      &positions,
+                                                      &cloud.box,
+                                                      cage::parseEdgeWindow(*edge),
+                                                      &cloud.boxLow);
+            return cageRows(found.front());
+        },
+        nb::arg("cloud"),
+        nb::arg("graph"),
+        nb::arg("spec"),
+        nb::arg("max_ring_size").none(),
+        nb::arg("edge").none());
     m.def("_ring_census", [](const std::vector<std::vector<int>> &graph, int depth) {
         std::map<size_t, size_t> counts;
         for (const auto &ring : primitive::ringNetwork(graph, depth)) {
@@ -834,21 +852,25 @@ NB_MODULE(_yoda, m) {
           nb::arg("maxDepth"),
           nb::arg("sheetArea"),
           nb::arg("firstFrame"));
-    m.def("_monolayer_rings", [](Cloud &cloud, const std::vector<std::vector<int>> &graph,
-                                 int depth, double area, const std::string &path,
-                                 int firstFrame) {
-        const auto rings = primitive::ringNetwork(graph, depth);
-        const auto report = ring::polygonRingReport(path, rings, graph, cloud, depth, area,
-                                                    firstFrame);
-        nb::dict results;
-        for (size_t i = 0; i < report.counts.size(); ++i) {
-            nb::dict row;
-            row["count"] = report.counts[i];
-            row["coverage_xy"] = report.coverageXY[i];
-            results[nb::int_(i + primitive::minimumRingSize)] = row;
-        }
-        return results;
-    });
+    m.def("_monolayer_rings",
+          [](Cloud &cloud,
+             const std::vector<std::vector<int>> &graph,
+             int depth,
+             double area,
+             const std::string &path,
+             int firstFrame) {
+              const auto rings = primitive::ringNetwork(graph, depth);
+              const auto report
+                  = ring::polygonRingReport(path, rings, graph, cloud, depth, area, firstFrame);
+              nb::dict results;
+              for (size_t i = 0; i < report.counts.size(); ++i) {
+                  nb::dict row;
+                  row["count"] = report.counts[i];
+                  row["coverage_xy"] = report.coverageXY[i];
+                  results[nb::int_(i + primitive::minimumRingSize)] = row;
+              }
+              return results;
+          });
     m.def("bulkPolygonRingAnalysis",
           &ring::bulkPolygonRingAnalysis,
           "Classify rings in a bulk system and write output.",
@@ -1068,7 +1090,8 @@ NB_MODULE(_yoda, m) {
         .def_rw("eclipsedMax", &chill::BondClassifier::eclipsedMax)
         .def_rw("coordinationNumber", &chill::BondClassifier::coordinationNumber);
     m.def("chillRule", &chill::chillRule, "The CHILL water rule set.");
-    m.def("chillPlusRule", nb::overload_cast<>(&chill::chillPlusRule), "The CHILL+ water rule set.");
+    m.def(
+        "chillPlusRule", nb::overload_cast<>(&chill::chillPlusRule), "The CHILL+ water rule set.");
     m.def("bondClassifier",
           &chill::bondClassifier,
           "Look up a registered bond-classification rule set by name.",
@@ -1415,28 +1438,29 @@ NB_MODULE(_yoda, m) {
           nb::arg("binwidth"),
           nb::arg("firstFrame"),
           nb::arg("finalFrame"));
-    m.def("_rdf_2d", [](const Cloud &cloud, const std::string &path, double cutoff,
-                        double binwidth) {
-        const auto bins = cutoff / binwidth;
-        if (!(cutoff > 0.0 && binwidth > 0.0) || !std::isfinite(cutoff) ||
-            !std::isfinite(binwidth) || bins >= std::numeric_limits<int>::max()) {
-            throw std::invalid_argument("RDF requires positive finite bounds and bin width");
-        }
-        std::vector<double> values;
-        if (cloud.pts.empty()) {
-            values.resize(std::max(std::size_t{1}, static_cast<std::size_t>(bins)));
-        } else {
-            const int frame = cloud.currentFrame;
-            if (rdf2::rdf2Danalysis_AA(path, values, cloud, cutoff, binwidth, frame, frame) != 0) {
-                throw std::runtime_error("could not compute the in-plane RDF");
-            }
-        }
-        std::vector<double> centres(values.size());
-        for (size_t i = 0; i < centres.size(); ++i) {
-            centres[i] = binwidth * (static_cast<double>(i) + 0.5);
-        }
-        return std::make_pair(std::move(centres), std::move(values));
-    });
+    m.def("_rdf_2d",
+          [](const Cloud &cloud, const std::string &path, double cutoff, double binwidth) {
+              const auto bins = cutoff / binwidth;
+              if (!(cutoff > 0.0 && binwidth > 0.0) || !std::isfinite(cutoff)
+                  || !std::isfinite(binwidth) || bins >= std::numeric_limits<int>::max()) {
+                  throw std::invalid_argument("RDF requires positive finite bounds and bin width");
+              }
+              std::vector<double> values;
+              if (cloud.pts.empty()) {
+                  values.resize(std::max(std::size_t{1}, static_cast<std::size_t>(bins)));
+              } else {
+                  const int frame = cloud.currentFrame;
+                  if (rdf2::rdf2Danalysis_AA(path, values, cloud, cutoff, binwidth, frame, frame)
+                      != 0) {
+                      throw std::runtime_error("could not compute the in-plane RDF");
+                  }
+              }
+              std::vector<double> centres(values.size());
+              for (size_t i = 0; i < centres.size(); ++i) {
+                  centres[i] = binwidth * (static_cast<double>(i) + 0.5);
+              }
+              return std::make_pair(std::move(centres), std::move(values));
+          });
     m.def(
         "partialRdf",
         [](const molSys::PointCloud<molSys::Point<double>, double> &yCloud,

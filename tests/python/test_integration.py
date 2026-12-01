@@ -36,7 +36,10 @@ def test_confined_analyses_return_current_frame_from_native_results(tmp_path):
     assert frame.rdf_2d(tmp_path, cutoff=6.0, binwidth=0.5) == (centres, gram)
     rings = frame.monolayer_rings(tmp_path, sheet_area=1.0, max_depth=6)
     assert {size: row["count"] for size, row in rings.items()} == {
-        3: 37, 4: 273, 5: 34, 6: 167,
+        3: 37,
+        4: 273,
+        5: 34,
+        6: 167,
     }
     assert (tmp_path / "topoMonolayer" / "rdf.dat").is_file()
     assert (tmp_path / "topoMonolayer" / "coverageAreaXY.dat").is_file()

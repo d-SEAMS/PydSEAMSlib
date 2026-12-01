@@ -13,8 +13,8 @@ from pathlib import Path
 
 
 def test_frame_is_the_in_tree_package():
-    from pydseams import _native as dseams
     import pydseams
+    from pydseams import _native as dseams
     from pydseams._native import userframe
 
     project = Path(__file__).resolve().parents[3] / "pyproject.toml"

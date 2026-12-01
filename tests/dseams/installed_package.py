@@ -68,8 +68,8 @@ def test_frame_api_parity():
     import os
 
     import pydseams
-    from pydseams._native import userframe
     from pydseams import frame as frame211
+    from pydseams._native import userframe
 
     assert pydseams.Frame is frame211.Frame
     for name in (

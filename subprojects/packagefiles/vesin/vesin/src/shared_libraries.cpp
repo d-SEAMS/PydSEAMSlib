@@ -1,36 +1,36 @@
-#include <cstdlib>
+#include "vesin.h"
 
+#include <cstdlib>
 #include <mutex>
 #include <string>
 #include <vector>
 
-#include "vesin.h"
-
 #if defined(__linux__)
 
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
+#    ifndef _GNU_SOURCE
+#        define _GNU_SOURCE
+#    endif
 
-#include <dlfcn.h>
-#include <link.h>
+#    include <dlfcn.h>
+#    include <link.h>
 
-static int phdr_callback(struct dl_phdr_info* info, size_t, void* data) {
-    auto* result = reinterpret_cast<std::vector<std::string>*>(data);
+static int phdr_callback(struct dl_phdr_info *info, size_t, void *data) {
+    auto *result = reinterpret_cast<std::vector<std::string> *>(data);
     result->emplace_back(info->dlpi_name);
     return 0;
 }
 
-static void list_libraries_impl(std::vector<std::string>& result) {
+static void list_libraries_impl(std::vector<std::string> &result) {
     dl_iterate_phdr(phdr_callback, &result);
 }
 
 #elif defined(__APPLE__)
 
-#include <dlfcn.h>
-#include <mach-o/dyld.h>
+#    include <dlfcn.h>
 
-static void list_libraries_impl(std::vector<std::string>& result) {
+#    include <mach-o/dyld.h>
+
+static void list_libraries_impl(std::vector<std::string> &result) {
     auto count = _dyld_image_count();
     for (uint32_t i = 0; i < count; i++) {
         result.emplace_back(_dyld_get_image_name(i));
@@ -46,17 +46,16 @@ static void list_libraries_impl(std::vector<std::string>& result) {
 #include <tlhelp32.h>
 // clang-format on
 
-#include <cstring>
-#include <stdexcept>
+#    include <cstring>
+#    include <stdexcept>
 
-static void list_libraries_impl(std::vector<std::string>& result) {
+static void list_libraries_impl(std::vector<std::string> &result) {
     auto handle = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, 0);
 
     if (handle == INVALID_HANDLE_VALUE) {
         auto error = GetLastError();
-        throw std::runtime_error(
-            "failed to get a process snapshot, error code " + std::to_string(error)
-        );
+        throw std::runtime_error("failed to get a process snapshot, error code "
+                                 + std::to_string(error));
     }
 
     MODULEENTRY32 module;
@@ -66,9 +65,8 @@ static void list_libraries_impl(std::vector<std::string>& result) {
     if (!Module32First(handle, &module)) {
         auto error = GetLastError();
         CloseHandle(handle);
-        throw std::runtime_error(
-            "failed to get the first module in process, error code " + std::to_string(error)
-        );
+        throw std::runtime_error("failed to get the first module in process, error code "
+                                 + std::to_string(error));
     }
 
     do {
@@ -80,14 +78,14 @@ static void list_libraries_impl(std::vector<std::string>& result) {
 
 #else
 
-#error "Unsupported OS, please add it to this file!"
+#    error "Unsupported OS, please add it to this file!"
 
 #endif
 
 static std::mutex MUTEX;
 static std::vector<std::string> LOADED_LIBRARIES;
 
-extern "C" void VESIN_API vesin_list_libraries(const char* libraries[], size_t* libraries_count) {
+extern "C" void VESIN_API vesin_list_libraries(const char *libraries[], size_t *libraries_count) {
     // prevent simultaneous calls to this function
     auto guard = std::lock_guard<std::mutex>(MUTEX);
 

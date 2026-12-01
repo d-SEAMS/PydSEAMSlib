@@ -11,8 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import config
 from . import _yoda as yoda
+from . import config
 
 
 class IceCounts(dict):
@@ -907,11 +907,15 @@ class Frame:
         if rule not in ("published", "ovito"):
             raise ValueError('rule must be "published" or "ovito"')
         if graph == "cutoff":
-            return IceCounts(yoda._chill_plus(self.cloud, self.neighbor_list, rule == "ovito"))
+            return IceCounts(
+                yoda._chill_plus(self.cloud, self.neighbor_list, rule == "ovito")
+            )
         if graph == "mutual":
-            return IceCounts(yoda._chill_plus_mutual(
-                self.cloud, self.cutoff, self.atom_type, rule == "ovito"
-            ))
+            return IceCounts(
+                yoda._chill_plus_mutual(
+                    self.cloud, self.cutoff, self.atom_type, rule == "ovito"
+                )
+            )
         raise ValueError('graph must be "cutoff" or "mutual"')
 
     def ring_census(self, max_size=8, *, graph=None):
@@ -1026,7 +1030,9 @@ class Frame:
             graph = self.bonds_by_index
         else:
             if not self.periodic:
-                raise ValueError("an edge window requires a three-dimensional periodic cell")
+                raise ValueError(
+                    "an edge window requires a three-dimensional periodic cell"
+                )
             graph = yoda.neighbourListByIndex(self.cloud, self.neighbor_list)
             max_ring_size = None
         cages, n_atoms = yoda._signature_cages(
@@ -1367,8 +1373,12 @@ class Frame:
             values are written to ``topoMonolayer/coverageAreaXY.dat``.
         """
         return yoda._monolayer_rings(
-            self.cloud, self.bonds_by_index, max_depth, sheet_area,
-            str(output_dir) + "/", self.frame,
+            self.cloud,
+            self.bonds_by_index,
+            max_depth,
+            sheet_area,
+            str(output_dir) + "/",
+            self.frame,
         )
 
     def rdf(self, type_i, type_j, cutoff=12.0, binwidth=0.05):

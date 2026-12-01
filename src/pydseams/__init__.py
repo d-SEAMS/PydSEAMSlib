@@ -133,7 +133,9 @@ def from_mdanalysis(universe, select="all"):
     xlo = min(0.0, xy, xz, xy + xz)
     xhi = max(0.0, xy, xz, xy + xz)
     spans = (lx + xhi - xlo, ly + abs(yz), lz, xy, xz, yz)
-    return Frame.from_arrays(positions, spans, box_low=(ox + xlo, oy + min(0.0, yz), oz))
+    return Frame.from_arrays(
+        positions, spans, box_low=(ox + xlo, oy + min(0.0, yz), oz)
+    )
 
 
 def from_arrays(
