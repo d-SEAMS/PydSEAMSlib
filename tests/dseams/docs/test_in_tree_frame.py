@@ -8,8 +8,8 @@ one on ``sys.path``.
 """
 
 import inspect
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
 
 def test_frame_is_the_in_tree_package():
