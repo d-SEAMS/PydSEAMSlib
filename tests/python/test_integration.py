@@ -7,11 +7,25 @@ known properties of the test systems.
 
 from pathlib import Path
 
-from pydseams import Trajectory
+import numpy as np
+
+from pydseams import Frame, Trajectory
 from pydseams import _yoda as yoda
 
 # Test trajectory (relative to repo root)
 TRAJ = Path(__file__).resolve().parents[1] / "data" / "exampleTraj.lammpstrj"
+
+
+def test_frame_ice_histogram_and_ring_graphs():
+    frame = Frame(TRAJ)
+    counts = frame.chill_plus()
+    assert counts.interClathrate == 9
+    assert counts.water == 241
+    np.testing.assert_array_equal(
+        np.bincount(frame.ice_labels, minlength=9), [0, 0, 241, 0, 0, 9, 0, 0, 0]
+    )
+    assert frame.ring_census(6, graph="cutoff") == {3: 37, 4: 273, 5: 34, 6: 167}
+    assert frame.ring_census(6, graph="hbond") == {3: 1, 4: 230, 5: 4, 6: 192}
 
 
 def test_read_lammps_trajectory():

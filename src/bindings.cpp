@@ -281,6 +281,17 @@ NB_MODULE(_yoda, m) {
                    : 1;
     });
     m.def("_ice_counts", &iceCounts);
+    m.def("_ice_labels", [](const Cloud &cloud) -> Array<int, 1> {
+        const size_t count = cloud.pts.size();
+        auto labels = std::make_unique<int[]>(count);
+        for (size_t i = 0; i < count; ++i) {
+            labels[i] = static_cast<int>(cloud.pts[i].iceType);
+        }
+        nb::capsule owner(labels.get(), [](void *memory) noexcept {
+            delete[] static_cast<int *>(memory);
+        });
+        return {labels.release(), {count}, owner};
+    });
     m.def("_set_ice_labels", [](Cloud &cloud, const Array<const int, 1> &labels) {
         if (labels.shape(0) != cloud.pts.size()) {
             throw std::invalid_argument("ice labels must match the frame site count");

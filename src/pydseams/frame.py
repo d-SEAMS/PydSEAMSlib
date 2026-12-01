@@ -875,6 +875,21 @@ class Frame:
     def _count_ice(self):
         return IceCounts(yoda._ice_counts(self.cloud))
 
+    @property
+    def ice_labels(self):
+        """Integer ice labels in frame order.
+
+        CHILL and CHILL+ set these labels. Cubic ice is 0, hexagonal
+        ice is 1, and liquid water is 2.
+
+        Returns
+        -------
+        numpy.ndarray
+            An independent one-dimensional array. Changes to the
+            array have no effect on the frame.
+        """
+        return yoda._ice_labels(self.cloud)
+
     def chill_plus(self, *, graph="cutoff", rule="published"):
         """CHILL+ labels for every analysed atom. Does not write a file.
 
