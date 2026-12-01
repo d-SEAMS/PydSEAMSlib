@@ -39,9 +39,10 @@ endif
 # seams-lang) is used when it is on the prefix. Otherwise seams-core is
 # the subproject, and libyodaLib plus the Rust crates are static inside
 # the shared libraries that the wheel ships.
-seams_core_dep = dependency('seams-core', version: '>=2.15.0', required: false)
-seams_dep = dependency('seams', version: '>=2.15.0', required: false)
-seams_lang_dep = dependency('seams-lang', version: '>=2.15.0', required: false)
+engine_version = '>=' + meson.project_version()
+seams_core_dep = dependency('seams-core', version: engine_version, required: false)
+seams_dep = dependency('seams', version: engine_version, required: false)
+seams_lang_dep = dependency('seams-lang', version: engine_version, required: false)
 use_installed_engine = (
     seams_core_dep.found()
     and seams_dep.found()
