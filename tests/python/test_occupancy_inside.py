@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pydseams import yoda
+from pydseams import _yoda as yoda
 from pydseams.frame import DualOccupancy, Frame
 
 

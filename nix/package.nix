@@ -391,10 +391,9 @@ python3.pkgs.buildPythonPackage {
   ];
 
   pythonImportsCheck = [
-    "dseams._lang"
     "pydseams"
-    "pydseams.yoda"
-    "pydseamslib"
+    "pydseams._native._lang"
+    "pydseams._yoda"
   ];
 
   meta = {

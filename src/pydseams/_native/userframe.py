@@ -122,7 +122,7 @@ class Frame:
 
     def voronoi(self, *, seed_radius=None):
         """Return periodic cell volumes and the geometry of their faces."""
-        from dseams import voronoi
+        from . import voronoi
 
         return voronoi(self.positions, self._native.box(), seed_radius=seed_radius)
 
@@ -304,7 +304,7 @@ def from_ase(atoms, select="O", cutoff=None, bonded="auto"):
     keep = _select_mask(atoms, select)
     if not np.any(keep):
         raise ValueError(f"no atoms matched select={select!r}")
-    import dseams
+    from pydseams import _native as dseams
 
     box, rot = dseams._reduced_cell(atoms.cell.array)
     positions = np.ascontiguousarray(

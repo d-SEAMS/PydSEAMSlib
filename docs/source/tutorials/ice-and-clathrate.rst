@@ -11,7 +11,7 @@ Prerequisites
 
 .. code:: bash
 
-    pip install 'pydseamslib==2.14.3'
+    pip install pydseamslib
     mkdir -p input/traj
     curl -sLo input/traj/exampleTraj.lammpstrj \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/exampleTraj.lammpstrj
@@ -36,13 +36,12 @@ while ``Frame.cages`` uses the seeded cage search:
     assert str(frame.cages()) == "CageScore(n_ih=0, n_ic=0, n_water=250)"
 
 To classify with the mutual four-nearest neighbour list instead, use
-``dseams.userframe.Frame.chill_plus(graph="mutual")``:
+``Frame.chill_plus(graph="mutual")``:
 
 .. code:: python
 
-    from dseams import userframe
 
-    uframe = userframe.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
+    uframe = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
     print(uframe.chill_plus(graph="mutual"))
     assert str(uframe.chill_plus(graph="mutual")) == "IceCounts(clathrate=1, interClathrate=7, water=242)"
 
@@ -52,10 +51,10 @@ Clathrate cages by signature
 A cage signature counts closed polyhedra of a given ring-face census,
 such as ``"512"`` (12 pentagonal faces) or ``"51262"`` (12 pentagonal and
 2 hexagonal faces). On ``input/traj/genice_sI.lammpstrj``,
-``dseams.userframe.Frame.cages_by_signature("512")`` finds 2 cages
+``Frame.cages_by_signature("512")`` finds 2 cages
 spanning 40 vertices.
 
-The default face-edge length window is ``2.65,3.15`` in the coordinate
+To restrict the face-edge lengths, pass ``edge="2.65,3.15"`` in the coordinate
 units of the file (angstroms for these dumps), covering standard
 oxygen-oxygen contacts. Passing ``edge="none"`` disables the edge-length
 filter so any ring accepted by the neighbour list can serve as a face.
@@ -64,7 +63,7 @@ On reference sI and sII clathrate cells, the default window and
 
 .. code:: python
 
-    s1 = userframe.read("input/traj/genice_sI.lammpstrj", atom_type=1)
+    s1 = ds.read("input/traj/genice_sI.lammpstrj", atom_type=1)
     found = s1.cages_by_signature("512")
     assert len(found) == 2 and found.n_atoms == 40
 

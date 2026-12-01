@@ -52,7 +52,7 @@ translations.
 
 .. code:: python
 
-    from dseams import voronoi
+    from pydseams import voronoi
 
     cells = voronoi([[0.3, 0.0, 2.8]], [3.0, 3.0, 3.0])
     faces = cells.cell_faces(0)

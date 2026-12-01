@@ -1,8 +1,6 @@
-# NumPy array API
+# Native array bindings for maintainers
 
-Install `pydseamslib` and import `dseams` to analyse NumPy arrays through
-the compiled bindings. For the trajectory readers and the high-level
-`Frame` interface, see [Python API](python.rst).
+This page describes the implementation adapters used by the engine tests. For a user-facing analysis, use [the Python API](python.rst).
 
 ## Analyse a single frame
 
@@ -13,7 +11,7 @@ not clipped by the minimum-image cutoff:
 ```python
 import math
 
-import dseams
+from pydseams import _native as dseams
 import numpy as np
 
 edge = 2.75 * 4.0 / math.sqrt(3.0)

@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from dseams import OVITO, PUBLISHED, chill_plus, version
+from . import OVITO, PUBLISHED, chill_plus, version
 
 
 def diamond(nrep=2):

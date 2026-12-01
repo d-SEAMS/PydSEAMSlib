@@ -7,7 +7,7 @@ primitive ring set.
 
 from pathlib import Path
 
-from pydseams import yoda
+from pydseams import _yoda as yoda
 
 TRAJ = Path(__file__).resolve().parents[1] / "data" / "exampleTraj.lammpstrj"
 

@@ -24,8 +24,8 @@ from pathlib import Path
 
 os.environ.pop("DSEAMS_DOC_BUILD", None)
 
-import dseams
-from dseams import userframe
+from pydseams import _native as dseams
+from pydseams._native import userframe
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "source" / "reference" / "dseams.md"

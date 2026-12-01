@@ -9,7 +9,7 @@ Install pydseams
 Problem
 -------
 
-You want ``import pydseams`` and ``import dseams`` in a Python environment,
+You want ``import pydseams`` in a Python environment,
 optionally with ASE, solvis, or MDAnalysis integrations.
 
 Requirements
@@ -38,7 +38,7 @@ pip
     +--------------------------------------------------+---------------------------------------------------------------------------------------------+
     | command                                          | provides                                                                                    |
     +==================================================+=============================================================================================+
-    | ``pip install pydseamslib``                      | ``pydseams``, ``pydseamslib``, ``dseams``                                                   |
+    | ``pip install pydseamslib``                      | the ``pydseams`` package                                                                    |
     +--------------------------------------------------+---------------------------------------------------------------------------------------------+
     | ``pip install 'pydseamslib[ase]'``               | ``from_ase``, ``Frame.to_ase``                                                              |
     +--------------------------------------------------+---------------------------------------------------------------------------------------------+
@@ -73,9 +73,9 @@ Verify
 
 .. code:: bash
 
-    python -c "import pydseams as ds, dseams; print(ds.__version__, dseams.__version__)"
+    python -c "import pydseams as ds; print(ds.__version__)"
 
-``import pydseamslib`` re-exports ``pydseams``.
+The distribution name is ``pydseamslib``. The Python import is ``pydseams``.
 
 From source
 -----------

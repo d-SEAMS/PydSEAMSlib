@@ -36,8 +36,7 @@ Step 1: Install pydseams
 
     pip install pydseamslib
 
-``pydseams`` is the primary import name. ``import pydseamslib`` is an alias
-of ``pydseams``.
+The PyPI distribution is ``pydseamslib``. In Python, import ``pydseams``.
 
 Step 2: Fetch the sample dump
 -----------------------------
@@ -129,21 +128,6 @@ vertex of a six-ring whose other five vertices carry a label.
 Cage scores and CHILL+ answer different questions on the same cloud.
 CHILL+ evaluates four-neighbour local coordination, whereas cages
 require a closed HC or DDC polyhedron.
-
-Step 6: Inspect the compiled module
------------------------------------
-
-``Frame`` delegates numerical work to the compiled module ``pydseams.yoda``:
-
-.. code:: python
-
-    from pydseams import yoda
-
-    print(yoda.__doc__)
-    print(type(frame.cloud))
-
-Expected output includes ``d-SEAMS compiled surface (yoda)`` and
-``<class 'pydseams.yoda.PointCloudDouble'>``.
 
 Troubleshooting
 ---------------

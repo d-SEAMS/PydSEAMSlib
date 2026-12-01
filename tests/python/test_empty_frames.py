@@ -13,8 +13,8 @@ import pytest
 from ase import Atoms
 
 import pydseams
-import pydseamslib
-from pydseams import band, features, yoda
+from pydseams import _yoda as yoda
+from pydseams import band, features
 
 BOX = (30.0, 30.0, 30.0)
 ISOLATED = np.array(
@@ -65,7 +65,7 @@ def test_constructors_reject_zero_atoms(tmp_path):
     with pytest.raises(ValueError, match="no atoms of type 1 or 2"):
         pydseams.read(path, bonded="cutoff")
     with pytest.raises(ValueError, match="no atoms to load"):
-        pydseamslib.from_arrays(np.zeros((0, 3)), BOX)
+        pydseams.Frame.from_arrays(np.zeros((0, 3)), BOX)
 
 
 def test_yoda_zero_atom_cloud_is_empty():

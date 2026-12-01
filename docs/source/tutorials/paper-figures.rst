@@ -13,7 +13,7 @@ Prerequisites
 
 .. code:: bash
 
-    pip install 'pydseamslib==2.14.3'
+    pip install pydseamslib
     mkdir -p input/traj
     curl -fsSL -o input/fetch.py \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/fetch.py
@@ -41,7 +41,7 @@ Run the bulk and clathrate checks
 ---------------------------------
 
 ``Frame.chill_plus`` and ``Frame.cages`` run on the cubic mW cell, while
-``dseams.userframe.Frame.cages_by_signature`` counts the sI :math:`5^{12}`
+``Frame.cages_by_signature`` counts the sI :math:`5^{12}`
 cages and their distinct vertex atoms. ``input/fetch.py`` downloads the
 cubic mW cell that seams-core v2.14.3 pins and checks its SHA-256; a
 verified local copy is reused:
@@ -52,7 +52,6 @@ verified local copy is reused:
     import sys
 
     import pydseams as ds
-    from dseams import userframe
 
     subprocess.run(
         [sys.executable, "input/fetch.py", "mW_cubic.lammpstrj"],
@@ -63,7 +62,7 @@ verified local copy is reused:
     print("cubic:", ice.chill_plus().cubic, "ddc:", ice.cages().n_ic)
     assert ice.chill_plus().cubic == 4096 and ice.cages().n_ic == 4096
 
-    guest = userframe.read("input/traj/genice_sI.lammpstrj", atom_type=1)
+    guest = ds.read("input/traj/genice_sI.lammpstrj", atom_type=1)
     found = guest.cages_by_signature("512")
     print("5^12 cages:", len(found), "atoms:", found.n_atoms)
     assert len(found) == 2

@@ -11,7 +11,7 @@ crystal shows why the two scores can disagree.
 Prerequisites
 -------------
 
-- Python 3.11+ with ``pydseamslib`` installed (``pip install 'pydseamslib==2.14.3'``)
+- Python 3.11+ with ``pydseamslib`` installed (``pip install pydseamslib``)
 
 - Sample trajectories ``exampleTraj.lammpstrj`` (250 TIP4P waters;
   LAMMPS type 2 oxygen, type 1 hydrogen) and ``mW_cubic.lammpstrj``
@@ -88,15 +88,14 @@ Expected output:
 Step 2: Compare with the mutual four-nearest CHILL+ graph
 ---------------------------------------------------------
 
-``dseams.userframe.Frame.chill_plus`` accepts a ``graph`` argument. With
+``Frame.chill_plus`` accepts a ``graph`` argument. With
 ``graph="mutual"``, it keeps only mutual four-nearest neighbours
 (``k = 4``) instead of every pair inside the 3.5 A cutoff:
 
 .. code:: python
 
-    from dseams import userframe
 
-    uframe = userframe.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
+    uframe = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
     counts_mutual = uframe.chill_plus(graph="mutual")
     print("mutual CHILL+:", counts_mutual)
     assert str(counts_mutual) == "IceCounts(clathrate=1, interClathrate=7, water=242)"
@@ -197,7 +196,7 @@ Troubleshooting
   TIP4P uses type 2 for oxygen; single-site mW uses type 1.
 
 - ``TypeError`` passing ``graph=`` to ``pydseams.Frame.chill_plus``: use
-  ``dseams.userframe.Frame.chill_plus(graph="mutual")`` (or
+  ``Frame.chill_plus(graph="mutual")`` (or
   ``dseams.chill_plus(..., graph=dseams.MUTUAL)``) when switching
   between cutoff and mutual-4 graphs.
 
@@ -210,5 +209,5 @@ Next steps
 `Primitive rings <rings.rst>`_
     ring census on hydrogen-bond vs cutoff graphs
 
-`dseams <dseams.md>`_
-    NumPy array interface via ``import dseams``
+`Analyse NumPy coordinates <dseams.md>`_
+    construct a ``Frame`` from arrays

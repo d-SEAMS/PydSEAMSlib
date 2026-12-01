@@ -1,19 +1,16 @@
-# dseams tutorial
+# Analyse NumPy coordinates
 
-The `dseams` module exposes a zero-copy NumPy array interface over the
-d-SEAMS C API (`seams.h`), alongside `dseams.userframe` for trajectory
-file workflows.
+Use `pydseams.Frame.from_arrays` when you have coordinates in memory. The frame offers the analyses available to snapshots read from trajectories.
 
 ## Classify an eight-atom cubic ice cell
 
-`dseams` reads C-contiguous NumPy arrays directly in place. On the
-eight-atom diamond cubic unit cell (nearest-neighbour spacing 2.75 Å),
-every oxygen is cubic (label `0`) and mean $q_6$ is `0.628539`:
+On the eight-atom diamond cubic unit cell (nearest-neighbour spacing 2.75 Å),
+every oxygen is cubic and mean $q_6$ is `0.628539`:
 
 ```python
 import math
 import numpy as np
-import dseams
+import pydseams as ds
 
 edge = 2.75 * 4.0 / math.sqrt(3.0)
 sites = (
@@ -29,17 +26,15 @@ sites = (
 pos = np.array([[x * edge, y * edge, z * edge] for x, y, z in sites])
 box = (edge, edge, edge)
 
-frame = dseams.Frame()
-frame.set_frame(pos, box)
-labels, counts = frame.chill_plus(3.5, dseams.CUTOFF, dseams.PUBLISHED)
-q4, q6 = frame.q4q6(3.5)
-offsets, cols = frame.neighbours(3.5, dseams.CUTOFF)
+frame = ds.Frame.from_arrays(pos, box)
+counts = frame.chill_plus()
+q6 = np.asarray(frame.steinhardt(6)["ql"])
 
-assert frame.count() == 8
-assert int(counts[0]) == 8
+assert frame.n_atoms == 8
+assert counts.cubic == 8
 assert abs(float(q6.mean()) - 0.628539) < 1e-5
-assert len(offsets) == 9 and len(cols) == 32
-print("cubic:", int(counts[0]), "mean q6:", round(float(q6.mean()), 6))
+assert sum(len(row) - 1 for row in frame.neighbor_list) == 32
+print("cubic:", counts.cubic, "mean q6:", round(float(q6.mean()), 6))
 ```
 
 ## Rings, cages, and shell symmetry on a supercell
@@ -47,12 +42,12 @@ print("cubic:", int(counts[0]), "mean q6:", round(float(q6.mean()), 6))
 Topological cage and primitive-ring analyses require periodic boxes
 wider than twice the neighbour cutoff (`> 7.0` Å). On a 3x3x3 cubic
 diamond supercell (216 atoms), every atom belongs to a double-diamond
-cage (`n_cubic == 216`) and every primitive ring is a six-ring:
+cage (`n_ic == 216`) and every primitive ring is a six-ring:
 
 ```python
 import math
 import numpy as np
-import dseams
+import pydseams as ds
 
 edge = 2.75 * 4.0 / math.sqrt(3.0)
 sites = (
@@ -76,39 +71,37 @@ pos = np.array(
 )
 box = (3 * edge, 3 * edge, 3 * edge)
 
-sizes, symmetry, hist, fraction = dseams.rings(pos, box)
-per_atom, (n_hex, n_cubic, n_water, n_both) = dseams.cages(pos, box)
-n_cages, n_atoms = dseams.signature_cages(pos, box, spec="512")
-shell = dseams.symmetry(pos, box)
+frame = ds.Frame.from_arrays(pos, box)
+rings = frame.ring_census(6, graph="cutoff")
+cages = frame.cages(seeded=False)
+signature = frame.cages_by_signature("512", edge="none")
+shell = frame.shell_symmetry()
 
-assert int(hist[6]) == 432 and fraction == 1.0
-assert (n_hex, n_cubic, n_water, n_both) == (0, 216, 0, 0)
-assert (n_cages, n_atoms) == (0, 0)
+assert rings == {6: 432}
+assert (cages.n_ih, cages.n_ic, cages.n_water) == (0, 216, 0)
+assert len(signature) == 0
 assert np.all(shell == 1)
-print("six-rings:", int(hist[6]), "DDC atoms:", n_cubic)
+print("six-rings:", rings[6], "DDC atoms:", cages.n_ic)
 ```
 
-## Convert ASE or MDAnalysis frames
+## Convert an ASE configuration
 
-`dseams.from_ase(atoms)` rotates any nonsingular periodic ASE cell into
-LAMMPS restricted-triclinic coordinates, and `dseams.from_mdanalysis`
-extracts positions and cell parameters from an MDAnalysis universe or
-atom group:
+Install the ASE extra with `python -m pip install 'pydseamslib[ase]'`.
+Pass the `Atoms` object to `pydseams.from_ase` to use the same `Frame`
+methods on its coordinates and cell.
 
 ```python
 from ase import Atoms
-import dseams
+import pydseams as ds
 
 atoms = Atoms("O" * len(pos), positions=pos, cell=list(box), pbc=True)
-apos, abox = dseams.from_ase(atoms)
-labels, counts = dseams.chill_plus(apos, abox, rule=dseams.OVITO)
-assert len(labels) == len(atoms)
-assert int(counts[0]) == 216
+frame = ds.from_ase(atoms)
+assert frame.n_atoms == len(atoms)
+assert frame.chill_plus(rule="ovito").cubic == 216
 ```
 
-You can also run the built-in cubic-cell self-check from the command
-line:
+You can also run the cubic-cell self-check.
 
 ```bash
-python -m dseams
+python -m pydseams
 ```

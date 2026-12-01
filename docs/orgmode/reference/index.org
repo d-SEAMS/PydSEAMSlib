@@ -1,16 +1,8 @@
 #+TITLE: Reference
 #+OPTIONS: toc:nil num:nil
 
-API lookup pages for ~pydseams~, ~dseams~, and the compiled
-~pydseams.yoda~ surface.
+Use the [[file:python.org][Python reference]] to look up ~Frame~, result records,
+trajectory functions, readers, and adapters.
 
-#+begin_export rst
-- :doc:`Python surface </reference/python>` covers ``Frame``, result records,
-  input readers, and ASE adapters.
-- :doc:`API reference </api>` documents the Python helpers, feature extraction,
-  and the symbols defined in ``pydseams.yoda``.
-- :doc:`NumPy array API </reference/dseams>` covers ``dseams`` frame analyses
-  and periodic trajectory unwrapping.
-- :doc:`dseams module reference </lang/python>` lists arguments and results
-  for ``import dseams``.
-#+end_export
+- [[file:../tutorials/index.org][Tutorials]] show each analysis on a worked example.
+- [[file:../howto/index.org][How-to guides]] cover installation and integration with other packages.

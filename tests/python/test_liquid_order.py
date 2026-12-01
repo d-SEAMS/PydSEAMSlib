@@ -34,7 +34,7 @@ def test_lsi_includes_first_outside_neighbor():
 
 
 def test_c_api_frame_reuses_current_coordinates():
-    import dseams
+    from pydseams import _native as dseams
 
     frame = dseams.Frame()
     xyz = np.array(

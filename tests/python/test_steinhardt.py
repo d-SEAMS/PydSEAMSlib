@@ -6,7 +6,7 @@ atom an identical local environment, so the neighbour-averaged qlBar
 must coincide with the local ql.
 """
 
-from pydseams import yoda
+from pydseams import _yoda as yoda
 
 
 def _fcc_cloud(reps, lattice):

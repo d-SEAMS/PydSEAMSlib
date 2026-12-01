@@ -1,7 +1,7 @@
 """Basic sanity checks for pydseams bindings."""
 
 import pydseams
-from pydseams import yoda
+from pydseams import _yoda as yoda
 
 
 def test_version():
@@ -20,9 +20,11 @@ def test_import_yoda():
     assert hasattr(yoda, "PointCloudDouble")
 
 
-def test_yoda_aliases():
-    assert pydseams._core is pydseams.yoda
-    assert pydseams.cyoda is pydseams.yoda
+def test_native_aliases_are_private():
+    assert not hasattr(pydseams, "yoda")
+    assert not hasattr(pydseams, "cyoda")
+    assert "_native" not in pydseams.__all__
+    assert "_yoda" not in pydseams.__all__
 
 
 def test_point_double_construction():

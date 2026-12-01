@@ -319,7 +319,7 @@ if host_machine.system() == 'linux'
 endif
 
 py.extension_module(
-    'yoda',
+    '_yoda',
     'src/bindings.cpp',
     dependencies: [yds_dep, nanobind_dep],
     link_args: _link_args,
@@ -331,6 +331,7 @@ py.extension_module(
 py.install_sources(
     [
         'src/pydseams/__init__.py',
+        'src/pydseams/__main__.py',
         'src/pydseams/band.py',
         'src/pydseams/bond_network.py',
         'src/pydseams/features.py',
@@ -356,14 +357,7 @@ py.install_sources(
     subdir: 'pydseams/adapters',
 )
 
-py.install_sources(
-    ['src/pydseamslib/__init__.py'],
-    pure: false,
-    subdir: 'pydseamslib',
-)
-
-# The 2.14 API: import dseams.
-subdir('src/dseams')
+subdir('src/pydseams/_native')
 
 # The sdist keeps wrap-git patches and the vesin and gpulite overlays.
 meson.add_dist_script(py, files('scripts/dist_subprojects.py'))

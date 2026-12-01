@@ -7,7 +7,7 @@ and records the shortest distance inside each atom type.
 
 from __future__ import annotations
 
-from . import yoda
+from . import _yoda as yoda
 
 
 def bond_pairs(frame):
@@ -48,13 +48,17 @@ def shortest_within_type(frame, type_code):
     return best
 
 
-def ring_census(frame, max_size=8):
+def ring_census(frame, max_size=8, *, graph=None):
     """Count primitive rings by size, up to ``max_size``."""
-    counts = {}
-    for ring in yoda.ringNetwork(frame.bonds_by_index, int(max_size)):
-        size = len(ring)
-        counts[size] = counts.get(size, 0) + 1
-    return counts
+    if graph is None:
+        bonds = frame.bonds_by_index
+    elif graph == "cutoff":
+        bonds = yoda.neighbourListByIndex(yCloud=frame.cloud, nList=frame.neighbor_list)
+    elif graph == "hbond":
+        bonds = yoda.neighbourListByIndex(yCloud=frame.cloud, nList=frame.hbonds)
+    else:
+        raise ValueError('graph must be None, "cutoff", or "hbond"')
+    return yoda._ring_census(bonds, int(max_size))
 
 
 def band_rows(frames, max_ring_size=8):

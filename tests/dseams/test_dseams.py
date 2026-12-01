@@ -12,8 +12,8 @@ try:
 except ImportError:
     Atoms = None
 
-import dseams
-from dseams import CUTOFF, OVITO, PUBLISHED
+from pydseams import _native as dseams
+from pydseams._native import CUTOFF, OVITO, PUBLISHED
 
 
 def diamond(nrep=2):

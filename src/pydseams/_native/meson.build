@@ -8,7 +8,7 @@ dseams_core = py.extension_module(
     dependencies: [nanobind_dep, dseams_api_dep],
     link_args: _link_args,
     install: true,
-    subdir: 'dseams',
+    subdir: 'pydseams/_native',
     limited_api: limited_api,
 )
 dseams_lang = py.extension_module(
@@ -17,7 +17,7 @@ dseams_lang = py.extension_module(
     dependencies: [nanobind_dep, seams_lang_dep],
     link_args: _link_args,
     install: true,
-    subdir: 'dseams',
+    subdir: 'pydseams/_native',
     limited_api: limited_api,
 )
 py.install_sources(
@@ -27,6 +27,6 @@ py.install_sources(
         'frames.py',
         'userframe.py',
     ),
-    subdir: 'dseams',
+    subdir: 'pydseams/_native',
     pure: false,
 )

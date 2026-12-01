@@ -19,9 +19,7 @@ reader are linked.
 {meth}`~pydseams.frame.Frame.to_ase` is the inverse of
 {func}`~pydseams.from_ase`.
 
-The compiled extension is the nanobind module `pydseams.yoda`.
-`_core` and `cyoda` are compatibility aliases of `yoda`. `Trajectory`
-is an alias of `Frame`.
+`Trajectory` is an alias of `Frame`.
 
 Classification ({meth}`~pydseams.frame.Frame.chill_plus`,
 {meth}`~pydseams.frame.Frame.chill`,
@@ -36,7 +34,7 @@ files.
 .. automodule:: pydseams
    :members:
    :imported-members:
-   :exclude-members: Frame, IceCounts, CageScore, DensityProfile, ContactPairs, DomainStats, read, available_readers, yoda, _core, cyoda
+   :exclude-members: Frame, IceCounts, CageScore, DensityProfile, ContactPairs, DomainStats, read, available_readers
 ```
 
 ## Frame
@@ -93,11 +91,11 @@ Implementation of {func}`~pydseams.to_solvis` and
    :member-order: bysource
 ```
 
-## Compiled module (`pydseams.yoda`)
+## Compiled implementation
 
-`pydseams.yoda` is the compiled nanobind extension module. The tables
-below list every public symbol the bindings register. The published
-wheels expose {{ yoda_names }} of them ({{ yoda_functions }} functions,
+`pydseams._yoda` is a private nanobind extension. The tables below
+describe the engine calls used by the Python package. The extension
+registers {{ yoda_names }} names ({{ yoda_functions }} functions,
 {{ yoda_types }} types, and the `Kind` / `Family` type aliases). The
 counts use `src/bindings.cpp` and the build options for the wheels.
 Four functions are compile-gated and absent from builds
@@ -105,9 +103,8 @@ without the corresponding optional engine dependency: `readChemfiles`
 (chemfiles), `readCon` (readcon-core), `ira_match` and `sofi_point_group`
 (libira).
 
-Application code normally calls {class}`~pydseams.frame.Frame`,
-{func}`~pydseams.io.read`, or {func}`~pydseams.from_ase`. Call
-`pydseams.yoda` directly for low-level engine primitives.
+Application code calls {class}`~pydseams.frame.Frame`,
+{func}`~pydseams.io.read`, or {func}`~pydseams.from_ase`.
 
 ### I/O
 

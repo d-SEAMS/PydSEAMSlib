@@ -6,7 +6,7 @@ SOAP spectra, and a linear classifier on Voronoi q4/q6/q8.
 
 from math import isfinite, sqrt
 
-from pydseams import yoda
+from pydseams import _yoda as yoda
 
 
 def _lattice_cloud(basis, reps, lattice):

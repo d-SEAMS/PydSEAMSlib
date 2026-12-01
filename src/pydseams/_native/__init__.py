@@ -17,7 +17,7 @@ from operator import index
 
 import numpy as np
 
-from dseams import frames as _frames
+from . import frames as _frames
 
 if os.environ.get("DSEAMS_DOC_BUILD") == "1":
 
@@ -63,7 +63,7 @@ if os.environ.get("DSEAMS_DOC_BUILD") == "1":
 
     _core = _DocCore()
 else:
-    from dseams import _core
+    from . import _core
 
 PUBLISHED = _core.PUBLISHED
 OVITO = _core.OVITO

@@ -13,7 +13,7 @@ Prerequisites
 
 .. code:: bash
 
-    pip install 'pydseamslib==2.14.3'
+    pip install pydseamslib
     mkdir -p input/traj
     curl -sLo input/traj/exampleTraj.lammpstrj \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/exampleTraj.lammpstrj

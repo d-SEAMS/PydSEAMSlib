@@ -27,7 +27,7 @@ TRAJ = ROOT / "input" / "traj"
 def _ours():
     """The installed dseams.userframe, with the ring census the 2.14 frame reports."""
     os.environ.pop("DSEAMS_DOC_BUILD", None)
-    from dseams import userframe
+    from pydseams._native import userframe
 
     def ring_census(frame, max_size=8):
         return frame.ring_census(max_size)

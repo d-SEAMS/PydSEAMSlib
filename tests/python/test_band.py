@@ -96,7 +96,7 @@ def test_band_rejects_changed_atom_identity():
 
 
 def test_periodic_distance_checks_atom_indices():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     frame = Frame.from_arrays([(0, 0, 0), (1, 0, 0)], CELL)
     with pytest.raises(IndexError):

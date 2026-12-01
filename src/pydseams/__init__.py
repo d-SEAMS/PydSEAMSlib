@@ -1,10 +1,9 @@
 """d-SEAMS Python front end.
 
-``pydseams`` is the package. The compiled nanobind module is
-:mod:`pydseams.yoda`. Helpers (:class:`~pydseams.frame.Frame`,
-:func:`~pydseams.io.read`, ASE, solvis) sit on that surface.
-``_core`` and ``cyoda`` are aliases of ``yoda``. ``Trajectory`` is an
-alias of :class:`~pydseams.frame.Frame`.
+Install the ``pydseamslib`` distribution and import ``pydseams``.
+:class:`~pydseams.frame.Frame` represents one configuration from a
+trajectory, coordinates, or ASE. The remaining functions analyse
+arrays and frame sequences.
 
 Load a frame from coordinates and classify ice::
 
@@ -30,10 +29,22 @@ ASE ``Atoms`` work the same way::
     atoms = frame.to_ase()
 """
 
-from . import config, yoda
-from . import yoda as _core
-from . import yoda as cyoda
+from . import config
+from ._native import (
+    HbondLifetime,
+    UnwrappedCentres,
+    VoronoiCells,
+    hbond_lifetime,
+    num_threads,
+    set_num_threads,
+    unwrap_centres,
+    unwrap_positions,
+    voronoi,
+)
+from ._yoda import SiteFamily, SiteKind, SiteTable
+from ._yoda import parseSiteSpec as parse_site_spec
 from .frame import (
+    CageMatches,
     CageScore,
     ContactPairs,
     DensityProfile,
@@ -98,6 +109,31 @@ def from_ase(atoms, select="O", cutoff=None, bonded="auto"):
         cutoff=config.cutoff() if cutoff is None else cutoff,
         bonded=bonded,
     )
+
+
+def from_mdanalysis(universe, select="all"):
+    """Build a frame from the active snapshot of an MDAnalysis object.
+
+    Parameters
+    ----------
+    universe : MDAnalysis.Universe or MDAnalysis.AtomGroup
+        Positions and a three-dimensional periodic cell.
+    select : str, optional
+        MDAnalysis selection applied to the supplied universe or group.
+
+    Returns
+    -------
+    Frame
+        Selected positions and the periodic cell.
+    """
+    from ._native import from_mdanalysis as _coordinates
+
+    positions, box = _coordinates(universe, select)
+    ox, oy, oz, lx, ly, lz, xy, xz, yz = box
+    xlo = min(0.0, xy, xz, xy + xz)
+    xhi = max(0.0, xy, xz, xy + xz)
+    spans = (lx + xhi - xlo, ly + abs(yz), lz, xy, xz, yz)
+    return Frame.from_arrays(positions, spans, box_low=(ox + xlo, oy + min(0.0, yz), oz))
 
 
 def from_arrays(
@@ -257,26 +293,38 @@ def to_solvis(frame, expand_box=True):
 
 
 __all__ = [
+    "CageMatches",
     "CageScore",
     "ContactPairs",
     "DensityProfile",
     "DomainStats",
     "Frame",
+    "HbondLifetime",
     "IceCounts",
+    "SiteFamily",
+    "SiteKind",
+    "SiteTable",
     "Trajectory",
+    "UnwrappedCentres",
+    "VoronoiCells",
     "__version__",
-    "_core",
     "available_readers",
-    "cyoda",
     "from_arrays",
     "from_ase",
     "from_chemfiles",
     "from_con",
+    "from_mdanalysis",
     "from_xyz",
     "has_chemfiles",
     "has_readcon",
+    "hbond_lifetime",
     "iter_trajectory",
+    "num_threads",
+    "parse_site_spec",
     "read",
+    "set_num_threads",
     "to_solvis",
-    "yoda",
+    "unwrap_centres",
+    "unwrap_positions",
+    "voronoi",
 ]

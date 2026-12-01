@@ -16,7 +16,6 @@ if importlib.util.find_spec("pytest") is None:
 
 runner = Path(__file__).resolve().parent / "run_unittest.py"
 repo = Path(__file__).resolve().parents[2]
-package = repo / "src" / "dseams"
 pydseams = repo / "src" / "pydseams"
 
 
@@ -37,10 +36,6 @@ def invoke(args, src_root, expect):
 
 
 def _populate_src_root(src):
-    stage_pkg = src / "src" / "dseams"
-    stage_pkg.mkdir(parents=True)
-    for name in ("__init__.py", "__main__.py", "frames.py", "userframe.py"):
-        shutil.copy(package / name, stage_pkg / name)
     stage_front = src / "src" / "pydseams"
     for path in pydseams.rglob("*.py"):
         dest = stage_front / path.relative_to(pydseams)

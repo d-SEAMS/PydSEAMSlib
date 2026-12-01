@@ -17,7 +17,7 @@ Available tutorials
     +==============================================+================================================================================+
     | `Classify ice <classify-ice.rst>`_           | Load a mixed ice-water dump, print CHILL+, score cages                         |
     +----------------------------------------------+--------------------------------------------------------------------------------+
-    | `dseams <dseams.md>`_                        | CHILL+, q4/q6, rings, and cages on NumPy arrays through ``import dseams``      |
+    | `Analyse NumPy coordinates <dseams.md>`_     | Build a Frame from coordinates, then measure CHILL+, q6, rings, and cages      |
     +----------------------------------------------+--------------------------------------------------------------------------------+
     | `Bulk ice <bulk-ice.rst>`_                   | Compare cutoff CHILL+, mutual-4 CHILL+, and cages on mixed TIP4P and cubic ice |
     +----------------------------------------------+--------------------------------------------------------------------------------+

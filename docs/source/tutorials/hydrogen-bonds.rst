@@ -109,7 +109,7 @@ Here the pair breaks and reforms across three frames saved every 0.5 ps.
 
 .. code:: python
 
-    from dseams import hbond_lifetime
+    from pydseams import hbond_lifetime
 
 
     lifetime = hbond_lifetime([pairs, set(), pairs], dt=0.5, directed=False)

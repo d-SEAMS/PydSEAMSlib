@@ -1,8 +1,8 @@
 # Copyright (c) d-SEAMS developers
 """Concurrent run_unittest.py processes must not corrupt each other's stage.
 
-run_unittest.py copies dseams._core and the Python sources into
-<build>/python-stage and imports them from there. meson test starts
+run_unittest.py copies pydseams._native._core and the Python sources into
+<build>/pydseams-stage and imports them from there. meson test starts
 python_dseams and python_dseams_no_checkout at the same time, so two
 processes publish the same files into the same directory. A copy that
 rewrites the shared object in place corrupts the mapping of a process that
@@ -65,8 +65,8 @@ class StageConcurrency(unittest.TestCase):
         first = run_runner(env)
         self.assertEqual(0, first.returncode, first.stdout)
         build = Path(env["DSEAMS_BUILD"])
-        shared = sorted((build / "python-stage" / "dseams").glob("_core*.so"))
-        self.assertTrue(shared, "no dseams._core in the stage")
+        shared = sorted((build / "pydseams-stage" / "pydseams" / "_native").glob("_core*.so"))
+        self.assertTrue(shared, "no pydseams._native._core in the stage")
         before = {path: path.stat().st_ino for path in shared}
         # A process that has the shared object mapped keeps reading the
         # inode it opened. Rewriting that inode in place corrupts it.

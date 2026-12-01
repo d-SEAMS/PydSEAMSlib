@@ -12,8 +12,8 @@ import numpy as np
 import pytest
 from ase import Atoms
 
-import dseams
-from dseams import frames, userframe
+from pydseams import _native as dseams
+from pydseams._native import frames, userframe
 
 BOX = (30.0, 30.0, 30.0)
 ISOLATED = np.array(

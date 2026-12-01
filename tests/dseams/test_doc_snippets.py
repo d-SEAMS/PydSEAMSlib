@@ -60,7 +60,7 @@ def _env():
     env["SEAMS_CORE_SRC"] = str(ENGINE)
     if "SEAMS_LIBDIR" not in env:
         # core_counts loads libseams from the directory the wheel installs it in.
-        spec = importlib.util.find_spec("dseams")
+        spec = importlib.util.find_spec("pydseams")
         if spec is not None and spec.origin:
             libs = Path(spec.origin).resolve().parents[1] / ".pydseamslib.mesonpy.libs"
             if libs.is_dir():

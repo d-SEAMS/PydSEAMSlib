@@ -6,40 +6,26 @@ Frequently asked questions
 .. contents::
 
 
-Names
------
+Installation and import
+-----------------------
 
-Why is the package ``pydseams`` and the compiled module ``yoda``?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Install ``pydseamslib`` from PyPI and import ``pydseams``. The wheel bundles
+the engine. The same ``pydseams.Frame`` handles trajectory input,
+coordinates, and ASE objects. ``Trajectory`` is an alias of ``Frame``.
 
-``pydseams`` is the Python package, and ``yoda`` (``pydseams.yoda``) is the
-compiled nanobind extension inside it, named after the underlying
-``libyodaLib`` engine in seams-core. High-level helpers (``Frame``, ``read``,
-ASE, solvis) sit in Python on top of ``yoda``.
+.. table::
 
-See `The yoda surface <../explanation/yoda-surface.rst>`_.
-
-What is ``pydseamslib``?
-~~~~~~~~~~~~~~~~~~~~~~~~
-
-The PyPI distribution name (``pip install pydseamslib``).
-``import pydseamslib`` is an alias of ``pydseams``. New code imports
-``pydseams`` (or ``dseams`` for the array API).
-
-What are ``_core``, ``cyoda``, and ``Trajectory``?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-``_core`` and ``cyoda`` are compatibility aliases of ``pydseams.yoda``
-(``ds._core is ds.yoda`` and ``ds.cyoda is ds.yoda``). ``pydseams.Trajectory``
-is an alias of ``pydseams.Frame``.
-
-Do I need to compile ``yoda`` to use the package?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-No. ``pip install pydseamslib`` installs a wheel that bundles the
-compiled d-SEAMS engine. Compiling from source is only needed when
-developing the bindings or building with optional engine libraries
-such as chemfiles.
+    +----------------------------------------------------------+------------------------------------------+
+    | In existing Python code                                  | Migration                                |
+    +==========================================================+==========================================+
+    | ``import pydseamslib``                                   | ``import pydseams``                      |
+    +----------------------------------------------------------+------------------------------------------+
+    | ``dseams.Frame().set_frame(xyz, box)``                   | ``pydseams.Frame.from_arrays(xyz, box)`` |
+    +----------------------------------------------------------+------------------------------------------+
+    | ``dseams.userframe.read(path)``                          | ``pydseams.read(path)``                  |
+    +----------------------------------------------------------+------------------------------------------+
+    | ``dseams.hbond_lifetime`` or ``dseams.unwrap_positions`` | Use the same function from ``pydseams``  |
+    +----------------------------------------------------------+------------------------------------------+
 
 Usage
 -----

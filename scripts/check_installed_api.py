@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 
 import pydseams as ds
-import pydseamslib
 
 
 def _check_read() -> None:
@@ -66,10 +66,10 @@ def _check_site_workflows() -> None:
         [10.0, 10.0, 10.0],
         numbers=[1, 2, 2, 1],
     )
-    table = ds.yoda.parseSiteSpec("1=cationHead,2=anion")
+    table = ds.parse_site_spec("1=cationHead,2=anion")
     assert frame.ion_cloud(table).nop == 4
     assert frame.pairs(table).count == 2
-    domain = frame.domain(table, ds.yoda.Kind.polar, cutoff=1.1)
+    domain = frame.domain(table, ds.SiteKind.polar, cutoff=1.1)
     assert domain.n == 4
     assert domain.largest == 2
 
@@ -162,7 +162,7 @@ def _check_ase() -> None:
 
 
 def main() -> None:
-    assert pydseamslib.__version__ == ds.__version__
+    assert version("pydseamslib") == ds.__version__
     _check_read()
     _check_structural_workflows()
     _check_site_workflows()

@@ -8,11 +8,12 @@ hydrogens are available, otherwise the cutoff neighbour list).
 
 from __future__ import annotations
 
-from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import config, yoda
+from . import config
+from . import _yoda as yoda
 
 
 class IceCounts(dict):
@@ -48,6 +49,20 @@ class DualOccupancy:
 
     radius: object
     inside: object
+
+
+@dataclass(frozen=True)
+class CageMatches(Sequence):
+    """Closed polyhedra and the number of distinct sites they contain."""
+
+    _cages: tuple
+    n_atoms: int
+
+    def __getitem__(self, index):
+        return self._cages[index]
+
+    def __len__(self):
+        return len(self._cages)
 
 
 class CageScore:
@@ -152,37 +167,17 @@ def _dump_geometry(box, box_low):
 
 
 def _cloud_from_positions(positions, cell, numbers, box_low=None, mol_ids=None):
-    n = len(positions)
-    if n == 0:
+    import numpy as np
+
+    if len(positions) == 0:
         raise ValueError("no atoms to load")
-    if len(cell) not in (3, 6):
-        raise ValueError(
-            "cell must be three box lengths or six LAMMPS bound spans and tilts"
-        )
-    cloud = yoda.PointCloudDouble()
-    cloud.nop = n
-    cloud.currentFrame = 1
-    cloud.box = [float(value) for value in cell]
-    if box_low is None:
-        cloud.boxLow = [0.0, 0.0, 0.0]
-    else:
-        cloud.boxLow = [float(box_low[0]), float(box_low[1]), float(box_low[2])]
-    pts = []
-    id_map = {}
-    for i, xyz in enumerate(positions):
-        pt = yoda.PointDouble()
-        pt.x = float(xyz[0])
-        pt.y = float(xyz[1])
-        pt.z = float(xyz[2])
-        pt.c_type = int(numbers[i]) if numbers is not None else 1
-        pt.atomID = i + 1
-        pt.molID = int(mol_ids[i]) if mol_ids is not None else i + 1
-        pt.inSlice = True
-        pts.append(pt)
-        id_map[i + 1] = i
-    cloud.pts = pts
-    cloud.idIndexMap = id_map
-    return cloud
+    return yoda._make_cloud(
+        np.ascontiguousarray(positions, dtype=np.float64),
+        list(map(float, cell)),
+        (0.0, 0.0, 0.0) if box_low is None else tuple(map(float, box_low[:3])),
+        None if numbers is None else np.ascontiguousarray(numbers, dtype=np.intc),
+        None if mol_ids is None else np.ascontiguousarray(mol_ids, dtype=np.intc),
+    )
 
 
 def _open_box(cloud):
@@ -261,7 +256,7 @@ class Frame:
         are available, otherwise the cutoff neighbour list.
     region : ((xlo, ylo, zlo), (xhi, yhi, zhi)) or None, optional
         Rectangular slice passed to
-        :func:`pydseams.yoda.readLammpsTrjreduced`. An axis with
+        :func:`pydseams._yoda.readLammpsTrjreduced`. An axis with
         ``lo == hi`` is unconstrained. The cloud's ``nop`` is the
         kept count.
     all_atoms : bool, optional
@@ -502,12 +497,6 @@ class Frame:
         ValueError
             If ``positions`` is empty or ``cell`` is not three or six values.
         """
-        n = len(positions)
-        nums = list(numbers) if numbers is not None else [1] * n
-        types = sorted({int(x) for x in nums})
-        atom_type = types[0] if len(types) == 1 else 1
-        if len(nums) != n or (mol_ids is not None and len(mol_ids) != n):
-            raise ValueError("numbers and mol_ids must match positions")
         if (hydrogen_positions is None) != (hydrogen_mol_ids is None):
             raise ValueError(
                 "hydrogen_positions and hydrogen_mol_ids must be supplied together"
@@ -520,7 +509,8 @@ class Frame:
                 h_cloud = _cloud_from_positions(
                     hydrogen_positions, cell, None, box_low, hydrogen_mol_ids
                 )
-        cloud = _cloud_from_positions(positions, cell, nums, box_low, mol_ids)
+        cloud = _cloud_from_positions(positions, cell, numbers, box_low, mol_ids)
+        atom_type = yoda._single_atom_type(cloud)
         return cls(
             atom_type=atom_type,
             cutoff=cutoff,
@@ -533,7 +523,7 @@ class Frame:
     def from_xyz(
         cls, filename, cutoff=None, bonded="cutoff", atom_type=None, periodic=True
     ):
-        """Load an XYZ file through :func:`pydseams.yoda.readXYZ`.
+        """Load an XYZ file through :func:`pydseams._yoda.readXYZ`.
 
         Parameters
         ----------
@@ -765,9 +755,9 @@ class Frame:
     def neighbor_list(self):
         """Cutoff neighbour list.
 
-        One atom type uses :func:`pydseams.yoda.neighListO`. Several types
+        One atom type uses :func:`pydseams._yoda.neighListO`. Several types
         use the union of like and unlike lists from
-        :func:`pydseams.yoda.neighList`. Rows are atom IDs within
+        :func:`pydseams._yoda.neighList`. Rows are atom IDs within
         :attr:`cutoff`. :attr:`periodic` ``False`` widens the box for that
         call so a molecule is not wrapped across its bounding span, then
         restores the span.
@@ -803,7 +793,7 @@ class Frame:
 
         Uses :meth:`hbonds_from_donors` when
         an ASE hydrogen cloud is attached, otherwise
-        :func:`pydseams.yoda.populateHbonds` on the LAMMPS dump.
+        :func:`pydseams._yoda.populateHbonds` on the LAMMPS dump.
 
         Raises
         ------
@@ -862,7 +852,7 @@ class Frame:
 
         Hydrogen-bond list when :attr:`bonded` is ``"hbond"``, otherwise
         the cutoff neighbour list. Converted with
-        :func:`pydseams.yoda.neighbourListByIndex`.
+        :func:`pydseams._yoda.neighbourListByIndex`.
         """
         source = self.neighbor_list if self.bonded == "cutoff" else self.hbonds
         return yoda.neighbourListByIndex(yCloud=self.cloud, nList=source)
@@ -871,7 +861,7 @@ class Frame:
     def rings(self):
         """Primitive rings up to size 6 on :attr:`bonds_by_index`.
 
-        Computed by :class:`pydseams.yoda.RingUpdater` and cached.
+        Computed by :class:`pydseams._yoda.RingUpdater` and cached.
         """
         if self._rings is None:
             self._rings = self._ring_updater.update(self.bonds_by_index)
@@ -879,36 +869,73 @@ class Frame:
 
     @property
     def rings_recomputed_sources(self):
-        """Sources recomputed by the last :class:`~pydseams.yoda.RingUpdater` pass."""
+        """Sources recomputed by the last :class:`~pydseams._yoda.RingUpdater` pass."""
         return self._ring_updater.lastRecomputedSources()
 
     def _count_ice(self):
-        names = [pt.iceType.name for pt in self.cloud.pts]
-        return IceCounts(Counter(names))
+        return IceCounts(yoda._ice_counts(self.cloud))
 
-    def chill_plus(self):
+    def chill_plus(self, *, graph="cutoff", rule="published"):
         """CHILL+ labels for every analysed atom. Does not write a file.
 
-        Calls :func:`pydseams.yoda.getCorrelPlus` then
-        :func:`pydseams.yoda.getIceTypePlusNoPrint` on
+        Calls :func:`pydseams._yoda.getCorrelPlus` then
+        :func:`pydseams._yoda.getIceTypePlusNoPrint` on
         :attr:`neighbor_list`. Mutates ``cloud.pts[].iceType``.
+
+        Parameters
+        ----------
+        graph : {"cutoff", "mutual"}, optional
+            Use the cutoff list or the mutual four-nearest oxygen graph.
+        rule : {"published", "ovito"}, optional
+            Choose the published classification or the OVITO rule.
 
         Returns
         -------
         IceCounts
             Histogram of CHILL+ labels on this frame.
         """
-        yoda.getCorrelPlus(yCloud=self.cloud, nList=self.neighbor_list, isSlice=False)
-        yoda.getIceTypePlusNoPrint(
-            yCloud=self.cloud, nList=self.neighbor_list, isSlice=False
-        )
+        if graph not in ("cutoff", "mutual"):
+            raise ValueError('graph must be "cutoff" or "mutual"')
+        if rule == "ovito":
+            from ._native import CUTOFF, MUTUAL, chill_plus
+
+            positions, box = self._restricted_arrays()
+            labels, _ = chill_plus(
+                positions, box, rule=rule, graph=CUTOFF if graph == "cutoff" else MUTUAL,
+                cutoff=self.cutoff,
+            )
+            yoda._set_ice_labels(self.cloud, labels)
+            return self._count_ice()
+        if rule != "published":
+            raise ValueError('rule must be "published" or "ovito"')
+        if graph == "cutoff":
+            neighbours = self.neighbor_list
+        else:
+            neighbours = yoda.kNearestNeighbourList(
+                self.cloud, 4, self.cutoff + 1.5, self.atom_type, True
+            )
+        yoda.getCorrelPlus(yCloud=self.cloud, nList=neighbours, isSlice=False)
+        yoda.getIceTypePlusNoPrint(yCloud=self.cloud, nList=neighbours, isSlice=False)
         return self._count_ice()
+
+    def ring_census(self, max_size=8, *, graph=None):
+        """Count primitive rings using the frame bond graph or a cutoff graph."""
+        from .band import ring_census
+
+        return ring_census(self, max_size, graph=graph)
+
+    def shell_symmetry(self, shell_rmsd=0.12):
+        """Label shells as hexagonal (0), cubic (1), mixed (2), or other (-1)."""
+        from ._native.frames import symmetry
+
+        positions, box = self._restricted_arrays()
+        return symmetry(positions, box, shell_rmsd)
 
     def chill(self):
         """CHILL labels for every analysed atom. Does not write a file.
 
-        Calls :func:`pydseams.yoda.getCorrel` then
-        :func:`pydseams.yoda.getIceTypeNoPrint` on
+        Calls :func:`pydseams._yoda.getCorrel` then
+        :func:`pydseams._yoda.getIceTypeNoPrint` on
         :attr:`neighbor_list`. Mutates ``cloud.pts[].iceType``.
 
         Returns
@@ -976,7 +1003,7 @@ class Frame:
         self._cages = score
         return score
 
-    def cages_by_signature(self, signature, max_ring_size=None):
+    def cages_by_signature(self, signature, max_ring_size=None, *, edge=None):
         """Closed polyhedra matching a ring-size census.
 
         Parameters
@@ -987,22 +1014,38 @@ class Frame:
             ``ddc``). Named ``hc`` and ``ddc`` use the TUM finders.
         max_ring_size : int or None, optional
             Franzblau depth. ``None`` uses 8, or the largest size in a
-            comma list.
+            comma list. An explicit edge window uses the signature depth.
+        edge : str, optional
+            Search the cutoff graph with a face-edge window in angstroms
+            (for example ``"2.65,3.15"``), or pass ``"none"`` to omit the
+            window. The default uses this frame's bond graph.
 
         Returns
         -------
-        list of dict
-            Each dict has ``signature``, ``faces``, ``vertices``, and
-            ``certificate``.
+        CageMatches
+            Sequence of dictionaries with a signature and vertex indices.
+            The frame bond-graph search also returns faces and certificates.
         """
+        if edge is not None:
+            from ._native.frames import _frame
+
+            positions, box = self._restricted_arrays()
+            _, n_atoms, vertices = _frame(positions, box).signature(
+                self.cutoff, "cutoff", str(signature), str(edge), True
+            )
+            return CageMatches(
+                tuple({"signature": str(signature), "vertices": cage} for cage in vertices),
+                n_atoms,
+            )
         depth = 8 if max_ring_size is None else int(max_ring_size)
         rings = yoda.ringNetwork(self.bonds_by_index, depth)
-        return yoda.findBySignature(rings, self.bonds_by_index, str(signature))
+        cages, n_atoms = yoda._signature_cages(rings, self.bonds_by_index, str(signature))
+        return CageMatches(tuple(cages), n_atoms)
 
     def cage_affiliation(self):
         """Order-free per-ring HC/DDC flags on this frame's six-rings.
 
-        Uses :class:`pydseams.yoda.AffiliationUpdater` on the
+        Uses :class:`pydseams._yoda.AffiliationUpdater` on the
         cutoff-or-hbond six-rings.
 
         Returns
@@ -1027,7 +1070,7 @@ class Frame:
 
         Strict-graph seeds from a mutual k-nearest list, permissive
         completion on the union k-nearest list. Delegates to
-        :func:`pydseams.yoda.seededCageAffiliation`.
+        :func:`pydseams._yoda.seededCageAffiliation`.
 
         Parameters
         ----------
@@ -1071,7 +1114,7 @@ class Frame:
 
         Returns
         -------
-        pydseams.yoda.FrameFingerprint
+        pydseams._yoda.FrameFingerprint
             ``key`` names the frame (same for any relabelling of the same
             bonded graph), ``atomKeys`` one class per atom, ``classes`` the
             histogram, ``ringCensus[s]`` the primitive rings of size ``s``.
@@ -1102,9 +1145,9 @@ class Frame:
 
         Returns
         -------
-        pydseams.yoda.IonEnvironment
+        pydseams._yoda.IonEnvironment
             ``ion`` (cloud indices), ``shell``, ``iceFraction``, ``state``
-            (:class:`pydseams.yoda.IonState`) and the counts ``nIce``,
+            (:class:`pydseams._yoda.IonState`) and the counts ``nIce``,
             ``nFront``, ``nLiquid``.
         """
         score = self.seeded_affiliation(k=k, ring_adjacent=ring_adjacent)
@@ -1132,7 +1175,7 @@ class Frame:
         Returns
         -------
         tuple
-            ``(env, census)``: the :class:`pydseams.yoda.IonEnvironment`
+            ``(env, census)``: the :class:`pydseams._yoda.IonEnvironment`
             and a list with one row per ion, ``census[i][s]`` counting the
             primitive rings of size ``s`` (up to six, the rings
             :attr:`rings` keeps) with a vertex in ion ``i``'s shell. An ion
@@ -1153,7 +1196,7 @@ class Frame:
     ):
         """Add this frame's local keys to a key library under ``label``.
 
-        Returns the :class:`pydseams.yoda.KeyLibrary` (a new one unless
+        Returns the :class:`pydseams._yoda.KeyLibrary` (a new one unless
         ``library`` is given). ``yoda.writeLibrary`` turns it into text.
         """
         lib = library if library is not None else yoda.KeyLibrary()
@@ -1168,7 +1211,7 @@ class Frame:
 
         Parameters
         ----------
-        library : pydseams.yoda.KeyLibrary, str, or a sequence of them
+        library : pydseams._yoda.KeyLibrary, str, or a sequence of them
             A library or its text form from ``yoda.writeLibrary``. A
             sequence of libraries built at different ``hops`` names each
             atom by the deepest library that holds its key, so a molecule
@@ -1180,7 +1223,7 @@ class Frame:
 
         Returns
         -------
-        pydseams.yoda.LibraryMatch
+        pydseams._yoda.LibraryMatch
             ``labels`` per atom (``""`` when no reference matches),
             ``counts`` per label, ``depth`` per atom (the hops of the
             library that named it, ``0`` when none) and ``matched``.
@@ -1217,7 +1260,7 @@ class Frame:
 
         Returns
         -------
-        pydseams.yoda.GuestOccupancy
+        pydseams._yoda.GuestOccupancy
             ``guestsPerCage``, ``cageOfGuest`` (``-1`` when free),
             ``centreDistance`` and the counts ``occupied``, ``multiply``
             and ``free``.
@@ -1234,9 +1277,9 @@ class Frame:
         """Radius and ray-parity occupancy of guests in signature cages.
 
         The cages are :meth:`cages_by_signature` on the bonded graph. The
-        radius assignment is :func:`pydseams.yoda.guestOccupancy` (nearest
+        radius assignment is :func:`pydseams._yoda.guestOccupancy` (nearest
         periodic cage centroid within ``radius``); the inside assignment is
-        :func:`pydseams.yoda.guestOccupancyInside` (the guest lies inside
+        :func:`pydseams._yoda.guestOccupancyInside` (the guest lies inside
         the cage's fan-triangulated faces).
 
         Parameters
@@ -1254,8 +1297,8 @@ class Frame:
         -------
         DualOccupancy
             ``radius`` and ``inside``, each a
-            :class:`pydseams.yoda.GuestOccupancy` on the same cages, in
-            the order :func:`pydseams.yoda.findBySignature` returns them.
+            :class:`pydseams._yoda.GuestOccupancy` on the same cages, in
+            the order :func:`pydseams._yoda.findBySignature` returns them.
         """
         depth = 8 if max_ring_size is None else int(max_ring_size)
         rings = yoda.ringNetwork(self.bonds_by_index, depth)
@@ -1288,7 +1331,7 @@ class Frame:
         Parameters
         ----------
         output_dir : path-like, optional
-            Directory passed to :func:`pydseams.yoda.prismAnalysis`.
+            Directory passed to :func:`pydseams._yoda.prismAnalysis`.
             Default ``"output/"``.
         max_depth : int, optional
             Largest ring size considered. Default ``6``.
@@ -1319,7 +1362,7 @@ class Frame:
         Parameters
         ----------
         output_dir : path-like
-            Directory for :func:`pydseams.yoda.polygonRingAnalysis`.
+            Directory for :func:`pydseams._yoda.polygonRingAnalysis`.
         sheet_area : float
             Sheet area passed to the engine.
         max_depth : int, optional
@@ -1370,7 +1413,7 @@ class Frame:
         -------
         r, g : list of float
             Bin centres and ``g_IJ(r)`` from
-            :func:`pydseams.yoda.partialRdf`.
+            :func:`pydseams._yoda.partialRdf`.
         """
         nbin = int(cutoff / binwidth)
         return yoda.partialRdf(
@@ -1384,8 +1427,8 @@ class Frame:
     def cn(self, type_i, type_j, cutoff, binwidth=0.05):
         """Site-site coordination number integrated to ``cutoff``.
 
-        Uses :func:`pydseams.yoda.partialRdfHist` and
-        :func:`pydseams.yoda.coordinationNumber` with
+        Uses :func:`pydseams._yoda.partialRdfHist` and
+        :func:`pydseams._yoda.coordinationNumber` with
         ``rho_J = nJ / dumpVolume``.
         """
         nbin = max(1, int(cutoff / binwidth))
@@ -1416,8 +1459,8 @@ class Frame:
         -------
         list of float
             Running CN at each bin outer edge from
-            :func:`pydseams.yoda.partialRdfHist` and
-            :func:`pydseams.yoda.runningCN` with
+            :func:`pydseams._yoda.partialRdfHist` and
+            :func:`pydseams._yoda.runningCN` with
             ``rho_J = nJ / dumpVolume``.
         """
         nbin = max(1, int(cutoff / binwidth))
@@ -1445,8 +1488,8 @@ class Frame:
             Particle type to count; ``0`` counts every particle. Ignored when
             ``table`` and ``kind`` are supplied.
         table, kind : optional
-            A :class:`pydseams.yoda.SiteTable` and matching
-            :class:`pydseams.yoda.SiteKind` for a chemistry-resolved profile.
+            A :class:`pydseams._yoda.SiteTable` and matching
+            :class:`pydseams._yoda.SiteKind` for a chemistry-resolved profile.
 
         Returns
         -------
@@ -1493,7 +1536,7 @@ class Frame:
 
         Parameters
         ----------
-        table : pydseams.yoda.SiteTable
+        table : pydseams._yoda.SiteTable
             Type-to-kind map. Cation molecules restamp to type 1,
             anions to type 2.
         """
@@ -1575,7 +1618,7 @@ class Frame:
         Parameters
         ----------
         output_dir : path-like
-            Directory for :func:`pydseams.yoda.rdf2Danalysis_AA`.
+            Directory for :func:`pydseams._yoda.rdf2Danalysis_AA`.
         cutoff : float, optional
             RDF cutoff in Angstroms. Default ``12.0``.
         binwidth : float, optional
@@ -1617,7 +1660,7 @@ class Frame:
         -------
         dict
             ``ql`` and ``ql_bar`` lists from
-            :func:`pydseams.yoda.steinhardtQl`.
+            :func:`pydseams._yoda.steinhardtQl`.
         """
         result = yoda.steinhardtQl(
             yCloud=self.cloud, nList=self.neighbor_list, orderL=order_l
@@ -1629,8 +1672,9 @@ class Frame:
 
         if not self.periodic:
             raise ValueError("liquid order requires a three-dimensional periodic cell")
-        cell, origin = _dump_geometry(self.box, self.cloud.boxLow)
-        return np.asarray(self.positions) - origin, np.asarray(cell)
+        positions, (ox, oy, oz, lx, ly, lz, xy, xz, yz) = self._restricted_arrays()
+        cell = np.array([[lx, 0, 0], [xy, ly, 0], [xz, yz, lz]])
+        return positions - (ox, oy, oz), cell
 
     def tetrahedral_q(self, cutoff=3.5):
         """Per-site angular order of the four closest selected particles.
@@ -1653,17 +1697,18 @@ class Frame:
 
         Returns
         -------
-        dseams.VoronoiCells
+        pydseams.VoronoiCells
             Cells in frame order. The frame must be periodic in three dimensions.
         """
-        from dseams import voronoi
+        from ._native import voronoi
 
-        positions, cell = self._order_geometry()
-        box = (
-            0.0, 0.0, 0.0, cell[0, 0], cell[1, 1], cell[2, 2],
-            cell[1, 0], cell[2, 0], cell[2, 1],
-        )
+        positions, box = self._restricted_arrays()
         return voronoi(positions, box, seed_radius=seed_radius)
+
+    def _restricted_arrays(self):
+        if not self.periodic:
+            raise ValueError("this analysis requires a three-dimensional periodic cell")
+        return yoda._frame_arrays(self.cloud)
 
     def local_structure_index(self, cutoff=3.7):
         """Per-site variance of successive neighbour-distance gaps, in Å².
@@ -1691,7 +1736,7 @@ class Frame:
         -------
         dict
             ``ql`` and ``ql_bar`` lists from
-            :func:`pydseams.yoda.steinhardtQlVoronoi`.
+            :func:`pydseams._yoda.steinhardtQlVoronoi`.
         """
         result = yoda.steinhardtQlVoronoi(
             yCloud=self.cloud,
@@ -1728,7 +1773,7 @@ class Frame:
         ----------
         iatom : int or None, optional
             Particle index. ``None`` (default) computes every particle
-            via :func:`pydseams.yoda.soapSpectrumAll`.
+            via :func:`pydseams._yoda.soapSpectrumAll`.
         n_max : int, optional
             Radial basis size. Default ``3``.
         l_max : int, optional
@@ -1765,13 +1810,13 @@ class Frame:
         -------
         list of list of float
             One ``[q4, q6, q8]`` row per particle from
-            :func:`pydseams.yoda.voronoiFeatures`.
+            :func:`pydseams._yoda.voronoiFeatures`.
         """
         cut = self.cutoff if cutoff is None else cutoff
         return [list(row) for row in yoda.voronoiFeatures(self.cloud, cut)]
 
     def fit_classifier(self, X, y, labels=None):
-        """Fit a :class:`pydseams.yoda.LinearClassifier` on feature rows.
+        """Fit a :class:`pydseams._yoda.LinearClassifier` on feature rows.
 
         Parameters
         ----------
@@ -1784,7 +1829,7 @@ class Frame:
 
         Returns
         -------
-        pydseams.yoda.LinearClassifier
+        pydseams._yoda.LinearClassifier
             Fitted classifier, also stored on the frame.
         """
         clf = yoda.LinearClassifier()

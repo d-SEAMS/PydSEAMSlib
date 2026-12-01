@@ -39,10 +39,8 @@ About
 -----
 
 ``pydseams`` is the Python package for the d-SEAMS molecular simulation
-analysis engine. The compiled extension module is ``pydseams.yoda``,
-wrapped by ``Frame``, ``read``, ASE adapters, and optional solvis
-visualisation. The same wheel also provides ``import pydseamslib`` and
-``import dseams`` (over the C API).
+analysis engine. Install the ``pydseamslib`` distribution and import
+``pydseams``. Load a trajectory or construct a ``Frame`` from coordinates or ASE.
 
 The engine and the ``seams`` CLI live in
 `seams-core <https://github.com/d-SEAMS/seams-core>`_. Lua is
@@ -96,7 +94,7 @@ reference. A walkthrough video is on
 Suite stack
 -----------
 
-Python helpers sit on the compiled ``yoda`` module. The same
+Python analyses use the compiled d-SEAMS engine. The same
 ``libyodaLib`` engine backs the ``seams`` CLI and the Lua ``dseams``
 module.
 
@@ -106,9 +104,8 @@ module.
      subgraph engine["seams-core"]
        LIB[libyodaLib]
      end
-     subgraph compiled["pydseams.yoda"]
-       YODA[yoda]
-       ALIAS["_core / cyoda"]
+     subgraph compiled["Native bindings"]
+       YODA[Engine adapters]
      end
      subgraph helpers["Python helpers"]
        READ[ds.read]
@@ -123,7 +120,6 @@ module.
      LC --> LIB
      VE --> LIB
      LIB --> YODA
-     YODA --- ALIAS
      LIB --> CLI
      LIB --> LUA
      YODA --> READ

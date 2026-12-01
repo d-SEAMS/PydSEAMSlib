@@ -3,13 +3,11 @@
 import numpy as np
 import pytest
 
-import dseams
 import pydseams
 
 
 def test_periodic_faces_and_result_lifetime():
-    frame = dseams.Frame()
-    frame.set_frame([[0.3, 0.0, 2.8]], [3.0, 3.0, 3.0])
+    frame = pydseams.Frame.from_arrays([[0.3, 0.0, 2.8]], [3.0, 3.0, 3.0])
     cells = frame.voronoi()
     volumes = cells.volumes
     faces = cells.cell_faces(0)

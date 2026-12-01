@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from pydseams import yoda
+from pydseams import _yoda as yoda
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "source" / "api.md"

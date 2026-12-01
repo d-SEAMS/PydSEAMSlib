@@ -4,22 +4,22 @@ Explanation
 
 
 Explanation pages cover the architecture and design choices behind
-``pydseams``, ``pydseams.yoda``, ``Frame``, and the other d-SEAMS front ends.
+the Python interface, ``Frame``, and the other d-SEAMS front ends.
 
 Available explanations
 ----------------------
 
 .. table::
 
-    +----------------------------------------+-----------------------------------------------------------------+
-    | Explanation                            | Description                                                     |
-    +========================================+=================================================================+
-    | `The yoda surface <yoda-surface.rst>`_ | Why Python helpers sit on top of ``pydseams.yoda``              |
-    +----------------------------------------+-----------------------------------------------------------------+
-    | `Why Frame <frame.rst>`_               | Why ``Frame`` models one snapshot rather than a full trajectory |
-    +----------------------------------------+-----------------------------------------------------------------+
-    | `How to cite <citation.rst>`_          | Paper and software citations                                    |
-    +----------------------------------------+-----------------------------------------------------------------+
+    +--------------------------------------------+-----------------------------------------------------------------+
+    | Explanation                                | Description                                                     |
+    +============================================+=================================================================+
+    | `The Python interface <yoda-surface.rst>`_ | How readers, frames, and trajectory functions fit together      |
+    +--------------------------------------------+-----------------------------------------------------------------+
+    | `Why Frame <frame.rst>`_                   | Why ``Frame`` models one snapshot rather than a full trajectory |
+    +--------------------------------------------+-----------------------------------------------------------------+
+    | `How to cite <citation.rst>`_              | Paper and software citations                                    |
+    +--------------------------------------------+-----------------------------------------------------------------+
 
 Getting help
 ------------

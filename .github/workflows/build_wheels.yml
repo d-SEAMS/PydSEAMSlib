@@ -212,7 +212,7 @@ jobs:
           esac
           test -n "$wheel"
           python -m pip install "$wheel"
-          python -c "import dseams, pydseams, pydseamslib; from dseams import userframe; print(dseams.__version__)"
+          python -c "from importlib.util import find_spec; import pydseams; assert find_spec('dseams') is None and find_spec('pydseamslib') is None; print(pydseams.__version__)"
           python -c "import pydseams as ds; readers = ds.available_readers(); assert ds.has_chemfiles() is True and ds.has_readcon() is True, readers; print(readers)"
           python - <<'PY'
           import dseams

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import yoda
+from . import _yoda as yoda
 
 STATE_WATER, STATE_IC, STATE_IH, STATE_MIXED = 0, 1, 2, 3
 STATE_NAMES = ("water", "ic", "ih", "mixed")

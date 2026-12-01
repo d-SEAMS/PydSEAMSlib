@@ -163,7 +163,7 @@ def test_from_ase_sequence_select_keeps_ions_for_ion_environment():
 
 
 def test_fingerprint_is_label_independent_and_sees_a_vacancy():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
     if not hasattr(yoda, "topologyFingerprint"):
@@ -184,7 +184,7 @@ def test_fingerprint_is_label_independent_and_sees_a_vacancy():
 
 
 def test_fingerprint_colours_by_type_split_a_binary_lattice():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
     if not hasattr(yoda, "topologyFingerprint"):
@@ -202,7 +202,7 @@ def test_fingerprint_colours_by_type_split_a_binary_lattice():
 
 
 def test_topology_library_names_a_permuted_lattice_and_not_a_vacancy():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
     if not hasattr(yoda, "matchLibrary"):
@@ -224,7 +224,7 @@ def test_topology_library_names_a_permuted_lattice_and_not_a_vacancy():
 
 
 def test_library_fallback_names_by_the_deepest_library_that_knows_an_atom():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
     if not hasattr(yoda, "matchLibraries"):
@@ -252,7 +252,7 @@ def test_library_fallback_names_by_the_deepest_library_that_knows_an_atom():
 
 
 def test_hydration_shell_rings_count_the_six_rings_around_an_ion():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
     if not hasattr(yoda, "shellRingCensus"):
@@ -276,7 +276,7 @@ def test_hydration_shell_rings_count_the_six_rings_around_an_ion():
 
 
 def test_guest_occupancy_places_guests_by_periodic_cage_centroids():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
     if not hasattr(yoda, "guestOccupancy"):
@@ -301,7 +301,7 @@ def test_guest_occupancy_places_guests_by_periodic_cage_centroids():
 
 
 def test_frame_ion_environment_matches_the_feature_path():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
     if not hasattr(yoda, "ionEnvironment"):

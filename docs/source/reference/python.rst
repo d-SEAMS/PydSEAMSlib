@@ -251,11 +251,11 @@ Use a site table when the analysis is chemistry-resolved:
         [12.0, 12.0, 12.0],
         numbers=[1, 2, 1, 2],
     )
-    sites = ds.yoda.parseSiteSpec("1=polar,2=apolar")
-    profile = frame.density(bins=4, table=sites, kind=ds.yoda.Kind.polar)
-    domain = frame.domain(sites, ds.yoda.Kind.polar, cutoff=3.5)
+    sites = ds.parse_site_spec("1=polar,2=apolar")
+    profile = frame.density(bins=4, table=sites, kind=ds.SiteKind.polar)
+    domain = frame.domain(sites, ds.SiteKind.polar, cutoff=3.5)
 
-    ions = ds.yoda.parseSiteSpec("1=cationHead,2=anion")
+    ions = ds.parse_site_spec("1=cationHead,2=anion")
     pairs = frame.pairs(ions)
     print(profile.site_kind, domain.largest, pairs.count)
 
@@ -325,27 +325,25 @@ See the `ASE how-to <../howto/ase.rst>`_ for worked examples.
 ``pydseams.to_solvis`` wraps the same ``Atoms`` object when
 ``pydseamslib[solvis]`` is installed.
 
-Package names
--------------
+Trajectory and cell analyses
+----------------------------
 
 .. table::
 
-    +-------------------------+-------------------------------------+
-    | name                    | role                                |
-    +=========================+=====================================+
-    | ``pydseams``            | Python package                      |
-    +-------------------------+-------------------------------------+
-    | ``pydseamslib``         | compatibility alias of ``pydseams`` |
-    +-------------------------+-------------------------------------+
-    | ``pydseams.yoda``       | compiled module                     |
-    +-------------------------+-------------------------------------+
-    | ``pydseams._core``      | compatibility alias of ``yoda``     |
-    +-------------------------+-------------------------------------+
-    | ``pydseams.cyoda``      | compatibility alias of ``yoda``     |
-    +-------------------------+-------------------------------------+
-    | ``pydseams.Trajectory`` | alias of ``Frame``                  |
-    +-------------------------+-------------------------------------+
-    | ``pydseams.features``   | kinetic vectors and ion environment |
-    +-------------------------+-------------------------------------+
+    +------------------------------------------------------------+------------------------------------------------------------+
+    | Task                                                       | Call                                                       |
+    +============================================================+============================================================+
+    | Compute continuous or intermittent hydrogen-bond lifetimes | ``pydseams.hbond_lifetime``                                |
+    +------------------------------------------------------------+------------------------------------------------------------+
+    | Unwrap sites or centres across periodic frames             | ``pydseams.unwrap_positions``, ``pydseams.unwrap_centres`` |
+    +------------------------------------------------------------+------------------------------------------------------------+
+    | Find volumes, surfaces, and image-resolved faces           | ``Frame.voronoi`` or ``pydseams.voronoi``                  |
+    +------------------------------------------------------------+------------------------------------------------------------+
+    | Count primitive rings from a frame                         | ``Frame.ring_census``                                      |
+    +------------------------------------------------------------+------------------------------------------------------------+
+    | Compare cutoff and mutual-neighbour CHILL+                 | ``Frame.chill_plus(graph="mutual")``                       |
+    +------------------------------------------------------------+------------------------------------------------------------+
+    | Label hexagonal and cubic shells                           | ``Frame.shell_symmetry``                                   |
+    +------------------------------------------------------------+------------------------------------------------------------+
 
 Requires Python 3.11 or later.

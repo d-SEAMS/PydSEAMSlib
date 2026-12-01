@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-import dseams
+from pydseams import _native as dseams
 
 
 def diamond(nrep=3):
@@ -35,23 +35,28 @@ def test_version():
     assert len(parts) == 3 and all(part.isdigit() for part in parts)
 
 
-def test_compat_imports():
-    import pydseams
-    import pydseamslib
+def test_one_installed_python_interface():
+    from importlib.metadata import distribution
+    from importlib.util import find_spec
 
-    assert pydseamslib.__version__ == dseams.__version__
+    import pydseams
+
+    package = distribution("pydseamslib")
+    installed_names = {path.parts[0] for path in package.files or ()}
+    assert "pydseams" in installed_names
+    assert not {"dseams", "pydseamslib", "seams"} & installed_names
+    assert find_spec("dseams") is None
+    assert find_spec("pydseamslib") is None
     assert pydseams.__version__ == dseams.__version__
-    # pydseamslib re-exports pydseams, as in 2.11.
-    assert pydseamslib.Frame is pydseams.Frame
-    assert pydseamslib.yoda is pydseams.yoda
     assert callable(pydseams.read)
+    assert not hasattr(pydseams, "userframe")
 
 
 def test_language_extension_is_installed():
     from importlib.machinery import EXTENSION_SUFFIXES
     from pathlib import Path
 
-    from dseams import _lang
+    from pydseams._native import _lang
 
     path = Path(_lang.__file__).resolve()
     assert path.parent == Path(dseams.__file__).resolve().parent
@@ -63,11 +68,9 @@ def test_frame_api_parity():
     import os
 
     import pydseams
-    import pydseamslib
-    from dseams import userframe
+    from pydseams._native import userframe
     from pydseams import frame as frame211
 
-    assert pydseamslib.Frame is pydseams.Frame
     assert pydseams.Frame is frame211.Frame
     for name in (
         "chill_plus",

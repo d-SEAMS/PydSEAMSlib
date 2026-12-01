@@ -217,10 +217,10 @@ def available_readers():
     -------
     dict of str to bool
         ``lammps`` is always ``True``. ``xyz``, ``chemfiles``, and
-        ``readcon`` are ``True`` when the matching :mod:`pydseams.yoda`
+        ``readcon`` are ``True`` when the matching :mod:`pydseams._yoda`
         symbol exists (``readXYZ``, ``readChemfiles``, ``readCon``).
     """
-    from . import yoda
+    from . import _yoda as yoda
 
     return {
         "lammps": True,

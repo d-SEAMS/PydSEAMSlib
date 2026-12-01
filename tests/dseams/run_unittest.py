@@ -28,15 +28,15 @@ tag = sys.implementation.cache_tag  # cpython-312
 abi3 = sys.version_info >= (3, 12)
 extensions = [
     path
-    for path in (build / "src" / "dseams").glob("_*.so")
+    for path in (build / "src" / "pydseams" / "_native").glob("_*.so")
     if tag in path.name or (abi3 and ".abi3." in path.name)
 ]
 if not any(path.name.startswith("_core.") for path in extensions):
     built = [path.name for path in build.rglob("_core*.so")]
-    print(f"dseams._core was not built for {tag}; found {built or 'nothing'}")
+    print(f"pydseams._native._core was not built for {tag}; found {built or 'nothing'}")
     sys.exit(77)
 
-stage = build / "python-stage"
+stage = build / "pydseams-stage"
 
 
 def publish(source, dest):
@@ -65,20 +65,13 @@ if os.environ.get("SEAMS_LIB") and not os.environ.get("SEAMS_LIBDIR"):
 
 if os.environ.get("DSEAMS_PY_READY") != "1":
     fcntl.flock(stage_lock, fcntl.LOCK_EX)
-    pkg = stage / "dseams"
-    package = src / "src" / "dseams"
-    for name in ("__init__.py", "__main__.py", "frames.py", "userframe.py"):
-        publish(package / name, pkg / name)
-    for so in extensions:
-        publish(so, pkg / so.name)
-
-    # Doc snippets import pydseams.yoda. The extension is built at the top of
-    # the build tree; put it next to a copy of the package so that import works.
     front = stage / "pydseams"
     source_front = src / "src" / "pydseams"
     for path in source_front.rglob("*.py"):
         publish(path, front / path.relative_to(source_front))
-    for pattern in ("yoda*.so", "yoda*.pyd", "yoda*.dylib"):
+    for so in extensions:
+        publish(so, front / "_native" / so.name)
+    for pattern in ("_yoda*.so", "_yoda*.pyd", "_yoda*.dylib"):
         for shared in build.glob(pattern):
             publish(shared, front / shared.name)
 

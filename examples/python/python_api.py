@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) d-SEAMS developers
-"""Eight-atom CHILL+ and q4/q6 through dseams, or through libseams."""
+"""Eight-atom CHILL+ and q4/q6 through pydseams and libseams."""
 
 import ctypes
 import math
@@ -20,23 +20,24 @@ def diamond():
     return xyz, a
 
 
-def via_dseams(xyz, edge):
+def via_pydseams(xyz, edge):
     import numpy as np
 
-    import dseams
+    import pydseams as ds
 
     pos = np.asarray(xyz, dtype=np.float64).reshape(8, 3)
     box = np.asarray([edge, edge, edge], dtype=np.float64)
-    dseams.set_num_threads(1)
-    if dseams.num_threads() != 1:
+    ds.set_num_threads(1)
+    if ds.num_threads() != 1:
         raise SystemExit("dseams thread width")
-    labels, counts = dseams.chill_plus(pos, box)
-    _q4, q6 = dseams.q4q6(pos, box)
-    if int(counts[0]) != 8 or len(labels) != 8 or len(q6) != 8:
+    frame = ds.from_arrays(pos, box)
+    counts = frame.chill_plus()
+    q6 = frame.steinhardt(6)["ql"]
+    if counts.cubic != 8 or frame.n_atoms != 8 or len(q6) != 8:
         raise SystemExit("dseams counts")
     if float(np.mean(q6)) <= 0.3:
         raise SystemExit("dseams q6")
-    print("python api ok dseams", dseams.version())
+    print("python api ok pydseams", ds.__version__)
 
 
 def via_ctypes(libdir, xyz, edge):
@@ -458,7 +459,7 @@ def main():
     xyz, edge = diamond()
     loaded = False
     try:
-        via_dseams(xyz, edge)
+        via_pydseams(xyz, edge)
         loaded = True
     except ImportError:
         loaded = False

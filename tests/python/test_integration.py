@@ -7,7 +7,8 @@ known properties of the test systems.
 
 from pathlib import Path
 
-from pydseams import Trajectory, yoda
+from pydseams import Trajectory
+from pydseams import _yoda as yoda
 
 # Test trajectory (relative to repo root)
 TRAJ = Path(__file__).resolve().parents[1] / "data" / "exampleTraj.lammpstrj"

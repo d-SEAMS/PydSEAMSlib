@@ -3,7 +3,7 @@
 
 import numpy as np
 
-import dseams
+import pydseams as dseams
 
 
 def test_break_and_return():

@@ -11,14 +11,9 @@
 Python bindings for the [d-SEAMS](https://dseams.info) C++ engine
 ([`seams-core`](https://github.com/d-SEAMS/seams-core)).
 
-This repository builds the PyPI distribution `pydseamslib`. One wheel
-holds three import names over the same engine:
-
-| Import | What it is |
-| --- | --- |
-| `pydseams` | The `Frame` package: `read`, `from_ase`, `features`, `band`, solvis, and the compiled `pydseams.yoda` surface over `libyodaLib` |
-| `pydseamslib` | Re-exports `pydseams` (`pydseamslib.Frame is pydseams.Frame`) |
-| `dseams` | The array interface to `seams.h`, with CHILL+, local order, neighbours, rings, cages, symmetry, and hydrogen-bond lifetimes |
+Install the PyPI distribution `pydseamslib` and import `pydseams`.
+`Frame` is the entry point for structures from trajectories, arrays,
+and ASE. The package also provides trajectory analysis functions.
 
 The C++ engine and `seams` CLI live in
 [`seams-core`](https://github.com/d-SEAMS/seams-core), built here as a
@@ -33,14 +28,12 @@ Unreleased notes are files under `changelog.d/`. The cut is
 `towncrier build --version X.Y.Z`.
 
 ```bash
-python -m pip install 'pydseamslib==2.14.3'
-python -m pip install 'pydseamslib[ase]==2.14.3'      # ASE Atoms
-python -m pip install 'pydseamslib[solvis]==2.14.3'   # solvis / PyVista
+python -m pip install pydseamslib
+python -m pip install 'pydseamslib[ase]'      # ASE Atoms
+python -m pip install 'pydseamslib[solvis]'   # solvis / PyVista
 ```
 
-Each command installs a wheel containing the bundled engine and all three
-import names: `dseams`, `pydseams`, and `pydseamslib`. No separate
-seams-core installation is needed.
+Each wheel bundles the d-SEAMS engine and installs the `pydseams` package.
 
 Nix flake:
 
@@ -69,10 +62,10 @@ print(frame.cages())
 print(frame.density(bins=100, axis="z"))
 
 mixed = ds.read("ions.lammpstrj", all_atoms=True, atom_type=1)
-sites = ds.yoda.parseSiteSpec("1=polar,2=apolar")
-print(mixed.domain(sites, ds.yoda.Kind.polar))
+sites = ds.parse_site_spec("1=polar,2=apolar")
+print(mixed.domain(sites, ds.SiteKind.polar))
 
-ions = ds.yoda.parseSiteSpec("1=cationHead,2=anion")
+ions = ds.parse_site_spec("1=cationHead,2=anion")
 print(mixed.pairs(ions))
 
 frame = ds.from_ase(atoms)
@@ -80,9 +73,7 @@ atoms = frame.to_ase()
 system = frame.to_solvis()  # optional extra
 ```
 
-`ds.read` picks the engine reader from the suffix. `yoda` is the compiled
-surface. Helpers (`Frame`, `io`, ASE, solvis) stay in Python.
-`_core` and `cyoda` still name the same module.
+`ds.read` picks the engine reader from the suffix.
 `ds.available_readers()` reports the readers compiled into a wheel. The
 2.14.3 PyPI wheels link chemfiles and readcon-core, so `.pdb`, `.gro`,
 `.dcd`, and eOn `.con` all read directly next to LAMMPS and `.xyz`. Only
@@ -110,7 +101,7 @@ Cutoff, frame, and *k* follow the same twelve-factor table as
 the function argument. `pydseams.config` is the reader.
 
 ```python
-import dseams
+import pydseams as ds
 
 a = 2.75 * 4 / 3**0.5
 sites = (
@@ -124,25 +115,22 @@ sites = (
     (0.25, 0.75, 0.75),
 )
 xyz = [[x * a, y * a, z * a] for x, y, z in sites]
-assert dseams.chill_plus(xyz, [a, a, a])[1][0] == 8
+frame = ds.Frame.from_arrays(xyz, [a, a, a])
+assert frame.chill_plus().cubic == 8
 ```
 
-`dseams` reads C-contiguous NumPy arrays in place. `box` is three edge
-lengths or the nine LAMMPS numbers `ox, oy, oz, lx, ly, lz, xy, xz, yz`.
-`cages`, `signature_cages`, and `symmetry` go through `libseams_lang`.
+## Migrating Python code
 
-## Upgrading from 2.11
+| Existing code | Public call |
+| --- | --- |
+| `import pydseamslib` | `import pydseams` |
+| `dseams.Frame().set_frame(xyz, box)` | `pydseams.Frame.from_arrays(xyz, box)` |
+| `dseams.userframe.read(path)` | `pydseams.read(path)` |
+| `dseams.hbond_lifetime(...)` | `pydseams.hbond_lifetime(...)` |
+| `dseams.unwrap_positions(...)` | `pydseams.unwrap_positions(...)` |
 
-- `import pydseams` and `import pydseamslib` keep the 2.11 API, including
-  `pydseams.yoda`, `cyoda`, and `_core`.
-- CHILL+ on a cutoff list follows the seams-core 2.14 shell-count fix. On
-  `tests/data/exampleTraj.lammpstrj` (oxygen, type 2) `Frame.chill_plus()`
-  reports 9 interClathrate and 241 water, where 2.11 reported 12 and 238.
-- `FrameFingerprint` and `KeyLibrary` also expose `colored`; `coloured`
-  still works.
-- `dseams` is new. `dseams.userframe.Frame` is a second `Frame` over
-  `libseams_lang` with a `graph` argument on `chill_plus`; it is not
-  `pydseams.Frame`.
+See the [Python tutorial index](https://python.dseams.info/tutorials/) for
+worked examples, including periodic Voronoi cells and hydrogen-bond lifetimes.
 
 ## Development
 

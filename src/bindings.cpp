@@ -18,6 +18,7 @@
 #include <ira_sofi.hpp>
 
 #include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
 #include <nanobind/stl/array.h>
 #include <nanobind/stl/complex.h>
 #include <nanobind/stl/map.h>
@@ -29,9 +30,14 @@
 #ifdef SEAMS_HAS_IRA
 #    include <Eigen/Core>
 #endif
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <limits>
+#include <map>
+#include <memory>
 #include <mol_sys.hpp>
 #include <neighbours.hpp>
 #include <optional>
@@ -49,13 +55,115 @@
 #include <topo_one_dim.hpp>
 #include <topo_two_dim.hpp>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 #include <voronoi_qlm.hpp>
 
 namespace nb = nanobind;
 
-NB_MODULE(yoda, m) {
+namespace {
+
+using Cloud = molSys::PointCloud<molSys::Point<double>, double>;
+
+template <typename T, size_t N>
+using Array = nb::ndarray<nb::numpy, T, nb::ndim<N>, nb::c_contig>;
+
+constexpr std::array iceNames{
+    "cubic", "hexagonal", "water", "interfacial", "clathrate",
+    "interClathrate", "unclassified", "reCubic", "reHex",
+};
+
+Cloud makeCloud(const Array<const double, 2> &positions,
+                const std::vector<double> &box,
+                const std::array<double, 3> &origin,
+                const std::optional<Array<const int, 1>> &types,
+                const std::optional<Array<const int, 1>> &molecules) {
+    const auto count = positions.shape(0);
+    if (count == 0 || positions.shape(1) != 3) {
+        throw std::invalid_argument("positions must contain at least one Cartesian site");
+    }
+    if (count > static_cast<size_t>(std::numeric_limits<int>::max())) {
+        throw std::invalid_argument("site count exceeds the frame index range");
+    }
+    if (box.size() != 3 && box.size() != 6) {
+        throw std::invalid_argument("cell must contain three lengths or six LAMMPS box values");
+    }
+    if ((types && types->shape(0) != count) || (molecules && molecules->shape(0) != count)) {
+        throw std::invalid_argument("numbers and mol_ids must match positions");
+    }
+    Cloud cloud;
+    cloud.nop = static_cast<int>(count);
+    cloud.currentFrame = 1;
+    cloud.box = box;
+    cloud.boxLow.assign(origin.begin(), origin.end());
+    cloud.pts.resize(count);
+    cloud.idIndexMap.reserve(count);
+    const auto xyz = positions.view();
+    for (int i = 0; i < cloud.nop; ++i) {
+        auto &point = cloud.pts[i];
+        point.x = xyz(i, 0);
+        point.y = xyz(i, 1);
+        point.z = xyz(i, 2);
+        point.type = types ? (*types)(i) : 1;
+        point.atomID = i + 1;
+        point.molID = molecules ? (*molecules)(i) : i + 1;
+        point.inSlice = true;
+        cloud.idIndexMap.emplace(point.atomID, i);
+    }
+    return cloud;
+}
+
+Array<double, 2> cloudPositions(const Cloud &cloud) {
+    const auto count = cloud.pts.size();
+    auto coordinates = std::make_unique<double[]>(3 * count);
+    for (size_t i = 0; i < count; ++i) {
+        const auto &point = cloud.pts[i];
+        coordinates[3 * i] = point.x;
+        coordinates[3 * i + 1] = point.y;
+        coordinates[3 * i + 2] = point.z;
+    }
+    nb::capsule owner(coordinates.get(), [](void *memory) noexcept {
+        delete[] static_cast<double *>(memory);
+    });
+    return {coordinates.release(), {count, 3}, owner};
+}
+
+nb::dict iceCounts(const Cloud &cloud) {
+    std::array<size_t, iceNames.size()> counts{};
+    for (const auto &point : cloud.pts) {
+        ++counts.at(static_cast<size_t>(point.iceType));
+    }
+    nb::dict result;
+    for (size_t i = 0; i < counts.size(); ++i) {
+        if (counts[i] != 0) {
+            result[iceNames[i]] = counts[i];
+        }
+    }
+    return result;
+}
+
+auto signatureCages(const std::vector<std::vector<int>> &rings,
+                    const std::vector<std::vector<int>> &neighbours,
+                    const std::string &spec) {
+    const auto found = cage::findBySignature(rings, neighbours, cage::Signature::parse(spec));
+    nb::list rows;
+    std::unordered_set<int> vertices;
+    for (const auto &cage : found) {
+        nb::dict row;
+        row["signature"] = cage.signature.str();
+        row["faces"] = cage.faces;
+        row["vertices"] = cage.vertices;
+        row["certificate"] = cage.certificate;
+        rows.append(row);
+        vertices.insert(cage.vertices.begin(), cage.vertices.end());
+    }
+    return std::make_pair(rows, vertices.size());
+}
+
+} // namespace
+
+NB_MODULE(_yoda, m) {
     m.doc() = "d-SEAMS compiled surface (yoda)";
 
     nb::dict build_features;
@@ -147,6 +255,40 @@ NB_MODULE(yoda, m) {
         .def_rw("box", &molSys::PointCloud<molSys::Point<double>, double>::box)
         .def_rw("boxLow", &molSys::PointCloud<molSys::Point<double>, double>::boxLow)
         .def_rw("idIndexMap", &molSys::PointCloud<molSys::Point<double>, double>::idIndexMap);
+
+    m.def("_make_cloud",
+          &makeCloud,
+          nb::arg("positions"),
+          nb::arg("box"),
+          nb::arg("origin"),
+          nb::arg("types").none(),
+          nb::arg("molecules").none());
+    m.def("_frame_arrays", [](const Cloud &cloud) {
+        const auto box = gen::makeFracBox(cloud);
+        const std::array values{
+            box.ox, box.oy, box.oz, box.lx, box.ly, box.lz, box.xy, box.xz, box.yz,
+        };
+        return nb::make_tuple(cloudPositions(cloud), values);
+    });
+    m.def("_single_atom_type", [](const Cloud &cloud) {
+        if (cloud.pts.empty()) {
+            return 1;
+        }
+        const int first = cloud.pts.front().type;
+        return std::all_of(cloud.pts.begin(), cloud.pts.end(),
+                           [first](const auto &point) { return point.type == first; })
+                   ? first
+                   : 1;
+    });
+    m.def("_ice_counts", &iceCounts);
+    m.def("_set_ice_labels", [](Cloud &cloud, const Array<const int, 1> &labels) {
+        if (labels.shape(0) != cloud.pts.size()) {
+            throw std::invalid_argument("ice labels must match the frame site count");
+        }
+        for (size_t i = 0; i < cloud.pts.size(); ++i) {
+            cloud.pts[i].iceType = static_cast<molSys::atom_state_type>(labels(i));
+        }
+    });
 
     nb::class_<chill::SteinhardtQl>(
         m,
@@ -490,23 +632,20 @@ NB_MODULE(yoda, m) {
         [](const std::vector<std::vector<int>> &rings,
            const std::vector<std::vector<int>> &nList,
            const std::string &spec) {
-            const auto sig = cage::Signature::parse(spec);
-            const auto found = cage::findBySignature(rings, nList, sig);
-            nb::list out;
-            for (const auto &c : found) {
-                nb::dict row;
-                row["signature"] = c.signature.str();
-                row["faces"] = c.faces;
-                row["vertices"] = c.vertices;
-                row["certificate"] = c.certificate;
-                out.append(row);
-            }
-            return out;
+            return signatureCages(rings, nList, spec).first;
         },
         "Closed polyhedra matching a ring-size census or named table entry.",
         nb::arg("rings"),
         nb::arg("nList"),
         nb::arg("spec"));
+    m.def("_signature_cages", &signatureCages);
+    m.def("_ring_census", [](const std::vector<std::vector<int>> &graph, int depth) {
+        std::map<size_t, size_t> counts;
+        for (const auto &ring : primitive::ringNetwork(graph, depth)) {
+            ++counts[ring.size()];
+        }
+        return counts;
+    });
     nb::class_<ring::AffiliationUpdater>(m, "AffiliationUpdater")
         .def(nb::init<>())
         .def(

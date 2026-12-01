@@ -67,7 +67,7 @@ def test_chill_plus_replaces_chill_classification():
 
 
 def test_find_by_signature_hex_prism():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     rings = [
         [0, 1, 2, 3, 4, 5],
@@ -150,7 +150,7 @@ def test_frame_cn_matches_unlike_degree():
 
 
 def test_frame_running_cn_last_bin_matches_cn():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     positions = [
         [0.0, 0.0, 0.0],
@@ -172,7 +172,7 @@ def test_frame_running_cn_last_bin_matches_cn():
 
 
 def test_site_table_type_one_is_not_chemistry():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     table = yoda.parseSiteSpec("2=anion")
     assert table.ofType(1) == yoda.SiteKind.unspecified
@@ -180,7 +180,7 @@ def test_site_table_type_one_is_not_chemistry():
 
 
 def test_ion_cloud_two_atom_com():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     positions = [[0.5, 0.0, 0.0], [9.5, 0.0, 0.0]]
     frame = from_arrays(positions, [10.0, 10.0, 10.0], numbers=[1, 1])
@@ -196,7 +196,7 @@ def test_ion_cloud_two_atom_com():
 
 
 def test_ion_cloud_two_type_ints():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     positions = [[0.5, 0.0, 0.0], [9.5, 0.0, 0.0]]
     frame = from_arrays(positions, [10.0, 10.0, 10.0], numbers=[1, 2])
@@ -210,7 +210,7 @@ def test_ion_cloud_two_type_ints():
 
 
 def test_ion_cloud_type_to_kind_dict():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     positions = [[0.5, 0.0, 0.0], [9.5, 0.0, 0.0]]
     frame = from_arrays(positions, [10.0, 10.0, 10.0], numbers=[1, 2])
@@ -242,7 +242,7 @@ def test_density_profile_by_type():
 
 
 def test_density_profile_by_site_kind():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     positions = [
         [1.0, 1.0, 1.0],
@@ -264,7 +264,7 @@ def test_density_profile_by_site_kind():
 
 
 def test_contact_pairs_match_mutual_nearest_unlike():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     positions = [
         [1.0, 0.0, 0.0],
@@ -283,7 +283,7 @@ def test_contact_pairs_match_mutual_nearest_unlike():
 
 
 def test_largest_site_domain():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     positions = [
         [1.0, 1.0, 1.0],
@@ -303,7 +303,7 @@ def test_largest_site_domain():
 
 
 def test_low_level_workflow_bindings():
-    from pydseams import yoda
+    from pydseams import _yoda as yoda
 
     frame = from_arrays(
         [[1.0, 0.0, 1.0], [2.0, 0.0, 2.0]],

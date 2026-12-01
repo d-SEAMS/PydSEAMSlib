@@ -4,7 +4,7 @@
 import numpy as np
 import pytest
 
-import dseams as ds
+import pydseams as ds
 
 
 def _wrap_triclinic(xyz: np.ndarray, box9: np.ndarray) -> np.ndarray:
