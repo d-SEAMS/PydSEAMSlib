@@ -297,7 +297,9 @@ class UnwrappedCentres:
 def _trajectory_arrays(positions, cell):
     xyz = np.ascontiguousarray(positions, dtype=np.float64)
     if xyz.ndim != 3 or xyz.shape[2] != 3 or not all(xyz.shape[:2]):
-        raise ValueError("positions need shape (n_frames, n_atoms, 3) with frames and atoms")
+        raise ValueError(
+            "positions need shape (n_frames, n_atoms, 3) with frames and atoms"
+        )
     boxes = np.atleast_2d(np.asarray(cell, dtype=np.float64))
     if boxes.ndim != 2 or boxes.shape[0] not in (1, xyz.shape[0]):
         raise ValueError("provide one cell or one cell per frame")

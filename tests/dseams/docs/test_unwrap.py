@@ -41,7 +41,17 @@ def test_triclinic_and_time_varying_box_unwrapping_oracle():
     for f in range(n_frames):
         # Slowly breathing triclinic box (NPT-like) where step << halfMin.
         scale = 1.0 + 0.01 * np.sin(0.2 * f)
-        boxes[f] = [0.0, 0.0, 0.0, 11.0 * scale, 12.0 * scale, 13.0 * scale, 2.5, -1.5, 2.0]
+        boxes[f] = [
+            0.0,
+            0.0,
+            0.0,
+            11.0 * scale,
+            12.0 * scale,
+            13.0 * scale,
+            2.5,
+            -1.5,
+            2.0,
+        ]
 
     s0 = rng.uniform(0.15, 0.85, size=(n_mols, 3))
     r0 = np.column_stack(
@@ -78,7 +88,17 @@ def test_triclinic_and_time_varying_box_unwrapping_oracle():
 
 
 _SKEWED_CELL = np.array(
-    [0.0, 0.0, 0.0, 18.03850526, 10.63623724, 11.40838967, -8.77049545, 6.89505882, 2.90161048]
+    [
+        0.0,
+        0.0,
+        0.0,
+        18.03850526,
+        10.63623724,
+        11.40838967,
+        -8.77049545,
+        6.89505882,
+        2.90161048,
+    ]
 )
 _SKEWED_EUCLID_STEP = np.array([3.42737868, 3.53897334, -3.29810805])
 

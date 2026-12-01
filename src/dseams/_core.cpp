@@ -1,8 +1,8 @@
 // Copyright (c) d-SEAMS developers
 // Nanobind front. Arrays are the caller's buffers; the C API reads them in place.
 
-#include <seams.h>
 #include <array>
+#include <seams.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -86,8 +86,13 @@ struct HbondLifetimeAccumulator {
         check(seams_hbond_tcf_curve(handle, nullptr, nullptr, nullptr, nullptr, 0, &count));
         std::vector<double> lag_time(count), intermittent(count), continuous(count);
         std::vector<size_t> n_origins(count);
-        check(seams_hbond_tcf_curve(handle, lag_time.data(), intermittent.data(),
-                                    continuous.data(), n_origins.data(), count, &count));
+        check(seams_hbond_tcf_curve(handle,
+                                    lag_time.data(),
+                                    intermittent.data(),
+                                    continuous.data(),
+                                    n_origins.data(),
+                                    count,
+                                    &count));
         return nb::make_tuple(lag_time, intermittent, continuous, n_origins);
     }
 };
@@ -112,43 +117,64 @@ NB_MODULE(_core, m) {
 
     m.def(
         "_unwrap_positions",
-        [](const Array<const double, 3> &positions, const Array<const double, 2> &boxes,
+        [](const Array<const double, 3> &positions,
+           const Array<const double, 2> &boxes,
            const Array<double, 3> &output) {
-            if (positions.shape(2) != 3 || boxes.shape(1) != 9 ||
-                output.shape(0) != positions.shape(0) ||
-                output.shape(1) != positions.shape(1) || output.shape(2) != 3) {
+            if (positions.shape(2) != 3 || boxes.shape(1) != 9
+                || output.shape(0) != positions.shape(0) || output.shape(1) != positions.shape(1)
+                || output.shape(2) != 3) {
                 throw std::invalid_argument("invalid trajectory or output shape");
             }
-            check(seams_traj_unwrap_positions(
-                positions.data(), positions.shape(0), positions.shape(1), boxes.data(),
-                boxes.shape(0), output.data(), output.size()));
+            check(seams_traj_unwrap_positions(positions.data(),
+                                              positions.shape(0),
+                                              positions.shape(1),
+                                              boxes.data(),
+                                              boxes.shape(0),
+                                              output.data(),
+                                              output.size()));
         },
-        nb::arg("positions").noconvert(), nb::arg("boxes").noconvert(),
+        nb::arg("positions").noconvert(),
+        nb::arg("boxes").noconvert(),
         nb::arg("output").noconvert());
 
     m.def(
         "_unwrap_centres",
-        [](const Array<const double, 3> &positions, const Array<const double, 2> &boxes,
-           const Array<const int, 1> &molecule_ids, const Array<const double, 1> &masses,
-           const Array<int, 1> &output_ids, const Array<double, 3> &output) {
-            if (positions.shape(2) != 3 || boxes.shape(1) != 9 ||
-                output.shape(0) != positions.shape(0) ||
-                output.shape(1) != output_ids.size() || output.shape(2) != 3) {
+        [](const Array<const double, 3> &positions,
+           const Array<const double, 2> &boxes,
+           const Array<const int, 1> &molecule_ids,
+           const Array<const double, 1> &masses,
+           const Array<int, 1> &output_ids,
+           const Array<double, 3> &output) {
+            if (positions.shape(2) != 3 || boxes.shape(1) != 9
+                || output.shape(0) != positions.shape(0) || output.shape(1) != output_ids.size()
+                || output.shape(2) != 3) {
                 throw std::invalid_argument("invalid trajectory or output shape");
             }
             size_t count = 0;
-            check(seams_traj_unwrap_centres(
-                positions.data(), positions.shape(0), positions.shape(1), boxes.data(),
-                boxes.shape(0), molecule_ids.data(), molecule_ids.size(),
-                masses.size() ? masses.data() : nullptr, masses.size(), output_ids.data(),
-                output_ids.size(), output.data(), output.size(), &count));
+            check(seams_traj_unwrap_centres(positions.data(),
+                                            positions.shape(0),
+                                            positions.shape(1),
+                                            boxes.data(),
+                                            boxes.shape(0),
+                                            molecule_ids.data(),
+                                            molecule_ids.size(),
+                                            masses.size() ? masses.data() : nullptr,
+                                            masses.size(),
+                                            output_ids.data(),
+                                            output_ids.size(),
+                                            output.data(),
+                                            output.size(),
+                                            &count));
             if (count != output_ids.size()) {
                 throw std::invalid_argument("wrong number of molecules in output");
             }
         },
-        nb::arg("positions").noconvert(), nb::arg("boxes").noconvert(),
-        nb::arg("molecule_ids").noconvert(), nb::arg("masses").noconvert(),
-        nb::arg("output_ids").noconvert(), nb::arg("output").noconvert());
+        nb::arg("positions").noconvert(),
+        nb::arg("boxes").noconvert(),
+        nb::arg("molecule_ids").noconvert(),
+        nb::arg("masses").noconvert(),
+        nb::arg("output_ids").noconvert(),
+        nb::arg("output").noconvert());
 
     nb::class_<Frame>(m, "Frame")
         .def(nb::init<>())
