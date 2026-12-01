@@ -97,8 +97,8 @@ through the PyPI publish.
 
 1. d-SEAMS/seams-core tags `vX.Y.Z`.
 2. `subprojects/seams-core.wrap` moves to that tag.
-3. Set `[project].version` to `X.Y.Z`. `cog bump --version X.Y.Z` regenerates
-   the copies, builds the changelog, and tags `vX.Y.Z` here.
+3. `cog bump --version X.Y.Z` writes the package version and its copies,
+   builds the changelog, and tags `vX.Y.Z` here.
 4. `.github/workflows/build_wheels.yml` builds the sdist and the wheels
    and publishes them to PyPI through trusted publishing from
    d-SEAMS/PydSEAMSlib. The tag must equal `v` plus the
