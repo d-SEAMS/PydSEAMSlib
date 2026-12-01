@@ -97,7 +97,7 @@ Cloud makeCloud(const Array<const double, 2> &positions,
     cloud.idIndexMap.reserve(count);
     const auto xyz = positions.view();
     for (int i = 0; i < cloud.nop; ++i) {
-        auto &point = cloud.pts[i];
+        auto &point = cloud.pts[static_cast<std::size_t>(i)];
         point.x = xyz(i, 0);
         point.y = xyz(i, 1);
         point.z = xyz(i, 2);
@@ -463,7 +463,6 @@ NB_MODULE(_yoda, m) {
           nb::arg("yCloud"),
           nb::arg("nList"),
           nb::arg("mask"));
-    using Cloud = molSys::PointCloud<molSys::Point<double>, double>;
     using KnnTypeI = std::vector<std::vector<int>> (*)(const Cloud &, int, double, int, bool);
     using KnnTypes = std::vector<std::vector<int>> (*)(
         const Cloud &, int, double, const std::vector<int> &, bool);
@@ -1425,7 +1424,7 @@ NB_MODULE(_yoda, m) {
         }
         std::vector<double> values;
         if (cloud.pts.empty()) {
-            values.resize(std::max(1, static_cast<int>(bins)));
+            values.resize(std::max(std::size_t{1}, static_cast<std::size_t>(bins)));
         } else {
             const int frame = cloud.currentFrame;
             if (rdf2::rdf2Danalysis_AA(path, values, cloud, cutoff, binwidth, frame, frame) != 0) {

@@ -158,12 +158,12 @@ let
   linkcellSrc = fetchFromGitHub {
     owner = "d-SEAMS";
     repo = "linkcell";
-    rev = "8da70c187d7afe12ec3d915b050077911e2d71db";
-    hash = "sha256-girboz3/paG037kS2X5M5z9Eo2ZO0FIx5en6uhiBnlI=";
+    rev = "340a8dd27541aacce452ce89984beb7d07508bd6";
+    hash = "sha256-dAFzD/MhklG802Qn74zov4P+OOfx6+10pV2WeHjA61E=";
   };
   linkcellCargoVendor = rustPlatform.fetchCargoVendor {
     src = linkcellSrc;
-    hash = "sha256-tA80Kdax1fXOXnezcGuTrQ+XT1CcCVp6S4L8aLJfZXk=";
+    hash = "sha256-s08tDv3kMDDfjdpspsfqYCqY+5g1Y7kLC9+Z/zsjaHM=";
   };
   cargoHome = runCommand "pydseams-cargo-home" { } ''
     mkdir -p "$out"
