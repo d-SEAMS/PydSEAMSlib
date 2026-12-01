@@ -11,9 +11,13 @@
   libhwy,
   llvmPackages,
   stdenv,
+  cargo,
+  rustc,
   fetchFromGitHub,
   fetchPypi,
   rustPlatform,
+  runCommand,
+  symlinkJoin,
   seams-core-src,
 }:
 
@@ -151,13 +155,32 @@ let
     hash = "sha256-8Y9UFgj7hEiXcRNpUa0cHx6aT01QomJWCvvAuBfXya0=";
     cargoHash = "sha256-8NSCv17ACkQbkBnycIZ3K9mUUOWwYX4u7OMii2F2znk=";
   };
-  linkcell = geometryLibrary {
-    pname = "linkcell";
-    version = "0.6.0";
+  linkcellSrc = fetchFromGitHub {
     owner = "d-SEAMS";
-    rev = "0bc73576ceb4ea79909a3ad7a7931275b59a9fe4";
-    hash = "sha256-hvvSe2mZW4OuCz/HJUMpv8n7rmWZxQ67JaUO1Cy7Rbo=";
-    cargoHash = "sha256-2QscNVUPmCrwO1cAHWnDZAtU8Hsr6Bl/WTO65WwDsC8=";
+    repo = "linkcell";
+    rev = "8da70c187d7afe12ec3d915b050077911e2d71db";
+    hash = "sha256-girboz3/paG037kS2X5M5z9Eo2ZO0FIx5en6uhiBnlI=";
+  };
+  linkcellCargoVendor = rustPlatform.fetchCargoVendor {
+    src = linkcellSrc;
+    hash = "sha256-tA80Kdax1fXOXnezcGuTrQ+XT1CcCVp6S4L8aLJfZXk=";
+  };
+  cargoHome = runCommand "pydseams-cargo-home" { } ''
+    mkdir -p "$out"
+    cat > "$out/config.toml" <<EOF
+    [source.vendored-source-registry-0]
+    directory = "${linkcellCargoVendor}/source-registry-0"
+
+    [source.crates-io]
+    replace-with = "vendored-source-registry-0"
+    EOF
+  '';
+  libompPrefix = symlinkJoin {
+    name = "pydseams-libomp";
+    paths = [
+      (lib.getDev llvmPackages.openmp)
+      (lib.getLib llvmPackages.openmp)
+    ];
   };
   # seams-core reads .con frames through readcon-core. The binding
   # option with_readcon defaults to auto and finds this library by
@@ -277,6 +300,8 @@ python3.pkgs.buildPythonPackage {
     meson
     ninja
     pkg-config
+    cargo
+    rustc
     python3.pkgs.meson-python
   ];
 
@@ -291,7 +316,6 @@ python3.pkgs.buildPythonPackage {
     lapack
     libhwy
     minimage
-    linkcell
     readcon-core
     python3.pkgs.nanobind
   ]
@@ -312,6 +336,12 @@ python3.pkgs.buildPythonPackage {
   dontUseMesonConfigure = true;
   dontUseMesonInstall = true;
   mesonAutoFeatures = "disabled";
+  env = {
+    CARGO_HOME = cargoHome;
+    CARGO_NET_OFFLINE = "true";
+  } // lib.optionalAttrs stdenv.hostPlatform.isDarwin {
+    LIBOMP_PREFIX = libompPrefix;
+  };
   # The wheel default uses the Eigen wrap. The sandbox supplies Eigen
   # in buildInputs and resolves the native dependencies without downloads.
   pypaBuildFlags = [
@@ -323,6 +353,13 @@ python3.pkgs.buildPythonPackage {
     mkdir -p subprojects
     cp -r ${seams-core-src} subprojects/seams-core
     chmod -R u+w subprojects/seams-core
+
+    # Meson builds Linkcell's Rust archive and its shared exception library.
+    cp -R ${linkcellSrc} subprojects/linkcell
+    chmod -R u+w subprojects/linkcell
+    cp subprojects/seams-core/subprojects/linkcell.wrap subprojects/linkcell.wrap
+    patch -d subprojects/linkcell -p1 \
+      < subprojects/seams-core/subprojects/packagefiles/linkcell-omp-test.patch
 
     cp -r ${nanobindSrc} subprojects/nanobind-2.14.0
     chmod -R u+w subprojects/nanobind-2.14.0
@@ -345,9 +382,16 @@ python3.pkgs.buildPythonPackage {
   # seams-core as a second prefix.
   mesonInstallFlags = [ "--skip-subprojects" ];
 
-  pytestFlags = [ "tests/python" ];
+  pytestFlags = [
+    "tests/python"
+    "tests/dseams/installed_package.py"
+    "tests/dseams/test_dseams_empty_frames.py"
+    "tests/dseams/docs/test_unwrap.py"
+    "tests/dseams/docs/test_hbond_lifetime.py"
+  ];
 
   pythonImportsCheck = [
+    "dseams._lang"
     "pydseams"
     "pydseams.yoda"
     "pydseamslib"
