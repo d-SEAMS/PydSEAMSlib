@@ -17,6 +17,9 @@ namespace nb = nanobind;
 
 namespace {
 
+template <typename T, size_t Rank>
+using Array = nb::ndarray<nb::numpy, T, nb::ndim<Rank>, nb::c_contig>;
+
 void check(seams_status code) {
     if (code == SEAMS_OK) {
         return;
@@ -106,6 +109,46 @@ NB_MODULE(_core, m) {
         .def(nb::init<size_t, size_t, double, bool>())
         .def("push", &HbondLifetimeAccumulator::push)
         .def("curve", &HbondLifetimeAccumulator::curve);
+
+    m.def(
+        "_unwrap_positions",
+        [](const Array<const double, 3> &positions, const Array<const double, 2> &boxes,
+           const Array<double, 3> &output) {
+            if (positions.shape(2) != 3 || boxes.shape(1) != 9 ||
+                output.shape(0) != positions.shape(0) ||
+                output.shape(1) != positions.shape(1) || output.shape(2) != 3) {
+                throw std::invalid_argument("invalid trajectory or output shape");
+            }
+            check(seams_traj_unwrap_positions(
+                positions.data(), positions.shape(0), positions.shape(1), boxes.data(),
+                boxes.shape(0), output.data(), output.size()));
+        },
+        nb::arg("positions").noconvert(), nb::arg("boxes").noconvert(),
+        nb::arg("output").noconvert());
+
+    m.def(
+        "_unwrap_centres",
+        [](const Array<const double, 3> &positions, const Array<const double, 2> &boxes,
+           const Array<const int, 1> &molecule_ids, const Array<const double, 1> &masses,
+           const Array<int, 1> &output_ids, const Array<double, 3> &output) {
+            if (positions.shape(2) != 3 || boxes.shape(1) != 9 ||
+                output.shape(0) != positions.shape(0) ||
+                output.shape(1) != output_ids.size() || output.shape(2) != 3) {
+                throw std::invalid_argument("invalid trajectory or output shape");
+            }
+            size_t count = 0;
+            check(seams_traj_unwrap_centres(
+                positions.data(), positions.shape(0), positions.shape(1), boxes.data(),
+                boxes.shape(0), molecule_ids.data(), molecule_ids.size(),
+                masses.size() ? masses.data() : nullptr, masses.size(), output_ids.data(),
+                output_ids.size(), output.data(), output.size(), &count));
+            if (count != output_ids.size()) {
+                throw std::invalid_argument("wrong number of molecules in output");
+            }
+        },
+        nb::arg("positions").noconvert(), nb::arg("boxes").noconvert(),
+        nb::arg("molecule_ids").noconvert(), nb::arg("masses").noconvert(),
+        nb::arg("output_ids").noconvert(), nb::arg("output").noconvert());
 
     nb::class_<Frame>(m, "Frame")
         .def(nb::init<>())

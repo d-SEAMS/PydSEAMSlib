@@ -278,6 +278,105 @@ def hbond_lifetime(edge_sets, *, dt, max_lag=0, origin_stride=1, directed=True):
     )
 
 
+@dataclass(frozen=True)
+class UnwrappedCentres:
+    """Unwrapped periodic molecule centres.
+
+    Attributes
+    ----------
+    mol_ids : numpy.ndarray
+        Molecule IDs in order of first occurrence in the input atom list.
+    centres : numpy.ndarray
+        Unwrapped coordinates in angstroms, shape (n_frames, n_molecules, 3).
+    """
+
+    mol_ids: np.ndarray
+    centres: np.ndarray
+
+
+def _trajectory_arrays(positions, cell):
+    xyz = np.ascontiguousarray(positions, dtype=np.float64)
+    if xyz.ndim != 3 or xyz.shape[2] != 3 or not all(xyz.shape[:2]):
+        raise ValueError("positions need shape (n_frames, n_atoms, 3) with frames and atoms")
+    boxes = np.atleast_2d(np.asarray(cell, dtype=np.float64))
+    if boxes.ndim != 2 or boxes.shape[0] not in (1, xyz.shape[0]):
+        raise ValueError("provide one cell or one cell per frame")
+    if boxes.shape[1] == 3:
+        orthogonal = np.zeros((boxes.shape[0], 9))
+        orthogonal[:, 3:6] = boxes
+        boxes = orthogonal
+    elif boxes.shape[1] != 9:
+        raise ValueError("each cell needs three lengths or nine LAMMPS cell numbers")
+    return xyz, np.ascontiguousarray(boxes)
+
+
+def unwrap_positions(positions, cell):
+    """Unwrap atom coordinates using the shortest periodic displacement.
+
+    Parameters
+    ----------
+    positions : array_like
+        Coordinates in angstroms, shape (n_frames, n_atoms, 3). Use the
+        same atom order in every frame.
+    cell : array_like
+        One cell or one row per frame. A row contains three orthogonal
+        lengths or nine LAMMPS numbers (ox, oy, oz, lx, ly, lz, xy, xz, yz).
+
+    Returns
+    -------
+    numpy.ndarray
+        Unwrapped coordinates with the same shape and units as positions.
+
+    Notes
+    -----
+    Use saved frames close enough in time for each displacement to be
+    resolved as a shortest periodic image.
+    """
+    xyz, boxes = _trajectory_arrays(positions, cell)
+    unwrapped = np.empty_like(xyz)
+    _core._unwrap_positions(xyz, boxes, unwrapped)
+    return unwrapped
+
+
+def unwrap_centres(positions, cell, *, mol_ids, masses=None):
+    """Assemble periodic molecules and unwrap their centres across frames.
+
+    Parameters
+    ----------
+    positions, cell : array_like
+        Coordinates and periodic cells as in `unwrap_positions`.
+    mol_ids : array_like of int
+        One molecule ID per atom, with consistent atom order and
+        molecule membership across frames. The first atom in each
+        molecule supplies its periodic anchor.
+    masses : array_like of float, optional
+        One positive mass per atom. By default, all atoms have equal weight.
+
+    Returns
+    -------
+    UnwrappedCentres
+        Molecule IDs and unwrapped centres in angstroms.
+    """
+    xyz, boxes = _trajectory_arrays(positions, cell)
+    ids = np.asarray(mol_ids)
+    if ids.shape != (xyz.shape[1],) or ids.dtype.kind not in "iu":
+        raise ValueError("mol_ids must have one integer per atom")
+    limits = np.iinfo(np.intc)
+    if np.any(ids < limits.min) or np.any(ids > limits.max):
+        raise ValueError("mol_ids exceed the supported integer range")
+    ids = np.ascontiguousarray(ids, dtype=np.intc)
+    weights = np.empty(0) if masses is None else np.asarray(masses, dtype=np.float64)
+    if masses is not None and weights.shape != ids.shape:
+        raise ValueError("masses must have one value per atom")
+    count = np.unique(ids).size
+    molecule_ids = np.empty(count, dtype=np.intc)
+    centres = np.empty((xyz.shape[0], count, 3))
+    _core._unwrap_centres(
+        xyz, boxes, ids, np.ascontiguousarray(weights), molecule_ids, centres
+    )
+    return UnwrappedCentres(molecule_ids, centres)
+
+
 def _reduced_cell(vectors):
     """LAMMPS lower-triangular cell and the rotation that puts coordinates in it."""
     cell = np.asarray(vectors, dtype=np.float64).reshape(3, 3)
