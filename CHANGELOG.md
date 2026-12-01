@@ -16,10 +16,12 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 - Add a runnable introduction to counting hydrogen bonds from water coordinates and labelled trajectories.
 - Compute intermittent and continuous hydrogen-bond lifetime curves from a stream of per-frame pairs in Python.
+- Unwrap periodic atom positions and molecular centres through the compiled Python bindings.
 
 ### Changed
 
 - Build the Python bindings against seams-core 2.15.0.
+- Link the Python language frame and array analyses to the engine through nanobind.
 
 ### Fixed
 
