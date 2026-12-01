@@ -1,1 +1,1 @@
-Build against seams-core revision `6443c349`. CHILL+ uses the engine's neighbour rules, and signature cage searches derive their default ring depth from the largest face requested. Periodic Voronoi construction uses LinkCell image-shell queries for unfinished cells.
+Build against seams-core revision `7d869a86`. CHILL+ uses the engine's neighbour rules, and signature cage searches derive their default ring depth from the largest face requested. Periodic Voronoi construction uses LinkCell image-shell queries for unfinished cells.
