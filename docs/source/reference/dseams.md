@@ -1,64 +1,10 @@
-# dseams and the C API
+# NumPy array API
 
-Three Python modules call the same d-SEAMS engine:
+Install `pydseamslib` and import `dseams` to analyse NumPy arrays through
+the compiled bindings. For the trajectory readers and the high-level
+`Frame` interface, see [Python API](python.rst).
 
-- `dseams` (and `dseams.userframe`) is the nanobind and C-ABI module
-  included in `pip install pydseamslib`. It reads C-contiguous NumPy
-  arrays in place.
-- `pydseams` (`pydseamslib`) is the high-level `Frame` package in
-  `pip install pydseamslib`.
-- `seams` is a pure-Python `ctypes` wrapper over `seams.h` for source
-  checkouts (add `src` to `PYTHONPATH` and set `SEAMS_LIB` to
-  `libseams.so` or `libseams.dylib`). Results are frozen dataclasses,
-  and failing calls raise `seams.SeamsError` with `status` and
-  `message`. `seams.from_pydseams(frame)` copies `frame.positions` and
-  `frame.box` into a `System`.
-
-## Quickstart
-
-### `seams` (source checkout ctypes wrapper)
-
-```python
-import math
-
-import numpy as np
-from seams import PUBLISHED, System, set_num_threads
-
-edge = 2.75 * 4.0 / math.sqrt(3.0)
-fcc = ((0, 0, 0), (0.5, 0.5, 0), (0.5, 0, 0.5), (0, 0.5, 0.5))
-basis = ((0, 0, 0), (0.25, 0.25, 0.25))
-positions = np.array(
-    [[(s + b) * edge for s, b in zip(shift, site)] for shift in fcc for site in basis]
-)
-
-set_num_threads(1)
-with System() as sys:
-    sys.set_ortho(positions, (edge, edge, edge))
-    ice = sys.chill_plus(rule=PUBLISHED)
-    order = sys.q4q6()
-    print(int(ice.counts[0]), float(order.q6.mean()))
-    assert int(ice.counts[0]) == 8
-    assert abs(float(order.q6.mean()) - 0.628539) < 1e-6
-```
-
-`examples/python/seams_ctypes_quick.py` runs that cell against a local `libseams` shared library. The program prints:
-
-```
-version 2.14.3
-n 8
-cubic 8
-q6 0.628539
-degree 4
-six 0
-fraction 0.0
-cn 4.571429
-```
-
-Mean `q6` is `0.628539` and each atom has four neighbours. An 8-atom
-unit cell is narrower than twice the cutoff, so cage census calls are
-refused on it; a 2x2x2 supercell has a six-ring fraction above 0.5.
-
-### `dseams`
+## Analyse a single frame
 
 These calls run directly against `pip install pydseamslib`, in a box
 three cells wide so that topological cage and primitive-ring calls are
@@ -125,52 +71,27 @@ the engine version.
 `dseams.Frame.set_frame` stores one configuration and `dseams.Frame.count`
 returns the number of points.
 
-## Ownership
+## Unwrap a trajectory
 
-In the `seams` ctypes wrapper, `System`, `Neighbours`, `Rings`,
-`CageSet`, `Fingerprint`, and `Brine` are context managers. `close()`
-frees the handle (repeated calls are safe), and `__del__` releases
-unclosed handles. Neighbour, ring, cage, fingerprint, and brine handles
-keep independent copies and remain valid after `System` is closed.
-`Neighbours.copy` fills caller-owned NumPy arrays.
-
-## Errors
+Use `unwrap_positions` for atom coordinates and `unwrap_centres` for
+molecular centres. Supply
+positions in angstroms in the same atom order in every frame.
 
 ```python
-from seams import SeamsError, System
+from dseams import unwrap_positions
 
-with System() as sys:
-    try:
-        sys.chill_plus()
-    except SeamsError as err:
-        print(err.status, err.message)
-        assert err.status == 5
+wrapped = [[[9.0, 2.0, 2.0]], [[1.0, 2.0, 2.0]], [[3.0, 2.0, 2.0]]]
+xyz = unwrap_positions(wrapped, (10.0, 10.0, 10.0))
+print(xyz[:, 0, 0].tolist())
 ```
 
-An empty frame raises status `5` (`SEAMS_ERR_STATE`). A box that is
-neither 3 nor 9 numbers raises `ValueError` before calling the C library.
+The particle crosses the periodic boundary once. The unwrapped x
+coordinates are `[9.0, 11.0, 13.0]`.
 
-## Analyses
-
-| Call | Result |
-| --- | --- |
-| `chill`, `chill_plus` | `ChillResult.labels`, `counts` (length 9) |
-| `ql`, `steinhardt` | `OrderResult.ql`, `qlbar` |
-| `q4q6`, `q6bar` | `Q4Q6`, `Q6Bar` |
-| `neighbours`, `knn` | `Neighbours`, then `NeighbourCSR` |
-| `rings` | histogram, labels, vertices, fraction |
-| `cages`, `signature` | `CageSet` (`.counts()` is `CageCounts`), `Signature` |
-| `symmetry` | 0 Ih, 1 Ic, 2 stacking, -1 other |
-| `rdf`, `running_cn`, `coordination` | `Radial`, `RunningCN`, float |
-| `hbonds`, `density` | count, `Density` |
-| `fingerprint` | key text and ring census |
-| `contact_pairs`, `domains`, `prisms`, `monolayer`, `site_table` | dataclasses or arrays |
-| `brine` | fronts, rejection, profile, pockets |
-
-`CUTOFF` is `0`, `MUTUAL` is `1`, and `SEEDED` is `2`. `PUBLISHED` is
-`0` and `OVITO` is `1`. `q4q6`, `q6bar`, `ql`, and `steinhardt` keep
-scratch buffers per calling thread, so separate frames can run in
-separate threads. `set_num_threads` is process-global.
+For `unwrap_centres(positions, cell, mol_ids=..., masses=...)`, pass one
+molecule ID per atom. Omit the masses for geometric centres. The result
+contains `mol_ids` in order of first appearance and `centres` with shape
+`(n_frames, n_molecules, 3)`.
 
 ## Adapters and utilities
 
