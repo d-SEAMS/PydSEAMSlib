@@ -1,5 +1,5 @@
 [wrap-git]
 directory = seams-core
 url = https://github.com/d-SEAMS/seams-core.git
-revision = 105a8568885a09940a436a8a3e50e4d342a29e77
+revision = 6443c349eb3c896065461f74f48df800a4e8884d
 depth = 1
