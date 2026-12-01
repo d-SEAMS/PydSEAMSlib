@@ -1069,7 +1069,7 @@ NB_MODULE(_yoda, m) {
         .def_rw("eclipsedMax", &chill::BondClassifier::eclipsedMax)
         .def_rw("coordinationNumber", &chill::BondClassifier::coordinationNumber);
     m.def("chillRule", &chill::chillRule, "The CHILL water rule set.");
-    m.def("chillPlusRule", &chill::chillPlusRule, "The CHILL+ water rule set.");
+    m.def("chillPlusRule", nb::overload_cast<>(&chill::chillPlusRule), "The CHILL+ water rule set.");
     m.def("bondClassifier",
           &chill::bondClassifier,
           "Look up a registered bond-classification rule set by name.",
