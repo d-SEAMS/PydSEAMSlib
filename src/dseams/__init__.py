@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from operator import index
 
 import numpy as np
 
@@ -116,6 +117,58 @@ def _as_box(box):
     return raw
 
 
+def _row(offsets, item):
+    item = index(item)
+    size = len(offsets) - 1
+    if not -size <= item < size:
+        raise IndexError("Voronoi row index out of range")
+    item %= size
+    return slice(int(offsets[item]), int(offsets[item + 1]))
+
+
+@dataclass(frozen=True, eq=False)
+class VoronoiCells:
+    """Fully periodic Voronoi cells in input-site order.
+
+    Attributes
+    ----------
+    volumes, surface_areas : numpy.ndarray
+        Cell volumes in cubic angstroms and surface areas in square angstroms.
+    site_offsets : numpy.ndarray
+        Offsets delimiting the face rows of each site.
+    face_areas, neighbours : numpy.ndarray
+        Area in square angstroms and neighbour index of each face.
+    shifts : numpy.ndarray
+        Integer lattice shifts, shape ``(n_faces, 3)``, applied to neighbours.
+    face_offsets : numpy.ndarray
+        Offsets delimiting the vertices of each face.
+    vertex_offsets : numpy.ndarray
+        Outward-wound Cartesian vertex offsets from the site, in angstroms.
+
+    Notes
+    -----
+    Each array is a read-only view of the native result and keeps it alive.
+    A site can share faces with several images of the same neighbour or itself.
+    """
+
+    volumes: np.ndarray
+    surface_areas: np.ndarray
+    site_offsets: np.ndarray
+    face_areas: np.ndarray
+    neighbours: np.ndarray
+    shifts: np.ndarray
+    face_offsets: np.ndarray
+    vertex_offsets: np.ndarray
+
+    def cell_faces(self, site):
+        """Return the face-row slice for a zero-based site index."""
+        return _row(self.site_offsets, site)
+
+    def face_vertices(self, face):
+        """Return the Cartesian vertex offsets for a zero-based face index."""
+        return self.vertex_offsets[_row(self.face_offsets, face)]
+
+
 class Frame(_core.Frame):
     """A frame whose box may be three lengths, nine LAMMPS numbers, or an array."""
 
@@ -140,6 +193,21 @@ class Frame(_core.Frame):
         cell = np.array([[lx, 0.0, 0.0], [xy, ly, 0.0], [xz, yz, lz]])
         return pos - [ox, oy, oz], cell
 
+    def voronoi(self, *, seed_radius=None):
+        """Compute the ordinary 3D periodic Voronoi cells.
+
+        Parameters
+        ----------
+        seed_radius : float, optional
+            Initial search radius in angstroms. The default uses site density.
+
+        Returns
+        -------
+        VoronoiCells
+            Volumes, surface areas and image-resolved faces.
+        """
+        return VoronoiCells(*self._voronoi(0.0 if seed_radius is None else seed_radius))
+
     def tetrahedral_q(self, cutoff=3.5):
         """Angular order of four nearest sites, NaN when the cutoff excludes any."""
         from pydseams.liquid_order import tetrahedral_q
@@ -151,6 +219,28 @@ class Frame(_core.Frame):
         from pydseams.liquid_order import local_structure_index
 
         return local_structure_index(self, cutoff)
+
+
+def voronoi(positions, box, *, seed_radius=None):
+    """Compute the ordinary 3D periodic Voronoi cells of an array of sites.
+
+    Parameters
+    ----------
+    positions : array_like
+        Cartesian sites, shape ``(n, 3)``, in angstroms.
+    box : array_like
+        Three edge lengths or nine LAMMPS origin, length and tilt values.
+    seed_radius : float, optional
+        Initial search radius in angstroms. The default uses site density.
+
+    Returns
+    -------
+    VoronoiCells
+        Volumes, surface areas and image-resolved faces in input order.
+    """
+    frame = Frame()
+    frame.set_frame(positions, box)
+    return frame.voronoi(seed_radius=seed_radius)
 
 
 def _chill_rule(rule):

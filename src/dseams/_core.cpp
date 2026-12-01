@@ -2,6 +2,7 @@
 // Nanobind front. Arrays are the caller's buffers; the C API reads them in place.
 
 #include <array>
+#include <memory>
 #include <seams.h>
 #include <stdexcept>
 #include <string>
@@ -210,6 +211,33 @@ NB_MODULE(_core, m) {
             nb::arg("positions").noconvert(),
             nb::arg("box").noconvert())
         .def("count", [](const Frame &frame) { return seams_system_count(frame.sys); })
+        .def(
+            "_voronoi",
+            [](Frame &frame, double seed_radius) {
+                seams_voronoi *raw = nullptr;
+                {
+                    nb::gil_scoped_release release;
+                    check(seams_voronoi_find(frame.sys, seed_radius, &raw));
+                }
+                std::unique_ptr<seams_voronoi, decltype(&seams_voronoi_destroy)> result(
+                    raw, seams_voronoi_destroy);
+                seams_voronoi_view view{};
+                check(seams_voronoi_get_view(result.get(), &view));
+                nb::capsule owner(result.get(), [](void *ptr) noexcept {
+                    seams_voronoi_destroy(static_cast<seams_voronoi *>(ptr));
+                });
+                result.release();
+                return nb::make_tuple(
+                    Array<const double, 1>(view.volumes, {view.n_sites}, owner),
+                    Array<const double, 1>(view.surface_areas, {view.n_sites}, owner),
+                    Array<const size_t, 1>(view.site_offsets, {view.n_sites + 1}, owner),
+                    Array<const double, 1>(view.face_areas, {view.n_faces}, owner),
+                    Array<const int, 1>(view.neighbours, {view.n_faces}, owner),
+                    Array<const int, 2>(view.shifts, {view.n_faces, 3}, owner),
+                    Array<const size_t, 1>(view.face_offsets, {view.n_faces + 1}, owner),
+                    Array<const double, 2>(view.vertex_offsets, {view.n_vertices, 3}, owner));
+            },
+            nb::arg("seed_radius"))
         .def(
             "chill_plus",
             [](Frame &frame, double cutoff, int graph, int rule) {

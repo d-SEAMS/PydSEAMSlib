@@ -120,6 +120,12 @@ class Frame:
         named = IceCounts({name: int(counts[i]) for i, name in enumerate(_NAMES)})
         return named
 
+    def voronoi(self, *, seed_radius=None):
+        """Return periodic cell volumes and the geometry of their faces."""
+        from dseams import voronoi
+
+        return voronoi(self.positions, self._native.box(), seed_radius=seed_radius)
+
     def cages(self, seeded=True, k=4, ring_adjacent=False):
         """Hexagonal and double-diamond membership from seams_frame_cages."""
         graph = "seeded" if seeded else "cutoff"

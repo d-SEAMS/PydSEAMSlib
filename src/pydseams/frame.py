@@ -1643,6 +1643,28 @@ class Frame:
 
         return tetrahedral_q(self, cutoff)
 
+    def voronoi(self, *, seed_radius=None):
+        """Compute cell volumes and image-resolved faces of selected sites.
+
+        Parameters
+        ----------
+        seed_radius : float, optional
+            Initial search radius in angstroms. The default uses site density.
+
+        Returns
+        -------
+        dseams.VoronoiCells
+            Cells in frame order. The frame must be periodic in three dimensions.
+        """
+        from dseams import voronoi
+
+        positions, cell = self._order_geometry()
+        box = (
+            0.0, 0.0, 0.0, cell[0, 0], cell[1, 1], cell[2, 2],
+            cell[1, 0], cell[2, 0], cell[2, 1],
+        )
+        return voronoi(positions, box, seed_radius=seed_radius)
+
     def local_structure_index(self, cutoff=3.7):
         """Per-site variance of successive neighbour-distance gaps, in Å².
 
