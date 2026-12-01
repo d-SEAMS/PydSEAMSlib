@@ -26,12 +26,12 @@ tag = sys.implementation.cache_tag  # cpython-312
 # With python.allow_limited_api the module is _core.abi3.so, which any
 # CPython from 3.12 loads.
 abi3 = sys.version_info >= (3, 12)
-cores = [
+extensions = [
     path
-    for path in (build / "src" / "dseams").glob("_core*.so")
+    for path in (build / "src" / "dseams").glob("_*.so")
     if tag in path.name or (abi3 and ".abi3." in path.name)
 ]
-if not cores:
+if not any(path.name.startswith("_core.") for path in extensions):
     built = [path.name for path in build.rglob("_core*.so")]
     print(f"dseams._core was not built for {tag}; found {built or 'nothing'}")
     sys.exit(77)
@@ -69,7 +69,7 @@ if os.environ.get("DSEAMS_PY_READY") != "1":
     package = src / "src" / "dseams"
     for name in ("__init__.py", "__main__.py", "frames.py", "userframe.py"):
         publish(package / name, pkg / name)
-    for so in cores:
+    for so in extensions:
         publish(so, pkg / so.name)
 
     # Doc snippets import pydseams.yoda. The extension is built at the top of

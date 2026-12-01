@@ -1,0 +1,260 @@
+// Copyright (c) d-SEAMS developers
+
+#include <algorithm>
+#include <array>
+#include <limits>
+#include <numeric>
+#include <seams_lang.h>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
+#include <nanobind/stl/array.h>
+#include <nanobind/stl/string.h>
+#include <nanobind/stl/vector.h>
+
+namespace nb = nanobind;
+
+namespace {
+
+template <typename T, size_t Rank>
+using Array = nb::ndarray<nb::numpy, T, nb::ndim<Rank>, nb::c_contig>;
+
+void fail() {
+    const char *message = seams_last_error();
+    throw std::runtime_error(message && *message ? message : "d-SEAMS call failed");
+}
+
+void check(int status) {
+    if (status != 0) {
+        fail();
+    }
+}
+
+class Frame {
+public:
+    explicit Frame(seams_frame *frame) : frame_(frame) {
+        if (!frame_) {
+            fail();
+        }
+    }
+
+    ~Frame() { close(); }
+    Frame(const Frame &) = delete;
+    Frame &operator=(const Frame &) = delete;
+
+    void close() {
+        if (frame_) {
+            seams_frame_free(frame_);
+            frame_ = nullptr;
+        }
+    }
+
+    seams_frame *get() const { return frame_; }
+
+    int count() const { return seams_frame_nop(frame_); }
+
+private:
+    seams_frame *frame_;
+};
+
+int checked_depth(int depth) {
+    if (depth < 0 || depth == std::numeric_limits<int>::max()) {
+        throw std::invalid_argument("ring depth is out of range");
+    }
+    return depth + 1;
+}
+
+} // namespace
+
+NB_MODULE(_lang, m) {
+    m.doc() = "Compiled bindings to the d-SEAMS language frame API.";
+
+    nb::class_<Frame>(m, "Frame")
+        .def_static(
+            "read",
+            [](const nb::bytes &path, int frame, int atom_type) {
+                return new Frame(seams_frame_read(path.c_str(), frame, atom_type));
+            },
+            nb::rv_policy::take_ownership)
+        .def_static(
+            "from_arrays",
+            [](const Array<const double, 2> &xyz, const Array<const double, 1> &box) {
+                if (xyz.shape(1) != 3 || box.shape(0) != 9
+                    || xyz.shape(0) >= static_cast<size_t>(std::numeric_limits<int>::max())) {
+                    throw std::invalid_argument(
+                        "expected N by 3 coordinates and nine cell entries");
+                }
+                const auto n = static_cast<int>(xyz.shape(0));
+                std::vector<int> types(n, 1), ids(n);
+                std::iota(ids.begin(), ids.end(), 1);
+                return new Frame(
+                    seams_frame_from_arrays(xyz.data(), n, box.data(), types.data(), ids.data()));
+            },
+            nb::rv_policy::take_ownership)
+        .def("close", &Frame::close)
+        .def("count", &Frame::count)
+        .def(
+            "copy_positions",
+            [](const Frame &frame, const Array<double, 2> &output) {
+                if (output.shape(0) != static_cast<size_t>(frame.count())
+                    || output.shape(1) != 3) {
+                    throw std::invalid_argument("expected an N by 3 output array");
+                }
+                const double *values = seams_frame_positions(frame.get());
+                if (values) {
+                    std::copy_n(values, output.size(), output.data());
+                }
+            },
+            nb::arg("output").noconvert())
+        .def("box",
+             [](const Frame &frame) {
+                 std::array<double, 9> box{};
+                 seams_frame_box(frame.get(), box.data());
+                 return box;
+             })
+        .def("chill_plus",
+             [](const Frame &frame, double cutoff, const std::string &graph) {
+                 std::vector<int> labels(frame.count());
+                 std::array<int, 9> counts{};
+                 check(seams_frame_chill_plus(
+                     frame.get(), cutoff, 0, graph.c_str(), labels.data(), counts.data()));
+                 return nb::make_tuple(labels, counts);
+             })
+        .def(
+            "cages",
+            [](const Frame &frame, double cutoff, const std::string &graph, int k, bool complete) {
+                std::vector<int> sites(frame.count());
+                std::array<int, 4> counts{};
+                check(seams_frame_cages(frame.get(),
+                                        cutoff,
+                                        0,
+                                        k,
+                                        graph.c_str(),
+                                        complete,
+                                        sites.data(),
+                                        &counts[0],
+                                        &counts[1],
+                                        &counts[2],
+                                        &counts[3]));
+                return nb::make_tuple(sites, counts);
+            })
+        .def("signature",
+             [](const Frame &frame,
+                double cutoff,
+                const std::string &graph,
+                const std::string &spec,
+                const std::string &edge,
+                bool with_vertices) {
+                 int n_cages = 0;
+                 int n_atoms = 0;
+                 check(seams_frame_signature_edge(frame.get(),
+                                                  cutoff,
+                                                  0,
+                                                  graph.c_str(),
+                                                  spec.c_str(),
+                                                  edge.c_str(),
+                                                  &n_cages,
+                                                  &n_atoms));
+                 std::vector<std::vector<int>> vertices;
+                 if (with_vertices) {
+                     vertices.resize(n_cages);
+                     for (int i = 0; i < n_cages; ++i) {
+                         int count = 0;
+                         check(seams_frame_signature_vertices_edge(frame.get(),
+                                                                   cutoff,
+                                                                   0,
+                                                                   graph.c_str(),
+                                                                   spec.c_str(),
+                                                                   edge.c_str(),
+                                                                   i,
+                                                                   nullptr,
+                                                                   0,
+                                                                   &count));
+                         vertices[i].resize(count);
+                         check(seams_frame_signature_vertices_edge(frame.get(),
+                                                                   cutoff,
+                                                                   0,
+                                                                   graph.c_str(),
+                                                                   spec.c_str(),
+                                                                   edge.c_str(),
+                                                                   i,
+                                                                   vertices[i].data(),
+                                                                   count,
+                                                                   &count));
+                     }
+                 }
+                 return nb::make_tuple(n_cages, n_atoms, vertices);
+             })
+        .def("symmetry",
+             [](const Frame &frame, double shell_rmsd) {
+                 std::vector<int> labels(frame.count());
+                 check(seams_frame_symmetry(frame.get(), shell_rmsd, labels.data()));
+                 return labels;
+             })
+        .def("steinhardt",
+             [](const Frame &frame, double cutoff, int order_l) {
+                 std::vector<double> ql(frame.count()), qlbar(frame.count());
+                 check(seams_frame_steinhardt(
+                     frame.get(), cutoff, 0, order_l, ql.data(), qlbar.data()));
+                 return nb::make_tuple(ql, qlbar);
+             })
+        .def("rings",
+             [](const Frame &frame, double cutoff, const std::string &graph, int depth) {
+                 const int capacity = checked_depth(depth);
+                 std::vector<int> counts(capacity);
+                 check(seams_frame_rings(
+                     frame.get(), cutoff, 0, graph.c_str(), depth, counts.data(), capacity));
+                 return counts;
+             })
+        .def(
+            "rdf_2d",
+            [](const Frame &frame, double cutoff, double width, const nb::bytes &output) {
+                const int count = seams_frame_rdf2d_nbin(cutoff, width);
+                if (count < 0) {
+                    fail();
+                }
+                std::vector<double> radius(count), values(count);
+                if (frame.count()) {
+                    check(seams_frame_rdf2d(
+                        frame.get(), cutoff, width, output.c_str(), radius.data(), values.data()));
+                } else {
+                    for (int i = 0; i < count; ++i) {
+                        radius[i] = width * (i + 0.5);
+                    }
+                }
+                return nb::make_tuple(radius, values);
+            })
+        .def(
+            "monolayer",
+            [](const Frame &frame,
+               double cutoff,
+               int depth,
+               double area,
+               const nb::bytes &output) {
+                const int capacity = checked_depth(depth);
+                std::vector<int> counts(capacity);
+                check(seams_frame_monolayer(
+                    frame.get(), cutoff, 0, depth, area, output.c_str(), counts.data(), capacity));
+                return counts;
+            })
+        .def("prisms", [](const Frame &frame, double cutoff, int depth, const nb::bytes &output) {
+            std::vector<std::array<int, 3>> result;
+            int count = depth >= 3 ? depth - 2 : 0;
+            if (frame.count()) {
+                std::vector<seams_prism_row> rows(count);
+                check(seams_frame_prisms(
+                    frame.get(), cutoff, 0, depth, output.c_str(), rows.data(), &count));
+                for (const auto &row : rows) {
+                    result.push_back({row.size, row.perfect, row.imperfect});
+                }
+            } else {
+                for (int i = 0; i < count; ++i) {
+                    result.push_back({i + 3, 0, 0});
+                }
+            }
+            return result;
+        });
+}

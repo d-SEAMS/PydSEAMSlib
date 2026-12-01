@@ -11,6 +11,15 @@ dseams_core = py.extension_module(
     subdir: 'dseams',
     limited_api: limited_api,
 )
+dseams_lang = py.extension_module(
+    '_lang',
+    files('_lang.cpp'),
+    dependencies: [nanobind_dep, seams_lang_dep],
+    link_args: _link_args,
+    install: true,
+    subdir: 'dseams',
+    limited_api: limited_api,
+)
 py.install_sources(
     files(
         '__init__.py',

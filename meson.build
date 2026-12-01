@@ -81,6 +81,7 @@ else
     yds_dep = seams.get_variable('yds_dep')
     seams_api_lib = seams.get_variable('seams_api_lib')
     seams_lang_lib = seams.get_variable('seams_lang')
+    seams_lang_dep = seams.get_variable('seams_lang_dep')
     # seams.h, and the seams_version.h it includes from the subproject
     # build tree. include_directories() into a subproject is a sandbox
     # violation, so the include path is spelled out.
@@ -437,7 +438,7 @@ test(
         'test_doc_snippets.py',
     ],
     env: _dseams_common_env,
-    depends: [dseams_core] + _built_libs,
+    depends: [dseams_core, dseams_lang] + _built_libs,
     timeout: 180,
 )
 test(
@@ -445,7 +446,7 @@ test(
     py,
     args: [files('tests/dseams/selftest_run_unittest.py')],
     env: _dseams_common_env,
-    depends: [dseams_core] + _built_libs,
+    depends: [dseams_core, dseams_lang] + _built_libs,
     timeout: 120,
 )
 # Twelve run_unittest.py processes at once for ten rounds, with
@@ -457,7 +458,7 @@ test(
     py,
     args: [files('tests/dseams/stage_concurrency.py')],
     env: _dseams_common_env,
-    depends: [dseams_core] + _built_libs,
+    depends: [dseams_core, dseams_lang] + _built_libs,
     timeout: 600,
 )
 
@@ -484,7 +485,7 @@ if not use_installed_engine
             'test_doc_snippets.py',
         ],
         env: _dseams_env,
-        depends: [dseams_core, seams_lang_lib],
+        depends: [dseams_core, dseams_lang, seams_lang_lib],
         timeout: 180,
     )
     # python_seams_ctypes: reads input/traj and include/seams.h from the checkout.

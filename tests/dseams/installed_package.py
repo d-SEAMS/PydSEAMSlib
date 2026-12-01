@@ -47,11 +47,15 @@ def test_compat_imports():
     assert callable(pydseams.read)
 
 
-def test_lang_library_resolves():
-    from dseams import userframe
+def test_language_extension_is_installed():
+    from importlib.machinery import EXTENSION_SUFFIXES
+    from pathlib import Path
 
-    path = userframe._lang_library()
-    assert path.endswith((".so", ".dylib", ".dll")), path
+    from dseams import _lang
+
+    path = Path(_lang.__file__).resolve()
+    assert path.parent == Path(dseams.__file__).resolve().parent
+    assert path.name.endswith(tuple(EXTENSION_SUFFIXES)), path
 
 
 def test_frame_api_parity():
