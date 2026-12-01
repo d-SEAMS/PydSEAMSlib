@@ -74,6 +74,7 @@ cutoff CHILL+: IceCounts(interClathrate=9, water=241)
 (~k = 4~) instead of every pair inside the 3.5 A cutoff:
 
 #+begin_src python
+import pydseams as ds
 
 uframe = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
 counts_mutual = uframe.chill_plus(graph="mutual")

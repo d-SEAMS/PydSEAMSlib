@@ -11,6 +11,7 @@
 #include <bulkTUM.hpp>
 #include <cage_affiliation.hpp>
 #include <cage_enum.hpp>
+#include <chill_plus_scheme.hpp>
 #include <cluster.hpp>
 #include <density.hpp>
 #include <franzblau.hpp>
@@ -69,11 +70,6 @@ using Cloud = molSys::PointCloud<molSys::Point<double>, double>;
 template <typename T, size_t N>
 using Array = nb::ndarray<nb::numpy, T, nb::ndim<N>, nb::c_contig>;
 
-constexpr std::array iceNames{
-    "cubic", "hexagonal", "water", "interfacial", "clathrate",
-    "interClathrate", "unclassified", "reCubic", "reHex",
-};
-
 Cloud makeCloud(const Array<const double, 2> &positions,
                 const std::vector<double> &box,
                 const std::array<double, 3> &origin,
@@ -130,23 +126,29 @@ Array<double, 2> cloudPositions(const Cloud &cloud) {
 }
 
 nb::dict iceCounts(const Cloud &cloud) {
-    std::array<size_t, iceNames.size()> counts{};
+    using State = molSys::atom_state_type;
+    constexpr auto labelCount = static_cast<size_t>(State::reHex) + 1;
+    std::array<size_t, labelCount> counts{};
     for (const auto &point : cloud.pts) {
         ++counts.at(static_cast<size_t>(point.iceType));
     }
     nb::dict result;
     for (size_t i = 0; i < counts.size(); ++i) {
         if (counts[i] != 0) {
-            result[iceNames[i]] = counts[i];
+            result[nb::cast(static_cast<State>(i)).attr("name")] = counts[i];
         }
     }
     return result;
 }
 
-auto signatureCages(const std::vector<std::vector<int>> &rings,
-                    const std::vector<std::vector<int>> &neighbours,
-                    const std::string &spec) {
-    const auto found = cage::findBySignature(rings, neighbours, cage::Signature::parse(spec));
+nb::dict classifyIce(Cloud &cloud, const std::vector<std::vector<int>> &neighbours,
+                     bool ovito) {
+    const auto rule = ovito ? chill::ChillPlusRule::Ovito : chill::ChillPlusRule::Published;
+    chill::applyChillPlus(cloud, neighbours, rule);
+    return iceCounts(cloud);
+}
+
+auto cageRows(const std::vector<cage::FoundCage> &found) {
     nb::list rows;
     std::unordered_set<int> vertices;
     for (const auto &cage : found) {
@@ -292,13 +294,11 @@ NB_MODULE(_yoda, m) {
         });
         return {labels.release(), {count}, owner};
     });
-    m.def("_set_ice_labels", [](Cloud &cloud, const Array<const int, 1> &labels) {
-        if (labels.shape(0) != cloud.pts.size()) {
-            throw std::invalid_argument("ice labels must match the frame site count");
-        }
-        for (size_t i = 0; i < cloud.pts.size(); ++i) {
-            cloud.pts[i].iceType = static_cast<molSys::atom_state_type>(labels(i));
-        }
+    m.def("_chill_plus", &classifyIce);
+    m.def("_chill_plus_mutual", [](Cloud &cloud, double cutoff, int type, bool ovito) {
+        const auto neighbours = nneigh::kNearestNeighbourList(
+            cloud, chill::chillPlusNeighbours, cutoff + chill::chillPlusMutualPadding, type);
+        return classifyIce(cloud, neighbours, ovito);
     });
 
     nb::class_<chill::SteinhardtQl>(
@@ -643,13 +643,35 @@ NB_MODULE(_yoda, m) {
         [](const std::vector<std::vector<int>> &rings,
            const std::vector<std::vector<int>> &nList,
            const std::string &spec) {
-            return signatureCages(rings, nList, spec).first;
+            return cageRows(cage::findBySignature(rings, nList, cage::Signature::parse(spec))).first;
         },
         "Closed polyhedra matching a ring-size census or named table entry.",
         nb::arg("rings"),
         nb::arg("nList"),
         nb::arg("spec"));
-    m.def("_signature_cages", &signatureCages);
+    m.def("_signature_cages",
+          [](const Cloud &cloud, const std::vector<std::vector<int>> &graph,
+             const std::string &spec, std::optional<int> maxRingSize,
+             const std::optional<std::string> &edge) {
+              const auto signature = cage::Signature::parse(spec);
+              const auto depth = maxRingSize.value_or(
+                  std::max(signature.maxRingSize(), primitive::minimumRingSize));
+              const auto rings = primitive::ringNetwork(graph, depth);
+              if (!edge) {
+                  return cageRows(cage::findBySignature(rings, graph, signature));
+              }
+              std::vector<std::array<double, 3>> positions;
+              positions.reserve(cloud.pts.size());
+              for (const auto &point : cloud.pts) {
+                  positions.push_back({point.x, point.y, point.z});
+              }
+              const auto found = cage::findBySignatures(
+                  rings, graph, {signature}, {}, &positions, &cloud.box,
+                  cage::parseEdgeWindow(*edge), &cloud.boxLow);
+              return cageRows(found.front());
+          },
+          nb::arg("cloud"), nb::arg("graph"), nb::arg("spec"),
+          nb::arg("max_ring_size").none(), nb::arg("edge").none());
     m.def("_ring_census", [](const std::vector<std::vector<int>> &graph, int depth) {
         std::map<size_t, size_t> counts;
         for (const auto &ring : primitive::ringNetwork(graph, depth)) {
@@ -824,7 +846,7 @@ NB_MODULE(_yoda, m) {
             nb::dict row;
             row["count"] = report.counts[i];
             row["coverage_xy"] = report.coverageXY[i];
-            results[nb::int_(i + 3)] = row;
+            results[nb::int_(i + primitive::minimumRingSize)] = row;
         }
         return results;
     });

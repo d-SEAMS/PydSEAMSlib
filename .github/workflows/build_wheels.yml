@@ -116,7 +116,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python "$GITHUB_WORKSPACE/subprojects/seams-core/input/fetch.py" mW_cubic.lammpstrj
-          "$RUNNER_TEMP/sdist-venv"/bin/python -c 'import dseams, pydseams; print(dseams.__version__, pydseams.__version__)'
+          "$RUNNER_TEMP/sdist-venv"/bin/python -c 'import pydseams; print(pydseams.__version__)'
           "$RUNNER_TEMP/sdist-venv"/bin/python -c 'import pydseams as ds; readers = ds.available_readers(); assert ds.has_chemfiles() is True and ds.has_readcon() is True, readers; print(readers)'
           "$RUNNER_TEMP/sdist-venv"/bin/python "$GITHUB_WORKSPACE/scripts/check_installed_api.py"
           "$RUNNER_TEMP/sdist-venv"/bin/python -m pytest -q -p no:cacheprovider \
@@ -215,14 +215,14 @@ jobs:
           python -c "from importlib.util import find_spec; import pydseams; assert find_spec('dseams') is None and find_spec('pydseamslib') is None; print(pydseams.__version__)"
           python -c "import pydseams as ds; readers = ds.available_readers(); assert ds.has_chemfiles() is True and ds.has_readcon() is True, readers; print(readers)"
           python - <<'PY'
-          import dseams
+          import pydseams
           a = 2.75 * 4 / 3**0.5
           sites = ((0, 0, 0), (0.5, 0.5, 0), (0.5, 0, 0.5), (0, 0.5, 0.5), (0.25, 0.25, 0.25), (0.75, 0.75, 0.25), (0.75, 0.25, 0.75), (0.25, 0.75, 0.75))
           xyz = [[x * a, y * a, z * a] for x, y, z in sites]
-          assert dseams.chill_plus(xyz, [a, a, a])[1][0] == 8
+          assert pydseams.Frame.from_arrays(xyz, [a, a, a]).chill_plus().cubic == 8
           PY
           python -m pip install "${wheel}[ase]"
-          python -c "import dseams, ase"
+          python -c "import pydseams, ase"
 
   publish:
     needs: [sdist, wheels, clean-install]

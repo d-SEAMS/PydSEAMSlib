@@ -31,7 +31,6 @@ jobs:
           pip install -v '.[test,ase]'
           python subprojects/seams-core/input/fetch.py mW_cubic.lammpstrj
           python -c 'import pydseams as ds; print(ds.__version__); print(ds.Frame)'
-          python -c 'import dseams; print(dseams.__version__)'
           python -m pytest -vvv tests/python
           python -m pytest -vvv --import-mode=importlib tests/dseams/test_dseams.py \
             tests/dseams/test_dseams_empty_frames.py \

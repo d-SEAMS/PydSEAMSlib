@@ -40,6 +40,7 @@ To classify with the mutual four-nearest neighbour list instead, use
 
 .. code:: python
 
+    import pydseams as ds
 
     uframe = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
     print(uframe.chill_plus(graph="mutual"))

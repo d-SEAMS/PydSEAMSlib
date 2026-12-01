@@ -76,7 +76,7 @@ molecular centres. Supply
 positions in angstroms in the same atom order in every frame.
 
 ```python
-from dseams import unwrap_positions
+from pydseams import unwrap_positions
 
 wrapped = [[[9.0, 2.0, 2.0]], [[1.0, 2.0, 2.0]], [[3.0, 2.0, 2.0]]]
 xyz = unwrap_positions(wrapped, (10.0, 10.0, 10.0))

@@ -3,8 +3,11 @@
 
 Quick lookup of ~Frame~, ~IceCounts~, ~CageScore~, ~DensityProfile~,
 ~ContactPairs~, ~DomainStats~, ~read~, the ASE helpers, and
-~pydseams.features~. Full signatures are in the
-[[file:../../source/api.md][API reference]].
+~pydseams.features~.
+
+#+begin_export rst
+See the :doc:`../api` for full signatures.
+#+end_export
 
 * Frame
 

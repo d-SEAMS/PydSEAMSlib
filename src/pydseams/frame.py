@@ -891,11 +891,7 @@ class Frame:
         return yoda._ice_labels(self.cloud)
 
     def chill_plus(self, *, graph="cutoff", rule="published"):
-        """CHILL+ labels for every analysed atom. Does not write a file.
-
-        Calls :func:`pydseams._yoda.getCorrelPlus` then
-        :func:`pydseams._yoda.getIceTypePlusNoPrint` on
-        :attr:`neighbor_list`. Mutates ``cloud.pts[].iceType``.
+        """Classify this frame with CHILL+ and return a population histogram.
 
         Parameters
         ----------
@@ -907,31 +903,18 @@ class Frame:
         Returns
         -------
         IceCounts
-            Histogram of CHILL+ labels on this frame.
+            Histogram of CHILL+ labels on this frame. Read the
+            individual labels from :attr:`ice_labels`.
         """
-        if graph not in ("cutoff", "mutual"):
-            raise ValueError('graph must be "cutoff" or "mutual"')
-        if rule == "ovito":
-            from ._native import CUTOFF, MUTUAL, chill_plus
-
-            positions, box = self._restricted_arrays()
-            labels, _ = chill_plus(
-                positions, box, rule=rule, graph=CUTOFF if graph == "cutoff" else MUTUAL,
-                cutoff=self.cutoff,
-            )
-            yoda._set_ice_labels(self.cloud, labels)
-            return self._count_ice()
-        if rule != "published":
+        if rule not in ("published", "ovito"):
             raise ValueError('rule must be "published" or "ovito"')
         if graph == "cutoff":
-            neighbours = self.neighbor_list
-        else:
-            neighbours = yoda.kNearestNeighbourList(
-                self.cloud, 4, self.cutoff + 1.5, self.atom_type, True
-            )
-        yoda.getCorrelPlus(yCloud=self.cloud, nList=neighbours, isSlice=False)
-        yoda.getIceTypePlusNoPrint(yCloud=self.cloud, nList=neighbours, isSlice=False)
-        return self._count_ice()
+            return IceCounts(yoda._chill_plus(self.cloud, self.neighbor_list, rule == "ovito"))
+        if graph == "mutual":
+            return IceCounts(yoda._chill_plus_mutual(
+                self.cloud, self.cutoff, self.atom_type, rule == "ovito"
+            ))
+        raise ValueError('graph must be "cutoff" or "mutual"')
 
     def ring_census(self, max_size=8, *, graph=None):
         """Count primitive rings using the frame bond graph or a cutoff graph."""
@@ -1028,8 +1011,8 @@ class Frame:
             (``sodalite``, ``alpha``, ``512``, ``51262``, ``hc``,
             ``ddc``). Named ``hc`` and ``ddc`` use the TUM finders.
         max_ring_size : int or None, optional
-            Franzblau depth. ``None`` uses 8, or the largest size in a
-            comma list. An explicit edge window uses the signature depth.
+            Franzblau depth. ``None`` uses the largest face size in
+            the signature. An explicit edge window uses the signature depth.
         edge : str, optional
             Search the cutoff graph with a face-edge window in angstroms
             (for example ``"2.65,3.15"``), or pass ``"none"`` to omit the
@@ -1038,23 +1021,19 @@ class Frame:
         Returns
         -------
         CageMatches
-            Sequence of dictionaries with a signature and vertex indices.
-            The frame bond-graph search also returns faces and certificates.
+            Sequence of dictionaries with a signature, faces, vertex
+            indices and certificates.
         """
-        if edge is not None:
-            from ._native.frames import _frame
-
-            positions, box = self._restricted_arrays()
-            _, n_atoms, vertices = _frame(positions, box).signature(
-                self.cutoff, "cutoff", str(signature), str(edge), True
-            )
-            return CageMatches(
-                tuple({"signature": str(signature), "vertices": cage} for cage in vertices),
-                n_atoms,
-            )
-        depth = 8 if max_ring_size is None else int(max_ring_size)
-        rings = yoda.ringNetwork(self.bonds_by_index, depth)
-        cages, n_atoms = yoda._signature_cages(rings, self.bonds_by_index, str(signature))
+        if edge is None:
+            graph = self.bonds_by_index
+        else:
+            if not self.periodic:
+                raise ValueError("an edge window requires a three-dimensional periodic cell")
+            graph = yoda.neighbourListByIndex(self.cloud, self.neighbor_list)
+            max_ring_size = None
+        cages, n_atoms = yoda._signature_cages(
+            self.cloud, graph, str(signature), max_ring_size, edge
+        )
         return CageMatches(tuple(cages), n_atoms)
 
     def cage_affiliation(self):

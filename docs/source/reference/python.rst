@@ -5,8 +5,9 @@ Python surface
 
 Quick lookup of ``Frame``, ``IceCounts``, ``CageScore``, ``DensityProfile``,
 ``ContactPairs``, ``DomainStats``, ``read``, the ASE helpers, and
-``pydseams.features``. Full signatures are in the
-`API reference <../../source/api.md>`_.
+``pydseams.features``.
+
+See the :doc:`../api` for full signatures.
 
 Frame
 -----

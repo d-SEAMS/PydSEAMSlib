@@ -94,6 +94,7 @@ Step 2: Compare with the mutual four-nearest CHILL+ graph
 
 .. code:: python
 
+    import pydseams as ds
 
     uframe = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
     counts_mutual = uframe.chill_plus(graph="mutual")
