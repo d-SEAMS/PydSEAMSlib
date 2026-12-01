@@ -7,7 +7,7 @@
     # Source only: meson builds seams-core as a subproject. Use the same revision as
     # subprojects/seams-core.wrap.
     seams-core = {
-      url = "github:d-SEAMS/seams-core/8393b8ace36e98b7704d53ebd50a207a7f511533";
+      url = "github:d-SEAMS/seams-core/105a8568885a09940a436a8a3e50e4d342a29e77";
       flake = false;
     };
   };
