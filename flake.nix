@@ -4,10 +4,10 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgsIntelDarwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
-    # Source only: meson builds seams-core as a subproject. Same tag as
+    # Source only: meson builds seams-core as a subproject. Use the same revision as
     # subprojects/seams-core.wrap.
     seams-core = {
-      url = "github:d-SEAMS/seams-core/v2.15.0";
+      url = "github:d-SEAMS/seams-core/da120a09b3364793aeb0c5ac096df187ee7568cd";
       flake = false;
     };
   };

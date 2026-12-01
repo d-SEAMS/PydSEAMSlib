@@ -28,6 +28,20 @@ def test_frame_ice_histogram_and_ring_graphs():
     assert frame.ring_census(6, graph="hbond") == {3: 1, 4: 230, 5: 4, 6: 192}
 
 
+def test_confined_analyses_return_current_frame_from_native_results(tmp_path):
+    frame = Frame(TRAJ, bonded="cutoff")
+    centres, gram = frame.rdf_2d(tmp_path, cutoff=6.0, binwidth=0.5)
+    assert len(centres) == len(gram) == 12
+    np.testing.assert_allclose(max(gram), 1.15477, rtol=1e-5)
+    assert frame.rdf_2d(tmp_path, cutoff=6.0, binwidth=0.5) == (centres, gram)
+    rings = frame.monolayer_rings(tmp_path, sheet_area=1.0, max_depth=6)
+    assert {size: row["count"] for size, row in rings.items()} == {
+        3: 37, 4: 273, 5: 34, 6: 167,
+    }
+    assert (tmp_path / "topoMonolayer" / "rdf.dat").is_file()
+    assert (tmp_path / "topoMonolayer" / "coverageAreaXY.dat").is_file()
+
+
 def test_read_lammps_trajectory():
     """Read a LAMMPS trajectory and verify basic properties."""
     strTRJ = str(TRAJ.absolute())

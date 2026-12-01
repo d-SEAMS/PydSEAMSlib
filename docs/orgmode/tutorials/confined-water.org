@@ -2,7 +2,7 @@
 #+OPTIONS: toc:nil num:nil
 
 d-SEAMS analyses quasi-one-dimensional ice nanotubes as stacked prism
-blocks (~Frame.find_prisms~) and quasi-two-dimensional ice monolayers
+blocks (~Frame.prism_counts~) and quasi-two-dimensional ice monolayers
 using primitive rings (~Frame.monolayer_rings~) and an in-plane radial
 distribution function (~Frame.rdf_2d~).
 
@@ -17,22 +17,22 @@ curl -sLo input/traj/exampleTraj.lammpstrj \
 
 * Run confined-water analyses
 
-Unlike bulk ~chill_plus~ and ~cages~, ~rdf_2d~, ~monolayer_rings~, and
-~find_prisms~ write engine output files under the directory passed as
-the first argument (~"output"~ below) in addition to returning results
-to Python:
+~rdf_2d~ and ~monolayer_rings~ return values for the selected frame and
+write a copy under ~output/topoMonolayer~. ~prism_counts~ returns a pair
+of perfect and imperfect prism counts for each basal ring size.
 
 #+begin_src python
 import pydseams as ds
 
-frame = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
+frame = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2, bonded="cutoff")
 r, g = frame.rdf_2d("output", cutoff=6.0, binwidth=0.5)
 mono = frame.monolayer_rings("output", sheet_area=1.0, max_depth=6)
-prisms = frame.find_prisms(output_dir="output", max_depth=4)
+prisms = frame.prism_counts(max_depth=4)
 print("rdf_2d bins:", len(r))
 print("monolayer:", mono)
 print("prisms:", prisms)
 assert len(r) == len(g) and len(r) > 0
+assert mono[4]["count"] == 273
 #+end_src
 
 ~sheet_area~ sets the area used to normalise the monolayer ring

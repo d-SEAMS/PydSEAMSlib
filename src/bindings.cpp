@@ -813,6 +813,21 @@ NB_MODULE(_yoda, m) {
           nb::arg("maxDepth"),
           nb::arg("sheetArea"),
           nb::arg("firstFrame"));
+    m.def("_monolayer_rings", [](Cloud &cloud, const std::vector<std::vector<int>> &graph,
+                                 int depth, double area, const std::string &path,
+                                 int firstFrame) {
+        const auto rings = primitive::ringNetwork(graph, depth);
+        const auto report = ring::polygonRingReport(path, rings, graph, cloud, depth, area,
+                                                    firstFrame);
+        nb::dict results;
+        for (size_t i = 0; i < report.counts.size(); ++i) {
+            nb::dict row;
+            row["count"] = report.counts[i];
+            row["coverage_xy"] = report.coverageXY[i];
+            results[nb::int_(i + 3)] = row;
+        }
+        return results;
+    });
     m.def("bulkPolygonRingAnalysis",
           &ring::bulkPolygonRingAnalysis,
           "Classify rings in a bulk system and write output.",
@@ -1379,6 +1394,28 @@ NB_MODULE(_yoda, m) {
           nb::arg("binwidth"),
           nb::arg("firstFrame"),
           nb::arg("finalFrame"));
+    m.def("_rdf_2d", [](const Cloud &cloud, const std::string &path, double cutoff,
+                        double binwidth) {
+        const auto bins = cutoff / binwidth;
+        if (!(cutoff > 0.0 && binwidth > 0.0) || !std::isfinite(cutoff) ||
+            !std::isfinite(binwidth) || bins >= std::numeric_limits<int>::max()) {
+            throw std::invalid_argument("RDF requires positive finite bounds and bin width");
+        }
+        std::vector<double> values;
+        if (cloud.pts.empty()) {
+            values.resize(std::max(1, static_cast<int>(bins)));
+        } else {
+            const int frame = cloud.currentFrame;
+            if (rdf2::rdf2Danalysis_AA(path, values, cloud, cutoff, binwidth, frame, frame) != 0) {
+                throw std::runtime_error("could not compute the in-plane RDF");
+            }
+        }
+        std::vector<double> centres(values.size());
+        for (size_t i = 0; i < centres.size(); ++i) {
+            centres[i] = binwidth * (static_cast<double>(i) + 0.5);
+        }
+        return std::make_pair(std::move(centres), std::move(values));
+    });
     m.def(
         "partialRdf",
         [](const molSys::PointCloud<molSys::Point<double>, double> &yCloud,

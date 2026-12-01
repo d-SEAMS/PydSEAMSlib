@@ -1372,7 +1372,7 @@ class Frame:
         )
 
     def monolayer_rings(self, output_dir, sheet_area, max_depth=4):
-        """Classify quasi-2D polygon rings and read coverage back.
+        """Classify quasi-2D polygon rings and compute their coverage.
 
         Parameters
         ----------
@@ -1386,29 +1386,13 @@ class Frame:
         Returns
         -------
         dict
-            ``{ring_size: {"count": int, "coverage_xy": float}}``
-            parsed from ``topoMonolayer/coverageAreaXY.dat``.
+            Ring counts and XY coverage keyed by ring size. The same
+            values are written to ``topoMonolayer/coverageAreaXY.dat``.
         """
-        rings = yoda.ringNetwork(self.bonds_by_index, max_depth)
-        yoda.polygonRingAnalysis(
-            path=str(output_dir) + "/",
-            rings=rings,
-            nList=self.bonds_by_index,
-            yCloud=self.cloud,
-            maxDepth=max_depth,
-            sheetArea=sheet_area,
-            firstFrame=self.frame,
+        return yoda._monolayer_rings(
+            self.cloud, self.bonds_by_index, max_depth, sheet_area,
+            str(output_dir) + "/", self.frame,
         )
-        counts = {}
-        cov = (
-            (Path(output_dir) / "topoMonolayer" / "coverageAreaXY.dat")
-            .read_text()
-            .splitlines()
-        )
-        fields = cov[-1].split()[1:]
-        for size, n, area in zip(fields[::3], fields[1::3], fields[2::3]):
-            counts[int(size)] = {"count": int(n), "coverage_xy": float(area)}
-        return counts
 
     def rdf(self, type_i, type_j, cutoff=12.0, binwidth=0.05):
         """Partial 3D radial distribution function.
@@ -1642,26 +1626,10 @@ class Frame:
         Returns
         -------
         r, g : list of float
-            Bin centres and ``g(r)`` parsed from
-            ``topoMonolayer/rdf.dat``.
+            Bin centres and ``g(r)`` for this frame. The engine also
+            appends them to ``topoMonolayer/rdf.dat``.
         """
-        yoda.rdf2Danalysis_AA(
-            path=str(output_dir) + "/",
-            rdfValues=[],
-            yCloud=self.cloud,
-            cutoff=cutoff,
-            binwidth=binwidth,
-            firstFrame=self.frame,
-            finalFrame=self.frame,
-        )
-        r, g = [], []
-        rdf = (Path(output_dir) / "topoMonolayer" / "rdf.dat").read_text().splitlines()
-        for line in rdf:
-            parts = line.split()
-            if len(parts) == 2:
-                r.append(float(parts[0]))
-                g.append(float(parts[1]))
-        return r, g
+        return yoda._rdf_2d(self.cloud, str(output_dir) + "/", cutoff, binwidth)
 
     def steinhardt(self, order_l=6):
         """Local and neighbour-averaged Steinhardt parameters.
