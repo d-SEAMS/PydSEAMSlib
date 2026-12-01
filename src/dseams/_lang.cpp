@@ -54,7 +54,7 @@ public:
 
     seams_frame *get() const { return frame_; }
 
-    int count() const { return seams_frame_nop(frame_); }
+    size_t count() const { return static_cast<size_t>(seams_frame_nop(frame_)); }
 
 private:
     seams_frame *frame_;
@@ -87,11 +87,11 @@ NB_MODULE(_lang, m) {
                     throw std::invalid_argument(
                         "expected N by 3 coordinates and nine cell entries");
                 }
-                const auto n = static_cast<int>(xyz.shape(0));
+                const auto n = xyz.shape(0);
                 std::vector<int> types(n, 1), ids(n);
                 std::iota(ids.begin(), ids.end(), 1);
-                return new LanguageFrame(
-                    seams_frame_from_arrays(xyz.data(), n, box.data(), types.data(), ids.data()));
+                return new LanguageFrame(seams_frame_from_arrays(
+                    xyz.data(), static_cast<int>(n), box.data(), types.data(), ids.data()));
             },
             nb::rv_policy::take_ownership)
         .def("close", &LanguageFrame::close)
@@ -99,8 +99,7 @@ NB_MODULE(_lang, m) {
         .def(
             "copy_positions",
             [](const LanguageFrame &frame, const Array<double, 2> &output) {
-                if (output.shape(0) != static_cast<size_t>(frame.count())
-                    || output.shape(1) != 3) {
+                if (output.shape(0) != frame.count() || output.shape(1) != 3) {
                     throw std::invalid_argument("expected an N by 3 output array");
                 }
                 const double *values = seams_frame_positions(frame.get());
@@ -163,7 +162,7 @@ NB_MODULE(_lang, m) {
                                                   &n_atoms));
                  std::vector<std::vector<int>> vertices;
                  if (with_vertices) {
-                     vertices.resize(n_cages);
+                     vertices.resize(static_cast<size_t>(n_cages));
                      for (int i = 0; i < n_cages; ++i) {
                          int count = 0;
                          check(seams_frame_signature_vertices_edge(frame.get(),
@@ -176,7 +175,8 @@ NB_MODULE(_lang, m) {
                                                                    nullptr,
                                                                    0,
                                                                    &count));
-                         vertices[i].resize(count);
+                         auto &cage = vertices[static_cast<size_t>(i)];
+                         cage.resize(static_cast<size_t>(count));
                          check(seams_frame_signature_vertices_edge(frame.get(),
                                                                    cutoff,
                                                                    0,
@@ -184,7 +184,7 @@ NB_MODULE(_lang, m) {
                                                                    spec.c_str(),
                                                                    edge.c_str(),
                                                                    i,
-                                                                   vertices[i].data(),
+                                                                   cage.data(),
                                                                    count,
                                                                    &count));
                      }
@@ -207,7 +207,7 @@ NB_MODULE(_lang, m) {
         .def("rings",
              [](const LanguageFrame &frame, double cutoff, const std::string &graph, int depth) {
                  const int capacity = checked_depth(depth);
-                 std::vector<int> counts(capacity);
+                 std::vector<int> counts(static_cast<size_t>(capacity));
                  check(seams_frame_rings(
                      frame.get(), cutoff, 0, graph.c_str(), depth, counts.data(), capacity));
                  return counts;
@@ -219,13 +219,14 @@ NB_MODULE(_lang, m) {
                 if (count < 0) {
                     fail();
                 }
-                std::vector<double> radius(count), values(count);
+                std::vector<double> radius(static_cast<size_t>(count));
+                std::vector<double> values(radius.size());
                 if (frame.count()) {
                     check(seams_frame_rdf2d(
                         frame.get(), cutoff, width, output.c_str(), radius.data(), values.data()));
                 } else {
-                    for (int i = 0; i < count; ++i) {
-                        radius[i] = width * (i + 0.5);
+                    for (size_t i = 0; i < radius.size(); ++i) {
+                        radius[i] = width * (static_cast<double>(i) + 0.5);
                     }
                 }
                 return nb::make_tuple(radius, values);
@@ -238,7 +239,7 @@ NB_MODULE(_lang, m) {
                double area,
                const nb::bytes &output) {
                 const int capacity = checked_depth(depth);
-                std::vector<int> counts(capacity);
+                std::vector<int> counts(static_cast<size_t>(capacity));
                 check(seams_frame_monolayer(
                     frame.get(), cutoff, 0, depth, area, output.c_str(), counts.data(), capacity));
                 return counts;
@@ -248,7 +249,7 @@ NB_MODULE(_lang, m) {
                  std::vector<std::array<int, 3>> result;
                  int count = depth >= 3 ? depth - 2 : 0;
                  if (frame.count()) {
-                     std::vector<seams_prism_row> rows(count);
+                     std::vector<seams_prism_row> rows(static_cast<size_t>(count));
                      check(seams_frame_prisms(
                          frame.get(), cutoff, 0, depth, output.c_str(), rows.data(), &count));
                      for (const auto &row : rows) {
