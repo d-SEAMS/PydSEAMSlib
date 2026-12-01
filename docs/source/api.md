@@ -91,7 +91,7 @@ Implementation of {func}`~pydseams.to_solvis` and
    :member-order: bysource
 ```
 
-## Compiled implementation
+## Compiled module
 
 `pydseams._yoda` is a private nanobind extension. The tables below
 describe the engine calls used by the Python package. The extension

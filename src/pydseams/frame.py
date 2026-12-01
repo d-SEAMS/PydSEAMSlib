@@ -8,7 +8,6 @@ hydrogens are available, otherwise the cutoff neighbour list).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -51,18 +50,17 @@ class DualOccupancy:
     inside: object
 
 
-@dataclass(frozen=True)
-class CageMatches(Sequence):
-    """Closed polyhedra and the number of distinct sites they contain."""
+class CageMatches(list):
+    """Closed polyhedra returned by a signature search."""
 
-    _cages: tuple
-    n_atoms: int
+    def __init__(self, cages, n_atoms):
+        super().__init__(cages)
+        self._n_atoms = n_atoms
 
-    def __getitem__(self, index):
-        return self._cages[index]
-
-    def __len__(self):
-        return len(self._cages)
+    @property
+    def n_atoms(self):
+        """Number of distinct vertices found by the search."""
+        return self._n_atoms
 
 
 class CageScore:
@@ -1034,7 +1032,7 @@ class Frame:
         cages, n_atoms = yoda._signature_cages(
             self.cloud, graph, str(signature), max_ring_size, edge
         )
-        return CageMatches(tuple(cages), n_atoms)
+        return CageMatches(cages, n_atoms)
 
     def cage_affiliation(self):
         """Order-free per-ring HC/DDC flags on this frame's six-rings.
