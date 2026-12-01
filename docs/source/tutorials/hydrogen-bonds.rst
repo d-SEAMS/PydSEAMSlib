@@ -8,7 +8,7 @@ bond between them, then repeat the same analysis on a trajectory.
 
 .. code:: bash
 
-    python -m pip install 'pydseamslib==2.15.0'
+    python -m pip install 'pydseamslib'
 
 Build and check a two-water frame
 ---------------------------------
@@ -72,7 +72,7 @@ the corresponding names from your topology.
 
 .. code:: bash
 
-    python -m pip install 'pydseamslib[readcon]==2.15.0'
+    python -m pip install 'pydseamslib[readcon]'
 
 .. code:: python
 

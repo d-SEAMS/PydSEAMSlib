@@ -5,7 +5,7 @@ Start with a pair of waters in a periodic box. Count the hydrogen
 bond between them, then repeat the same analysis on a trajectory.
 
 #+begin_src bash
-python -m pip install 'pydseamslib==2.15.0'
+python -m pip install 'pydseamslib'
 #+end_src
 
 * Build and check a two-water frame
@@ -67,7 +67,7 @@ residue name, ~OW~ is oxygen, and ~HW1~ and ~HW2~ are hydrogen. Use
 the corresponding names from your topology.
 
 #+begin_src bash
-python -m pip install 'pydseamslib[readcon]==2.15.0'
+python -m pip install 'pydseamslib[readcon]'
 #+end_src
 
 #+begin_src python
