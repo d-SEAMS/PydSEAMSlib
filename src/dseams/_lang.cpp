@@ -33,17 +33,17 @@ void check(int status) {
     }
 }
 
-class Frame {
+class LanguageFrame {
 public:
-    explicit Frame(seams_frame *frame) : frame_(frame) {
+    explicit LanguageFrame(seams_frame *frame) : frame_(frame) {
         if (!frame_) {
             fail();
         }
     }
 
-    ~Frame() { close(); }
-    Frame(const Frame &) = delete;
-    Frame &operator=(const Frame &) = delete;
+    ~LanguageFrame() { close(); }
+    LanguageFrame(const LanguageFrame &) = delete;
+    LanguageFrame &operator=(const LanguageFrame &) = delete;
 
     void close() {
         if (frame_) {
@@ -72,11 +72,11 @@ int checked_depth(int depth) {
 NB_MODULE(_lang, m) {
     m.doc() = "Compiled bindings to the d-SEAMS language frame API.";
 
-    nb::class_<Frame>(m, "Frame")
+    nb::class_<LanguageFrame>(m, "Frame")
         .def_static(
             "read",
             [](const nb::bytes &path, int frame, int atom_type) {
-                return new Frame(seams_frame_read(path.c_str(), frame, atom_type));
+                return new LanguageFrame(seams_frame_read(path.c_str(), frame, atom_type));
             },
             nb::rv_policy::take_ownership)
         .def_static(
@@ -90,15 +90,15 @@ NB_MODULE(_lang, m) {
                 const auto n = static_cast<int>(xyz.shape(0));
                 std::vector<int> types(n, 1), ids(n);
                 std::iota(ids.begin(), ids.end(), 1);
-                return new Frame(
+                return new LanguageFrame(
                     seams_frame_from_arrays(xyz.data(), n, box.data(), types.data(), ids.data()));
             },
             nb::rv_policy::take_ownership)
-        .def("close", &Frame::close)
-        .def("count", &Frame::count)
+        .def("close", &LanguageFrame::close)
+        .def("count", &LanguageFrame::count)
         .def(
             "copy_positions",
-            [](const Frame &frame, const Array<double, 2> &output) {
+            [](const LanguageFrame &frame, const Array<double, 2> &output) {
                 if (output.shape(0) != static_cast<size_t>(frame.count())
                     || output.shape(1) != 3) {
                     throw std::invalid_argument("expected an N by 3 output array");
@@ -110,39 +110,42 @@ NB_MODULE(_lang, m) {
             },
             nb::arg("output").noconvert())
         .def("box",
-             [](const Frame &frame) {
+             [](const LanguageFrame &frame) {
                  std::array<double, 9> box{};
                  seams_frame_box(frame.get(), box.data());
                  return box;
              })
         .def("chill_plus",
-             [](const Frame &frame, double cutoff, const std::string &graph) {
+             [](const LanguageFrame &frame, double cutoff, const std::string &graph) {
                  std::vector<int> labels(frame.count());
                  std::array<int, 9> counts{};
                  check(seams_frame_chill_plus(
                      frame.get(), cutoff, 0, graph.c_str(), labels.data(), counts.data()));
                  return nb::make_tuple(labels, counts);
              })
-        .def(
-            "cages",
-            [](const Frame &frame, double cutoff, const std::string &graph, int k, bool complete) {
-                std::vector<int> sites(frame.count());
-                std::array<int, 4> counts{};
-                check(seams_frame_cages(frame.get(),
-                                        cutoff,
-                                        0,
-                                        k,
-                                        graph.c_str(),
-                                        complete,
-                                        sites.data(),
-                                        &counts[0],
-                                        &counts[1],
-                                        &counts[2],
-                                        &counts[3]));
-                return nb::make_tuple(sites, counts);
-            })
+        .def("cages",
+             [](const LanguageFrame &frame,
+                double cutoff,
+                const std::string &graph,
+                int k,
+                bool complete) {
+                 std::vector<int> sites(frame.count());
+                 std::array<int, 4> counts{};
+                 check(seams_frame_cages(frame.get(),
+                                         cutoff,
+                                         0,
+                                         k,
+                                         graph.c_str(),
+                                         complete,
+                                         sites.data(),
+                                         &counts[0],
+                                         &counts[1],
+                                         &counts[2],
+                                         &counts[3]));
+                 return nb::make_tuple(sites, counts);
+             })
         .def("signature",
-             [](const Frame &frame,
+             [](const LanguageFrame &frame,
                 double cutoff,
                 const std::string &graph,
                 const std::string &spec,
@@ -189,20 +192,20 @@ NB_MODULE(_lang, m) {
                  return nb::make_tuple(n_cages, n_atoms, vertices);
              })
         .def("symmetry",
-             [](const Frame &frame, double shell_rmsd) {
+             [](const LanguageFrame &frame, double shell_rmsd) {
                  std::vector<int> labels(frame.count());
                  check(seams_frame_symmetry(frame.get(), shell_rmsd, labels.data()));
                  return labels;
              })
         .def("steinhardt",
-             [](const Frame &frame, double cutoff, int order_l) {
+             [](const LanguageFrame &frame, double cutoff, int order_l) {
                  std::vector<double> ql(frame.count()), qlbar(frame.count());
                  check(seams_frame_steinhardt(
                      frame.get(), cutoff, 0, order_l, ql.data(), qlbar.data()));
                  return nb::make_tuple(ql, qlbar);
              })
         .def("rings",
-             [](const Frame &frame, double cutoff, const std::string &graph, int depth) {
+             [](const LanguageFrame &frame, double cutoff, const std::string &graph, int depth) {
                  const int capacity = checked_depth(depth);
                  std::vector<int> counts(capacity);
                  check(seams_frame_rings(
@@ -211,7 +214,7 @@ NB_MODULE(_lang, m) {
              })
         .def(
             "rdf_2d",
-            [](const Frame &frame, double cutoff, double width, const nb::bytes &output) {
+            [](const LanguageFrame &frame, double cutoff, double width, const nb::bytes &output) {
                 const int count = seams_frame_rdf2d_nbin(cutoff, width);
                 if (count < 0) {
                     fail();
@@ -229,7 +232,7 @@ NB_MODULE(_lang, m) {
             })
         .def(
             "monolayer",
-            [](const Frame &frame,
+            [](const LanguageFrame &frame,
                double cutoff,
                int depth,
                double area,
@@ -240,21 +243,22 @@ NB_MODULE(_lang, m) {
                     frame.get(), cutoff, 0, depth, area, output.c_str(), counts.data(), capacity));
                 return counts;
             })
-        .def("prisms", [](const Frame &frame, double cutoff, int depth, const nb::bytes &output) {
-            std::vector<std::array<int, 3>> result;
-            int count = depth >= 3 ? depth - 2 : 0;
-            if (frame.count()) {
-                std::vector<seams_prism_row> rows(count);
-                check(seams_frame_prisms(
-                    frame.get(), cutoff, 0, depth, output.c_str(), rows.data(), &count));
-                for (const auto &row : rows) {
-                    result.push_back({row.size, row.perfect, row.imperfect});
-                }
-            } else {
-                for (int i = 0; i < count; ++i) {
-                    result.push_back({i + 3, 0, 0});
-                }
-            }
-            return result;
-        });
+        .def("prisms",
+             [](const LanguageFrame &frame, double cutoff, int depth, const nb::bytes &output) {
+                 std::vector<std::array<int, 3>> result;
+                 int count = depth >= 3 ? depth - 2 : 0;
+                 if (frame.count()) {
+                     std::vector<seams_prism_row> rows(count);
+                     check(seams_frame_prisms(
+                         frame.get(), cutoff, 0, depth, output.c_str(), rows.data(), &count));
+                     for (const auto &row : rows) {
+                         result.push_back({row.size, row.perfect, row.imperfect});
+                     }
+                 } else {
+                     for (int i = 0; i < count; ++i) {
+                         result.push_back({i + 3, 0, 0});
+                     }
+                 }
+                 return result;
+             });
 }

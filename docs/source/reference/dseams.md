@@ -290,9 +290,8 @@ language-frame API as `dseams.userframe`.
 ### `userframe.Frame`
 
 - **Purpose**: File-backed frame handle backed by `libseams_lang`.
-- **Parameters**: `ptr`, `symbols=None`, `cutoff=3.5`
+- **Parameters**: `native`, `symbols=None`, `cutoff=3.5`
 - **Ownership**: Owns the `seams_frame` pointer; `close()` or deletion frees it.
-- **Errors**: Raises `RuntimeError` when `ptr` is null.
 
 ### `userframe.read`
 
