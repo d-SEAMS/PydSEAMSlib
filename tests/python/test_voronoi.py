@@ -50,3 +50,10 @@ def test_frame_and_array_voronoi_use_the_same_triclinic_cell():
     np.testing.assert_allclose(actual.volumes.sum(), 60.0)
     np.testing.assert_array_equal(actual.neighbours, expected.neighbours)
     np.testing.assert_array_equal(actual.shifts, expected.shifts)
+
+
+def test_small_seed_can_reach_long_periodic_axis():
+    frame = pydseams.Frame.from_arrays([[0.3, 0.0, 2.8]], [3.0, 3.0, 30.0])
+    cells = frame.voronoi(seed_radius=1.25)
+    np.testing.assert_allclose(cells.volumes, [270.0])
+    assert len(cells.face_areas) == 6
