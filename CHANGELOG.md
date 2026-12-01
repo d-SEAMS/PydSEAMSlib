@@ -10,6 +10,24 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.0] - 2026-12-01
+
+### Added
+
+- Compute periodic Voronoi cells from coordinates or a selected frame. The result exposes read-only NumPy arrays for volumes, image-resolved faces and vertices.
+
+### Changed
+
+- Build against seams-core revision `7d869a86`. CHILL+ uses the engine's neighbour rules, and signature cage searches derive their default ring depth from the largest face requested. Periodic Voronoi construction uses LinkCell image-shell queries for unfinished cells.
+- Install the `pydseamslib` distribution and import `pydseams` for all Python analyses. `pydseams.Frame` handles file input, arrays, and ASE. The `dseams` and `pydseamslib` import names and the public native-module aliases are removed. Use `pydseams.Frame.from_arrays` in place of `dseams.Frame().set_frame`, and use `pydseams.read` for trajectory input. Hydrogen-bond lifetimes, periodic unwrapping, and Voronoi geometry are available from `pydseams`.
+- The hydrogen-bond tutorial shows how to write both lifetime curves to CSV
+  from a labelled trajectory.
+
+### Fixed
+
+- Return in-plane radial distributions and monolayer coverage directly from the engine. Each RDF call returns one frame, even when several frames share an output directory.
+
+
 ## [2.15.0] - 2026-11-30
 
 ### Added
