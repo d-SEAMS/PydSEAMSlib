@@ -16,7 +16,7 @@ skip_untracked = false
 branch_whitelist = ["main"]
 
 pre_bump_hooks = [
-    "python3 -m cogapp -I ci/version -r @ci/version/files.txt",
+    "python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
     "towncrier build --yes --version {{version}}",
 ]
 

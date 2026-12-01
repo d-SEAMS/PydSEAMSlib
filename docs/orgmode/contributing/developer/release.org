@@ -130,11 +130,10 @@ you are binding.
 Move =subprojects/seams-core.wrap= to the seams-core tag first, in its
 own commit, with a =changed= fragment that names the revision.
 
-Set =[project].version= in =pyproject.toml= to =X.Y.Z= before the bump.
-=cog bump= runs =pre_bump_hooks= in this order:
+=cog bump= passes the selected version to its release hooks.
 
-- =python3 -m cogapp -I ci/version -r @ci/version/files.txt= regenerates
-  the copies from that version
+- cogapp writes the version to =pyproject.toml= and regenerates
+  the copies listed in =ci/version/files.txt=.
 - =towncrier build --yes --version {{version}}= updates =CHANGELOG.md=
   and clears the fragments
 
