@@ -383,6 +383,7 @@ python3.pkgs.buildPythonPackage {
   mesonInstallFlags = [ "--skip-subprojects" ];
 
   pytestFlags = [
+    "--import-mode=importlib"
     "tests/python"
     "tests/dseams/installed_package.py"
     "tests/dseams/test_dseams_empty_frames.py"
