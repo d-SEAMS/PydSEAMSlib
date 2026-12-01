@@ -33,7 +33,8 @@ def iter_trajectory(
     Parameters
     ----------
     path : str or path-like
-        Trajectory to read. Install the ``readcon`` extra to use this reader.
+        Trajectory to read through Chemfiles. Install the ``readcon`` extra
+        to use the ReadCon adapter.
     atom_name : str
         Name of the centre atom. Each selected residue must contain one
         matching centre.
@@ -172,7 +173,8 @@ def read(path, frame=1, **kwargs):
 
     * ``.xyz`` -- :meth:`Frame.from_xyz`
     * ``.con`` -- :meth:`Frame.from_con`
-    * ``.pdb``, ``.gro``, ``.dcd`` -- :meth:`Frame.from_chemfiles`
+    * ``.pdb``, ``.gro``, ``.dcd``, ``.xtc``, ``.trr`` --
+      :meth:`Frame.from_chemfiles`
     * otherwise -- :meth:`Frame.from_file` (LAMMPS dump)
 
     ``.lammpstrj``, ``.dump``, and ``.lammps`` take the LAMMPS path.
@@ -199,7 +201,7 @@ def read(path, frame=1, **kwargs):
 
 
 def has_chemfiles():
-    """True when this build can read PDB, GRO, and DCD through chemfiles."""
+    """True when this build links the compiled Chemfiles reader."""
     return bool(available_readers()["chemfiles"])
 
 
