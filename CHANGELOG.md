@@ -10,6 +10,22 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.15.0] - 2026-11-30
+
+### Added
+
+- Add a runnable introduction to counting hydrogen bonds from water coordinates and labelled trajectories.
+- Compute intermittent and continuous hydrogen-bond lifetime curves from a stream of per-frame pairs in Python.
+
+### Changed
+
+- Build the Python bindings against seams-core 2.15.0.
+
+### Fixed
+
+- Show the rendered ice-interface, brine, and clathrate figures in the Python tutorials.
+
+
 ## [2.14.3] - 2026-11-25
 
 ### Changed
