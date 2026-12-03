@@ -111,7 +111,9 @@ Save the Python blocks together as ~water_bonds.py~. The
 count for each saved frame. In a Python prompt, import it with
 ~from water_bonds import count_water_bonds~ and call
 ~next(count_water_bonds("water.xtc", "water.gro"))~ for the first frame.
-The returned tuple starts with the one-based frame number, ~1~.
+The first result is ~(1, 23)~. Frame numbers start at one, and
+the second value counts unique hydrogen-bonded pairs. The second
+and third frames contain 24 and 28 pairs, respectively.
 
 * Measure how long pairs persist
 
@@ -173,8 +175,9 @@ calculation. Estimating a physical lifetime requires a longer trajectory.
 python - <<'PYTHON'
 import csv
 
-from water_bonds import write_water_lifetimes
+from water_bonds import count_water_bonds, write_water_lifetimes
 
+assert list(count_water_bonds("water.xtc", "water.gro")) == [(1, 23), (2, 24), (3, 28)]
 write_water_lifetimes(
     "water.xtc", "water.gro", "lifetimes.csv",
     frame_spacing_ps=1.0, max_lag_frames=2,
