@@ -11,7 +11,7 @@ you want to measure.
 | Tutorial | Description |
 |----------+-------------|
 | [[file:classify-ice.org][Classify ice]] | Load a mixed ice-water dump, print CHILL+, score cages |
-| [[file:dseams.md][Analyse NumPy coordinates]] | Build a Frame from coordinates, then measure CHILL+, q6, rings, and cages |
+| [[file:dseams.org][Analyse NumPy coordinates]] | Build a Frame from coordinates, then measure CHILL+, q6, rings, and cages |
 | [[file:bulk-ice.org][Bulk ice]] | Compare cutoff CHILL+, mutual-4 CHILL+, and cages on mixed TIP4P and cubic ice |
 | [[file:ice-and-clathrate.org][Ice and clathrate]] | CHILL+ stars and signature cages on sI clathrate |
 | [[file:hydrogen-bonds.org][Hydrogen bonds]] | Count water pairs and measure how long they persist |

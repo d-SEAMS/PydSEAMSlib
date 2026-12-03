@@ -174,4 +174,4 @@ cubic cages: CageScore(n_ih=0, n_ic=4096, n_water=0)
 
 - [[file:ice-and-clathrate.org][Ice and clathrate]] :: clathrate cage signatures
 - [[file:rings.org][Primitive rings]] :: ring census on hydrogen-bond vs cutoff graphs
-- [[file:dseams.md][Analyse NumPy coordinates]] :: construct a ~Frame~ from arrays
+- [[file:dseams.org][Analyse NumPy coordinates]] :: construct a ~Frame~ from arrays

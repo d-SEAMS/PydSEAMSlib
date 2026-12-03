@@ -209,5 +209,5 @@ Next steps
 `Primitive rings <rings.rst>`_
     ring census on hydrogen-bond vs cutoff graphs
 
-`Analyse NumPy coordinates <dseams.md>`_
+`Analyse NumPy coordinates <dseams.rst>`_
     construct a ``Frame`` from arrays
