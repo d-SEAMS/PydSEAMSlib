@@ -45,7 +45,7 @@ before interpreting the per-site results.
     )
     print(f"{frame.n_atoms} oxygen cells")
     print(f"Box volume: {box_volume:.2f} Å³")
-    print(f"Mean q6: {cutoff_q6.mean():.6f} (cutoff), {voronoi_q6.mean():.6f} (Voronoi)")
+    print(f"Mean q6: {np.mean(cutoff_q6):.6f} (cutoff), {np.mean(voronoi_q6):.6f} (Voronoi)")
 
 .. code:: bash
 
