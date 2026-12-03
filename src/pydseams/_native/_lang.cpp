@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <seams_lang.h>
 #include <stdexcept>
@@ -21,6 +22,13 @@ namespace {
 
 template <typename T, size_t Rank>
 using Array = nb::ndarray<nb::numpy, T, nb::ndim<Rank>, nb::c_contig>;
+
+template <typename T>
+Array<T, 1> output_column(size_t size) {
+    std::unique_ptr<T[]> values(new T[std::max(size, size_t{1})]);
+    nb::capsule owner(values.get(), [](void *ptr) noexcept { delete[] static_cast<T *>(ptr); });
+    return Array<T, 1>(values.release(), {size}, owner);
+}
 
 void fail() {
     const char *message = seams_last_error();
@@ -216,6 +224,46 @@ NB_MODULE(_lang, m) {
                      frame.get(), cutoff, 0, order_l, ql.data(), qlbar.data()));
                  return nb::make_tuple(ql, qlbar);
              })
+        .def(
+            "q4_q6",
+            [](const LanguageFrame &frame, double cutoff, bool average, bool include_chill) {
+                const auto size = frame.count();
+                auto q4 = output_column<double>(size);
+                auto q6 = output_column<double>(size);
+                auto q4bar = average ? output_column<double>(size) : Array<double, 1>();
+                auto q6bar = average ? output_column<double>(size) : Array<double, 1>();
+                auto *bar4 = average ? q4bar.data() : nullptr;
+                auto *bar6 = average ? q6bar.data() : nullptr;
+                nb::dict result;
+                if (include_chill) {
+                    auto labels = output_column<int>(size);
+                    std::array<int, 9> counts{};
+                    check(seams_frame_q4_q6_chill(frame.get(),
+                                                  cutoff,
+                                                  0,
+                                                  q4.data(),
+                                                  q6.data(),
+                                                  bar4,
+                                                  bar6,
+                                                  labels.data(),
+                                                  counts.data()));
+                    result["labels"] = nb::cast(labels);
+                    result["counts"] = nb::cast(counts);
+                } else {
+                    check(seams_frame_q4_q6(
+                        frame.get(), cutoff, 0, q4.data(), q6.data(), bar4, bar6));
+                }
+                result["q4"] = nb::cast(q4);
+                result["q6"] = nb::cast(q6);
+                if (average) {
+                    result["q4bar"] = nb::cast(q4bar);
+                    result["q6bar"] = nb::cast(q6bar);
+                }
+                return result;
+            },
+            nb::arg("cutoff"),
+            nb::arg("average") = true,
+            nb::arg("include_chill") = false)
         .def("rings",
              [](const LanguageFrame &frame, double cutoff, const std::string &graph, int depth) {
                  const int capacity = checked_depth(depth);

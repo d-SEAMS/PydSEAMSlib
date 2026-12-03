@@ -1,21 +1,12 @@
 # Copyright (c) d-SEAMS developers
-"""The fused q4/q6/CHILL+ wrapper matches ideal ice, including q-bar."""
+"""Check fused and separate order calculations through the compiled binding."""
 
 import math
-import os
-import sys
 
-sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "..", "examples", "ctypes")
-)
+import numpy as np
+import pytest
 
-try:
-    import numpy as np
-except ImportError:
-    sys.stderr.write("numpy is not installed\n")
-    raise SystemExit(77)
-
-from chill_plus import q4_q6, q4_q6_chill
+from pydseams._native import _lang
 
 
 def diamond(nrep=2):
@@ -39,35 +30,23 @@ def diamond(nrep=2):
     return np.asarray(points, dtype=np.float64), (nrep * a, nrep * a, nrep * a)
 
 
-def main():
+def test_fused_q4_q6_chill_matches_separate_order():
     pos, box = diamond()
-    out = q4_q6_chill(pos, box)
-    if not np.all(out["labels"] == 0):
-        raise SystemExit("ideal ice is not all cubic")
-    if abs(float(out["q4"][0]) - 0.5091750772) > 1e-8:
-        raise SystemExit(f"q4 {out['q4'][0]}")
-    if abs(float(out["q6"][0]) - 0.6285393611) > 1e-8:
-        raise SystemExit(f"q6 {out['q6'][0]}")
-    if np.max(np.abs(out["q4bar"] - out["q4"])) > 1e-12:
-        raise SystemExit("q4-bar differs from q4 on ideal ice")
-    if np.max(np.abs(out["q6bar"] - out["q6"])) > 1e-12:
-        raise SystemExit("q6-bar differs from q6 on ideal ice")
-    if int(out["counts"][0]) != len(pos):
-        raise SystemExit("cubic count")
-    fast = q4_q6(pos, box)
-    if np.max(np.abs(fast["q4"] - out["q4"])) > 1e-12:
-        raise SystemExit("q4_q6 q4 differs from the fused call")
-    if np.max(np.abs(fast["q6"] - out["q6"])) > 1e-12:
-        raise SystemExit("q4_q6 q6 differs from the fused call")
-    if np.max(np.abs(fast["q4bar"] - out["q4bar"])) > 1e-12:
-        raise SystemExit("q4_q6 q4bar differs from the fused call")
-    if np.max(np.abs(fast["q6bar"] - out["q6bar"])) > 1e-12:
-        raise SystemExit("q4_q6 q6bar differs from the fused call")
-    local = q4_q6(pos, box, average=False)
-    if "q4bar" in local or "q6bar" in local:
-        raise SystemExit("average=False still returned q-bar")
-    print("q4_q6_chill", len(pos), "cubic", int(out["counts"][0]))
+    frame = _lang.Frame.from_arrays(pos, np.array([0, 0, 0, *box, 0, 0, 0]))
+    cutoff = 3.5
+    fused = frame.q4_q6(cutoff, include_chill=True)
+    np.testing.assert_array_equal(fused["labels"], np.zeros(len(pos), dtype=int))
+    assert fused["counts"][0] == len(pos)
+    assert fused["q4"][0] == pytest.approx(0.5091750772, abs=1e-8, rel=0)
+    assert fused["q6"][0] == pytest.approx(0.6285393611, abs=1e-8, rel=0)
+    np.testing.assert_allclose(fused["q4bar"], fused["q4"], atol=1e-12, rtol=0)
+    np.testing.assert_allclose(fused["q6bar"], fused["q6"], atol=1e-12, rtol=0)
 
+    separate = frame.q4_q6(cutoff)
+    for column in ("q4", "q6", "q4bar", "q6bar"):
+        np.testing.assert_allclose(separate[column], fused[column], atol=1e-12, rtol=0)
 
-if __name__ == "__main__":
-    main()
+    local = frame.q4_q6(cutoff, average=False)
+    assert set(local) == {"q4", "q6"}
+    for column in local:
+        np.testing.assert_allclose(local[column], fused[column], atol=1e-12, rtol=0)

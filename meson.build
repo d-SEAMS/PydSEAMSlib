@@ -393,14 +393,6 @@ _lib_env.set('SEAMS_LIB', _seams_lib_path)
 _lib_env.set('SEAMS_LANG_LIB', _seams_lang_path)
 _lib_env.set('SEAMS_CORE_LIB', _seams_lib_path)
 test(
-    'python_q4_q6_chill',
-    py,
-    args: [files('tests/dseams/test_q4_q6_chill.py')],
-    env: _lib_env,
-    depends: _built_libs,
-    timeout: 120,
-)
-test(
     'python_frames_abi',
     py,
     args: [files('tests/dseams/test_frames_abi.py')],
