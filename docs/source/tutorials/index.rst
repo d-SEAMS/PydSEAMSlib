@@ -31,6 +31,8 @@ Available tutorials
     +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
     | `Order parameters <order-parameters.rst>`_                               | Steinhardt q\ :sub:`l`\ and the Lechner-Dellago average                        |
     +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+    | `Neighbour shells and density <radial-structure.rst>`_                   | Read an oxygen RDF, count first-shell neighbours, and check a density profile  |
+    +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
     | `Periodic Voronoi cells <voronoi.rst>`_                                  | Export oxygen-cell volumes, compare q6 weights, and inspect periodic faces     |
     +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
     | `Confined water <confined-water.rst>`_                                   | In-plane RDF, monolayer rings, and prisms                                      |

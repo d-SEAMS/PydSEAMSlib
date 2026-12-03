@@ -152,6 +152,7 @@ framework.
    tutorials/rings
    tutorials/incremental-rings-and-cages
    tutorials/order-parameters
+   tutorials/radial-structure
    tutorials/voronoi
    tutorials/confined-water
    tutorials/paper-figures

@@ -21,6 +21,7 @@ Install with `pip install pydseamslib`; extras are `[ase]`, `[mdanalysis]` and `
 - [Primitive rings](https://python.dseams.info/tutorials/rings.html): Hydrogen-bond and cutoff ring census.
 - [Track rings and cages](https://python.dseams.info/tutorials/incremental-rings-and-cages.html): Compare carried updates with independent per-frame calculations.
 - [Order parameters](https://python.dseams.info/tutorials/order-parameters.html): Steinhardt q_l and the Lechner-Dellago average.
+- [Neighbour shells and density](https://python.dseams.info/tutorials/radial-structure.html): Oxygen RDF, first-shell coordination, and slab density.
 - [Periodic Voronoi cells](https://python.dseams.info/tutorials/voronoi.html): Measure cell volumes, use facet-area weights, and inspect periodic faces.
 - [Confined water](https://python.dseams.info/tutorials/confined-water.html): In-plane RDF, monolayer rings and prisms.
 - [Paper figures](https://python.dseams.info/tutorials/paper-figures.html): The 2020 JCIM figure calls on figshare datasets and reference dumps the page fetches.

@@ -18,6 +18,7 @@ you want to measure.
 | [[file:rings.org][Primitive rings]] | Hydrogen-bond and cutoff primitive ring census |
 | [[file:incremental-rings-and-cages.org][Track rings and cages across frames]] | Compare carried updates with fresh per-frame calculations |
 | [[file:order-parameters.org][Order parameters]] | Steinhardt q_l and the Lechner-Dellago average |
+| [[file:radial-structure.org][Neighbour shells and density]] | Read an oxygen RDF, count first-shell neighbours, and check a density profile |
 | [[file:voronoi.org][Periodic Voronoi cells]] | Export oxygen-cell volumes, compare q6 weights, and inspect periodic faces |
 | [[file:confined-water.org][Confined water]] | In-plane RDF, monolayer rings, and prisms |
 | [[file:paper-figures.org][Paper figures]] | Reproduce key d-SEAMS paper structural analyses in Python |
