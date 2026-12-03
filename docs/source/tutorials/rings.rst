@@ -47,6 +47,39 @@ five-rings, and 167 six-rings on the same oxygens.
     print("cutoff rings:", cutoff_counts)
     assert cutoff_counts == {3: 37, 4: 273, 5: 34, 6: 167}
 
+Find rings in an existing bond graph
+------------------------------------
+
+Use ``pydseams.primitive_rings`` when the neighbours already come from a
+separate analysis. Supply compressed sparse row (CSR) offsets and columns.
+The bonds from site ``i`` occupy ``columns[offsets[i]:offsets[i + 1]]``.
+Either direction records the bond. Isolated sites have equal consecutive
+offsets.
+
+Four sites form a square with connections 0–1, 0–3, 1–2, and 2–3.
+Adding the diagonal 0–2 creates a shortcut, so the square leaves the
+primitive ring census and the two triangles remain.
+
+.. code:: python
+
+    import pydseams as ds
+
+    square = ds.primitive_rings([0, 2, 3, 4, 4], [1, 3, 2, 3], max_size=4)
+    with_diagonal = ds.primitive_rings([0, 3, 4, 5, 5], [1, 2, 3, 2, 3], max_size=4)
+    print(square)
+    print(with_diagonal)
+    assert square == [[0, 1, 2, 3]]
+    assert with_diagonal == [[0, 1, 2], [0, 2, 3]]
+
+::
+
+    [[0, 1, 2, 3]]
+    [[0, 1, 2], [0, 2, 3]]
+
+The returned rings use a consistent starting index and traversal order.
+Keep the same site IDs across a trajectory to compare these cycles
+between frames.
+
 References
 ----------
 

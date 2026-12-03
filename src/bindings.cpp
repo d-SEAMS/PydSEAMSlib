@@ -625,6 +625,18 @@ NB_MODULE(_yoda, m) {
         nb::arg("nList"),
         nb::arg("maxDepth"),
         nb::call_guard<nb::gil_scoped_release>());
+    m.def(
+        "_primitive_rings_from_csr",
+        [](const std::vector<int> &offsets, const std::vector<int> &columns, int maxSize) {
+            if (maxSize < 3 || maxSize > 12) {
+                throw std::invalid_argument("max_size must be between 3 and 12");
+            }
+            return primitive::ringNetworkSymmetrized(offsets, columns, maxSize);
+        },
+        nb::arg("offsets"),
+        nb::arg("columns"),
+        nb::arg("max_size"),
+        nb::call_guard<nb::gil_scoped_release>());
     nb::class_<primitive::RingUpdater>(m, "RingUpdater")
         .def(nb::init<int>(), nb::arg("maxDepth"))
         .def("update",

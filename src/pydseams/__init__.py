@@ -43,6 +43,7 @@ from ._native import (
 )
 from ._yoda import SiteFamily, SiteKind, SiteTable
 from ._yoda import parseSiteSpec as parse_site_spec
+from .bond_network import primitive_rings
 from .frame import (
     CageMatches,
     CageScore,
@@ -323,6 +324,7 @@ __all__ = [
     "iter_trajectory",
     "num_threads",
     "parse_site_spec",
+    "primitive_rings",
     "read",
     "set_num_threads",
     "to_solvis",

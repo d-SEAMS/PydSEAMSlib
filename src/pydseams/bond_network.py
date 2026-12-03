@@ -4,6 +4,33 @@ from operator import index
 
 import numpy as np
 
+from ._yoda import _primitive_rings_from_csr
+
+
+def primitive_rings(offsets, columns, *, max_size=6):
+    """Find primitive rings in an undirected bond graph.
+
+    Parameters
+    ----------
+    offsets : sequence of int
+        Compressed sparse row offsets of length ``n_sites + 1``. The
+        first offset is zero and the last is ``len(columns)``.
+    columns : sequence of int
+        Zero-based neighbours. ``columns[offsets[i]:offsets[i + 1]]`` gives
+        the bonds from site ``i``. The union of both directions is used.
+        Self edges and duplicate bonds are ignored.
+    max_size : int, optional
+        Largest ring size, from three through twelve. Default is six.
+
+    Returns
+    -------
+    list of list of int
+        Ring members in cyclic order. Each ring starts at its smallest
+        index and runs toward the smaller of its two neighbouring indices.
+        The rings are sorted lexicographically.
+    """
+    return _primitive_rings_from_csr(offsets, columns, index(max_size))
+
 
 def components(n_sites, pairs):
     """Return per-site component labels and component sizes.
