@@ -150,6 +150,7 @@ framework.
    tutorials/ice-and-clathrate
    tutorials/hydrogen-bonds
    tutorials/rings
+   tutorials/incremental-rings-and-cages
    tutorials/order-parameters
    tutorials/voronoi
    tutorials/confined-water

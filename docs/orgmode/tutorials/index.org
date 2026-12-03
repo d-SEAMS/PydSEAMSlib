@@ -16,6 +16,7 @@ you want to measure.
 | [[file:ice-and-clathrate.org][Ice and clathrate]] | CHILL+ stars and signature cages on sI clathrate |
 | [[file:hydrogen-bonds.org][Hydrogen bonds]] | Count water pairs and measure how long they persist |
 | [[file:rings.org][Primitive rings]] | Hydrogen-bond and cutoff primitive ring census |
+| [[file:incremental-rings-and-cages.org][Track rings and cages across frames]] | Compare carried updates with fresh per-frame calculations |
 | [[file:order-parameters.org][Order parameters]] | Steinhardt q_l and the Lechner-Dellago average |
 | [[file:voronoi.org][Periodic Voronoi cells]] | Export oxygen-cell volumes, compare q6 weights, and inspect periodic faces |
 | [[file:confined-water.org][Confined water]] | In-plane RDF, monolayer rings, and prisms |
