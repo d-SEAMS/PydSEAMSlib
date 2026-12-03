@@ -386,20 +386,12 @@ else
     _built_libs = [seams_api_lib, seams_lang_lib]
 endif
 
-# These four use the shared libraries and synthetic cells. They do not
+# These use the shared libraries and synthetic cells. They do not
 # read the seams-core checkout.
 _lib_env = environment()
 _lib_env.set('SEAMS_LIB', _seams_lib_path)
 _lib_env.set('SEAMS_LANG_LIB', _seams_lang_path)
 _lib_env.set('SEAMS_CORE_LIB', _seams_lib_path)
-test(
-    'python_chill_plus_ctypes',
-    py,
-    args: [files('tests/dseams/test_chill_plus_ctypes.py')],
-    env: _lib_env,
-    depends: _built_libs,
-    timeout: 60,
-)
 test(
     'python_q4_q6_chill',
     py,

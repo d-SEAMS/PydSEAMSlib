@@ -114,14 +114,26 @@ NB_MODULE(_lang, m) {
                  seams_frame_box(frame.get(), box.data());
                  return box;
              })
-        .def("chill_plus",
-             [](const LanguageFrame &frame, double cutoff, const std::string &graph) {
-                 std::vector<int> labels(frame.count());
-                 std::array<int, 9> counts{};
-                 check(seams_frame_chill_plus(
-                     frame.get(), cutoff, 0, graph.c_str(), labels.data(), counts.data()));
-                 return nb::make_tuple(labels, counts);
-             })
+        .def(
+            "chill_plus",
+            [](const LanguageFrame &frame,
+               double cutoff,
+               const std::string &graph,
+               const std::string &rule) {
+                std::vector<int> labels(frame.count());
+                std::array<int, 9> counts{};
+                check(seams_frame_chill_plus_rule(frame.get(),
+                                                  cutoff,
+                                                  0,
+                                                  graph.c_str(),
+                                                  rule.c_str(),
+                                                  labels.data(),
+                                                  counts.data()));
+                return nb::make_tuple(labels, counts);
+            },
+            nb::arg("cutoff"),
+            nb::arg("graph"),
+            nb::arg("rule") = "")
         .def("cages",
              [](const LanguageFrame &frame,
                 double cutoff,
