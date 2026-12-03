@@ -10,6 +10,28 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.1] - 2026-12-03
+
+
+### Added
+
+- Add `pydseams.primitive_rings` for primitive-ring identities in a caller-supplied CSR bond graph.
+- Explain mutual nearest ion pairing and periodic polar domains with a runnable Python tutorial.
+
+### Changed
+
+- Explain the hydrogen-bond geometry, trajectory inputs, and unordered pair survival in the Python lifetime tutorial.
+- Teach the NumPy coordinate workflow from one cubic ice unit cell through ring, cage, and shell analysis of its supercell.
+- The Python ice Ih and sII example reads LAMMPS trajectories and counts ice labels and primitive rings through `pydseams`.
+
+### Fixed
+
+- Explain the units of Voronoi outputs and specify the cutoff and local order parameters in the example.
+- Make the Python trajectory lifetime example runnable as written and show the expected pair counts and survival values.
+- The ice Ih census tutorial and its tests use the installed `pydseams` interface for neighbour lists, primitive rings, and CHILL+ labels.
+- Use the released d-SEAMS core for coordination calculations on selected species.
+
+
 ## [2.16.0] - 2026-12-01
 
 ### Added
