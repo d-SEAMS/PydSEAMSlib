@@ -5,6 +5,9 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build_docs:
     name: Build documentation
@@ -93,9 +96,20 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check the deployment commit
+        id: tip
+        shell: bash
+        run: |
+          branch=$(git ls-remote --exit-code https://github.com/d-SEAMS/PydSEAMSlib.git refs/heads/main)
+          if [[ ${branch%%$'\t'*} == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.tip.outputs.current == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # The site as readers get it: every published page is a lychee input,
@@ -105,6 +119,7 @@ jobs:
   # they name are the sources this build read.
   live-links:
     needs: deploy
+    if: needs.deploy.outputs.page_url != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
