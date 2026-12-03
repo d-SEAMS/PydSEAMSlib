@@ -384,6 +384,9 @@ python3.pkgs.buildPythonPackage {
 
   pytestFlags = [
     "--import-mode=importlib"
+    # The adapter tests share fixtures with test_features. Keep the
+    # parent tests directory off the import path for the package check.
+    "--override-ini=pythonpath=tests/python"
     "tests/python"
     "tests/dseams/installed_package.py"
     "tests/dseams/test_dseams_empty_frames.py"
