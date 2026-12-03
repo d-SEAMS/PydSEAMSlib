@@ -111,7 +111,9 @@ def test_org_page(page, tmp_path):
 def test_hydrogen_bond_tutorial_writes_lifetime_csv(tmp_path):
     page = REPO / "docs/orgmode/tutorials/hydrogen-bonds.org"
     text = page.read_text(encoding="utf-8")
-    sections = dict(re.findall(r"^\* ([^\n]+)\n(.*?)(?=^\* |\Z)", text, re.M | re.S))
+    sections = dict(
+        re.findall(r"^\* ([^\n]+)\n(.*?)(?=^\* |\Z)", text, re.MULTILINE | re.DOTALL)
+    )
     module_sections = (
         "Build and check a two-water frame",
         "Count pairs across a labelled trajectory",
@@ -127,7 +129,9 @@ def test_hydrogen_bond_tutorial_writes_lifetime_csv(tmp_path):
     for suffix in ("xtc", "gro"):
         fixture = ENGINE / "input" / "traj" / f"confined_water_40.{suffix}"
         shutil.copyfile(fixture, tmp_path / f"water.{suffix}")
-    check = re.search(r"^python - <<'PYTHON'\n(.*?)^PYTHON$", text, re.M | re.S)
+    check = re.search(
+        r"^python - <<'PYTHON'\n(.*?)^PYTHON$", text, re.MULTILINE | re.DOTALL
+    )
     script = tmp_path / "check_lifetimes.py"
     script.write_text(check.group(1), encoding="utf-8")
     _run([sys.executable, str(script)], cwd=tmp_path)
