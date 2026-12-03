@@ -18,16 +18,17 @@ Measure volume and order on the same sites
 ------------------------------------------
 
 Save the example as ``measure_cells.py``. The dump contains only oxygen
-sites of type 1. It has a fully periodic orthorhombic box, so its volume
-is the product of its three lengths. Check that the cells fill the box
-before interpreting the per-site results.
+sites of type 1. Its coordinates and periodic box lengths are in
+angstroms. The box is orthorhombic, so its volume in Å³ is the product
+of its three lengths. Check that the cells fill the box before
+interpreting the per-site results.
 
 .. code:: python
 
     import numpy as np
     import pydseams as ds
 
-    frame = ds.read("ice-ih.lammpstrj", atom_type=1)
+    frame = ds.read("ice-ih.lammpstrj", atom_type=1, cutoff=3.5)
     cells = frame.voronoi()
     box_volume = np.prod(frame.box)
     np.testing.assert_allclose(cells.volumes.sum(), box_volume)
@@ -58,9 +59,12 @@ before interpreting the per-site results.
     Mean q6: 0.625855 (cutoff), 0.489923 (Voronoi)
 
 ``oxygen-cells.csv`` has one row per selected oxygen. ``site_index`` is the
-zero-based position in that selection. The two q6 columns compare an
-equally weighted cutoff neighbour list with a tessellation whose bonds
-are weighted by shared face area.
+zero-based position in that selection and ``volume_A3`` is the cell volume
+in Å³. Both q6 columns contain local order parameters from ``ql``. The
+return value ``ql_bar`` contains the neighbour-averaged order.
+``q6_cutoff`` gives equal weight to neighbours within 3.5 Å.
+``q6_voronoi`` weights each bond by its shared face area. Its search starts
+at 3.5 Å and can expand to find faces beyond that distance.
 
 Inspect a face across the periodic boundary
 -------------------------------------------
@@ -94,8 +98,8 @@ water cells can extend until they meet another water image, including
 into empty space or through the framework. To make the framework bound
 the water cells, include its sites when computing the tessellation and
 select the water rows from the result. The inverse cell volume gives
-the number density assigned to the generator. Keep the site selection
-fixed when comparing densities across frames.
+the number density assigned to the generator, in Å⁻³. Keep the site
+selection fixed when comparing densities across frames.
 
 References
 ----------
