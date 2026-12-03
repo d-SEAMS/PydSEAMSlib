@@ -2,5 +2,3 @@
 # under test; the built pages are checked as local files instead.
 ^https://python\.dseams\.info/
 ^https://github\.com/d-SEAMS/PydSEAMSlib/(blob|edit)/main/docs/
-# ACS answers automated clients with 403.
-^https://doi\.org/10\.1021/

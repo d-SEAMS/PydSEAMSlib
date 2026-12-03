@@ -66,11 +66,14 @@ jobs:
         run: |
           python docs/check_seo.py --self-test
           python docs/check_seo.py html
+      # Verify DOI registration at the resolver, where automated requests
+      # receive an HTTP status independently of publisher access controls.
       - name: Link check
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
             --no-progress --max-retries 3 --accept 200,206,429
+            --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
             --root-dir ${{ github.workspace }}/html
             README.md 'html/**/*.html'
           fail: true
@@ -139,7 +142,7 @@ jobs:
         with:
           args: >-
             --no-progress --max-retries 3 --accept 200,206,429
-            --exclude '^https://doi\.org/10\.1021/'
+            --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
             --exclude '^https://github\.com/d-SEAMS/PydSEAMSlib/(blob|edit)/main/docs/'
             --files-from pages.txt
           fail: true
