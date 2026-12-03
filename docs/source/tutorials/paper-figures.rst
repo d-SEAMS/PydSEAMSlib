@@ -17,8 +17,10 @@ Prerequisites
     mkdir -p input/traj
     curl -fsSL -o input/fetch.py \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/fetch.py
-    curl -sLo input/traj/genice_sI.lammpstrj \
+    curl -fsSLo input/traj/genice_sI.lammpstrj \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/genice_sI.lammpstrj
+    curl -fsSLo input/traj/exampleTraj.lammpstrj \
+      https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/exampleTraj.lammpstrj
 
 Reference summary
 -----------------
@@ -37,8 +39,8 @@ Reference summary
     | mixed frame             | ``exampleTraj.lammpstrj``, type 2      | cutoff CHILL+ vs cages        | 9 interfacial clathrate, no complete cage |
     +-------------------------+----------------------------------------+-------------------------------+-------------------------------------------+
 
-Run the bulk and clathrate checks
----------------------------------
+Run the reference checks
+------------------------
 
 ``Frame.chill_plus`` and ``Frame.cages`` run on the cubic mW cell, while
 ``Frame.cages_by_signature`` counts the sI :math:`5^{12}`
@@ -68,10 +70,17 @@ verified local copy is reused:
     assert len(found) == 2
     assert found.n_atoms == 40
 
-Point the same calls (``chill_plus``, ``cages``, ``cages_by_signature``,
-``find_prisms``, ``monolayer_rings``, and ``rdf_2d``) at the figshare
-project 73545 trajectories to reproduce the nucleation, nanotube, and
-monolayer figures.
+    mixed = ds.read("input/traj/exampleTraj.lammpstrj", atom_type=2)
+    interfacial = mixed.chill_plus().interClathrate
+    cages = mixed.cages()
+    print("interfacial clathrate:", interfacial, "waters outside complete ice cages:", cages.n_water)
+    assert interfacial == 9 and cages.n_water == 250
+
+CHILL+ labels nine local interfacial clathrate environments in the
+mixed frame. All 250 waters are outside the complete ice cages counted
+by ``cages()``. The two calls count different structures.
+For the nanotube and monolayer analyses, see
+`Confined water <confined-water.rst>`_.
 
 Rendered examples
 -----------------

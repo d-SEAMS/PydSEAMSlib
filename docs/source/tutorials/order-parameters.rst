@@ -15,8 +15,10 @@ Prerequisites
 
     pip install pydseamslib
     mkdir -p input/traj
-    curl -sLo input/traj/exampleTraj.lammpstrj \
+    curl -fsSLo input/traj/exampleTraj.lammpstrj \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/exampleTraj.lammpstrj
+    curl -fsSLo input/traj/ice1h.lammpstrj \
+      https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/ice1h.lammpstrj
 
 Compute Steinhardt parameters
 -----------------------------
@@ -63,8 +65,9 @@ translations.
 
     volume = 27 Å³, faces = 6
 
-From a seams-core checkout, read the oxygen sites in the supplied ice
-Ih trajectory. The cell volumes partition the simulation box.
+Read the oxygen sites in the downloaded ice Ih trajectory. The cell
+volumes partition the orthorhombic box. Compare the cutoff-based and
+facet-weighted order on the same sites.
 
 .. code:: python
 
@@ -74,9 +77,16 @@ Ih trajectory. The cell volumes partition the simulation box.
     frame = ds.read("input/traj/ice1h.lammpstrj", atom_type=1)
     cells = frame.voronoi()
     np.testing.assert_allclose(cells.volumes.sum(), np.prod(frame.box))
-    print(len(cells.volumes))
+    cutoff_q6 = frame.steinhardt(6)["ql"]
+    facet_q6 = frame.steinhardt_voronoi(6)["ql"]
+    assert len(cells.volumes) == len(cutoff_q6) == len(facet_q6) == 128
+    print(f"{len(cells.volumes)} oxygen cells")
+    print(f"mean q6 (cutoff) = {np.mean(cutoff_q6):.6f}")
+    print(f"mean q6 (Voronoi) = {np.mean(facet_q6):.6f}")
 
-This prints 128. For a mixture or a pore, the selected sites define
+Both calculations yield one order parameter for each of the 128
+oxygen sites. The means can differ because the two calculations
+choose and weight neighbours differently. For a mixture or a pore, the selected sites define
 the tessellation. Water-only cells can extend into empty pore space or
 the framework. Include wall sites when you want those sites to bound
 the water cells. Voronoi-weighted order measures orientation, whereas

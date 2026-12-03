@@ -47,7 +47,7 @@ atoms: 250 oxygens of type 2 and 500 hydrogens of type 1):
 .. code:: bash
 
     mkdir -p input/traj
-    curl -sLo input/traj/exampleTraj.lammpstrj \
+    curl -fsSLo input/traj/exampleTraj.lammpstrj \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/exampleTraj.lammpstrj
 
 Step 3: Load the frame

@@ -13,9 +13,9 @@ Prerequisites
 
     pip install pydseamslib
     mkdir -p input/traj
-    curl -sLo input/traj/exampleTraj.lammpstrj \
+    curl -fsSLo input/traj/exampleTraj.lammpstrj \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/exampleTraj.lammpstrj
-    curl -sLo input/traj/genice_sI.lammpstrj \
+    curl -fsSLo input/traj/genice_sI.lammpstrj \
       https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.14.3/input/traj/genice_sI.lammpstrj
 
 The mixed TIP4P frame
