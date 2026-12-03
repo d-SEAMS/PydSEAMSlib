@@ -1,10 +1,11 @@
-=============================
-Count hydrogen bonds in water
-=============================
+================================================
+Count hydrogen bonds and measure their lifetimes
+================================================
 
 
 Start with a pair of waters in a periodic box. Count the hydrogen
-bond between them, then repeat the same analysis on a trajectory.
+bond between them, then measure how long bonds persist across three
+saved frames of confined water.
 
 .. code:: bash
 
@@ -68,13 +69,18 @@ Count pairs across a labelled trajectory
 ----------------------------------------
 
 For a GROMACS XTC or TRR, supply the matching GRO topology. Its atom
-order must match the trajectory. In this example ``SOL`` is the water
-residue name, ``OW`` is oxygen, and ``HW1`` and ``HW2`` are hydrogen. Use
-the corresponding names from your topology.
+order must match the trajectory. Download the example XTC and GRO
+from the same release. The XTC contains three frames at 0, 1 and 2 ps.
+The GRO labels water residues as ``SOL``, with oxygen ``OW`` and hydrogen
+sites ``HW1`` and ``HW2``. Use the corresponding names from your topology
+when you analyse your own trajectory.
 
 .. code:: bash
 
     python -m pip install 'pydseamslib[readcon]'
+    fixture=https://raw.githubusercontent.com/d-SEAMS/seams-core/v2.16.0/input/traj
+    curl -fsSLo water.xtc "$fixture/confined_water_40.xtc"
+    curl -fsSLo water.gro "$fixture/confined_water_40.gro"
 
 .. code:: python
 
@@ -151,21 +157,28 @@ pair refers to the same two molecules.
                 zip(curve.lag_time, curve.intermittent, curve.continuous, curve.n_origins)
             )
 
-The following command reads ``water.xtc`` with its matching ``water.gro``
-and writes ``lifetimes.csv``. Change ``frame_spacing_ps`` to the time
-between saved frames. With one frame per picosecond and a maximum lag
-of 20 frames, the output covers lags through 20 ps if the trajectory
-has at least 21 frames.
+Read the example trajectory and check the three lags in ``lifetimes.csv``.
+For your own trajectory, set ``frame_spacing_ps`` to the time between
+saved frames. Choose ``max_lag_frames`` with enough starting frames
+left at the longest lag. This three-frame trajectory demonstrates the
+calculation. Estimating a physical lifetime requires a longer trajectory.
 
 .. code:: bash
 
     python - <<'PYTHON'
+    import csv
+
     from water_bonds import write_water_lifetimes
 
     write_water_lifetimes(
         "water.xtc", "water.gro", "lifetimes.csv",
-        frame_spacing_ps=1.0, max_lag_frames=20,
+        frame_spacing_ps=1.0, max_lag_frames=2,
     )
+    with open("lifetimes.csv", newline="") as source:
+        rows = list(csv.DictReader(source))
+    assert [float(row["lag_ps"]) for row in rows] == [0.0, 1.0, 2.0]
+    assert [int(row["n_origins"]) for row in rows] == [3, 2, 1]
+    assert float(rows[0]["intermittent"]) == float(rows[0]["continuous"]) == 1.0
     PYTHON
 
 The two fractions should both start at 1 if the trajectory contains
