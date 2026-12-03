@@ -74,12 +74,12 @@ single pair for each connection.
 
 For a GROMACS XTC or TRR, supply the matching GRO topology. Its atom
 order must match the trajectory. Download the example XTC and GRO
-from the same release. The XTC contains three frames at 0, 1 and 2 ps.
-The GRO labels water residues as ~SOL~, with oxygen ~OW~ and hydrogen
-sites ~HW1~ and ~HW2~. Use the corresponding names from your topology
-when you analyse your own trajectory.
-The XTC must include the hydrogen coordinates. The topology supplies
-atom names and residue assignments for those coordinates.
+from the same release. The XTC contains three frames at 0, 1 and 2 ps
+and includes the hydrogen coordinates. The GRO supplies the atom names
+and residue assignments. The selection keeps the 40 ~SOL~ waters,
+with oxygen ~OW~ and hydrogens ~HW1~ and ~HW2~. It leaves out the
+framework (~COF~), the separately labelled ~SOLX~ water, and the ~MW~
+virtual sites. Use the names from your own topology for other systems.
 
 #+begin_src bash
 python -m pip install 'pydseamslib[readcon]'
@@ -111,19 +111,18 @@ Save the Python blocks together as ~water_bonds.py~. The
 count for each saved frame. In a Python prompt, import it with
 ~from water_bonds import count_water_bonds~ and call
 ~next(count_water_bonds("water.xtc", "water.gro"))~ for the first frame.
+The returned tuple starts with the one-based frame number, ~1~.
 
 * Measure how long pairs persist
 
 Save one pair collection per frame, including empty frames. The
 intermittent curve measures presence at the two ends of a lag. The
 continuous curve requires presence at every saved frame in between.
-Here the pair breaks and reforms across three frames saved every 0.5 ps.
+In this separate example the pair breaks and reforms across three
+frames saved every 0.5 ps.
 
 #+begin_src python
-from pydseams import hbond_lifetime
-
-
-lifetime = hbond_lifetime([pairs, set(), pairs], dt=0.5, directed=False)
+lifetime = ds.hbond_lifetime([pairs, set(), pairs], dt=0.5, directed=False)
 assert lifetime.lag_time.tolist() == [0.0, 0.5, 1.0]
 assert lifetime.intermittent.tolist() == [1.0, 0.0, 1.0]
 assert lifetime.continuous.tolist() == [1.0, 0.0, 0.0]
@@ -150,7 +149,7 @@ def write_water_lifetimes(
     trajectory_path, topology_path, output_path, *, frame_spacing_ps, max_lag_frames
 ):
     frames = water_frames(trajectory_path, topology_path)
-    curve = hbond_lifetime(
+    curve = ds.hbond_lifetime(
         (water_pairs(trajectory_frame) for trajectory_frame in frames),
         dt=frame_spacing_ps,
         max_lag=max_lag_frames,
@@ -184,14 +183,22 @@ with open("lifetimes.csv", newline="") as source:
     rows = list(csv.DictReader(source))
 assert [float(row["lag_ps"]) for row in rows] == [0.0, 1.0, 2.0]
 assert [int(row["n_origins"]) for row in rows] == [3, 2, 1]
-assert float(rows[0]["intermittent"]) == float(rows[0]["continuous"]) == 1.0
+assert [round(float(row["intermittent"]), 3) for row in rows] == [1.0, 0.872, 0.913]
+assert [round(float(row["continuous"]), 3) for row in rows] == [1.0, 0.872, 0.739]
 PYTHON
 #+end_src
 
-At 2 ps, the example gives about 0.91 intermittent survival and 0.74
-continuous survival. Some pairs disappear from the middle frame and
-reappear in the final frame. Only one starting frame contributes at that
-lag.
+The CSV contains these values rounded to three decimal places.
+
+| Lag (ps) | Intermittent | Continuous | Starting frames |
+|----------+--------------+------------+-----------------|
+|        0 |        1.000 |      1.000 |               3 |
+|        1 |        0.872 |      0.872 |               2 |
+|        2 |        0.913 |      0.739 |               1 |
+
+At 2 ps, some pairs disappear from the middle frame and reappear in the
+final frame. Both fractions at that lag are relative to the bonds in the
+first frame, since it is the only starting frame with two later frames.
 
 The two fractions should both start at 1 if the trajectory contains
 hydrogen bonds. At each lag, ~n_origins~ counts the eligible starting
