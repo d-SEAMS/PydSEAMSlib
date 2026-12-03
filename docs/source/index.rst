@@ -151,6 +151,7 @@ framework.
    tutorials/hydrogen-bonds
    tutorials/rings
    tutorials/order-parameters
+   tutorials/voronoi
    tutorials/confined-water
    tutorials/paper-figures
 

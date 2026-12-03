@@ -92,6 +92,10 @@ the framework. Include wall sites when you want those sites to bound
 the water cells. Voronoi-weighted order measures orientation, whereas
 the inverse volume measures the number density assigned to a site.
 
+The `periodic Voronoi tutorial <voronoi.rst>`_ exports the two
+order parameters with the volume of each site and inspects a boundary
+face.
+
 Definition
 ----------
 

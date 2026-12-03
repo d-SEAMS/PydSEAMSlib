@@ -17,6 +17,7 @@ you want to measure.
 | [[file:hydrogen-bonds.org][Hydrogen bonds]] | Count water pairs and measure how long they persist |
 | [[file:rings.org][Primitive rings]] | Hydrogen-bond and cutoff primitive ring census |
 | [[file:order-parameters.org][Order parameters]] | Steinhardt q_l and the Lechner-Dellago average |
+| [[file:voronoi.org][Periodic Voronoi cells]] | Export oxygen-cell volumes, compare q6 weights, and inspect periodic faces |
 | [[file:confined-water.org][Confined water]] | In-plane RDF, monolayer rings, and prisms |
 | [[file:paper-figures.org][Paper figures]] | Reproduce key d-SEAMS paper structural analyses in Python |
 
