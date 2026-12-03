@@ -196,10 +196,9 @@ Troubleshooting
 - Empty histogram or ``ValueError`` on types: verify ``atom_type``. Mixed
   TIP4P uses type 2 for oxygen; single-site mW uses type 1.
 
-- ``TypeError`` passing ``graph=`` to ``pydseams.Frame.chill_plus``: use
-  ``Frame.chill_plus(graph="mutual")`` (or
-  ``dseams.chill_plus(..., graph=dseams.MUTUAL)``) when switching
-  between cutoff and mutual-4 graphs.
+- To compare the two neighbour graphs, call
+  ``uframe.chill_plus(graph="cutoff")`` and
+  ``uframe.chill_plus(graph="mutual")`` on the same frame.
 
 Next steps
 ----------
