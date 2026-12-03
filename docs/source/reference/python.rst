@@ -241,7 +241,9 @@ records returned by ``Frame.density``, ``Frame.pairs``, and ``Frame.domain``.
     | ``DomainStats``    | ``site_kind``, ``n``, ``largest``, ``percolation``           |
     +--------------------+--------------------------------------------------------------+
 
-Use a site table when the analysis is chemistry-resolved:
+Use a site table when the analysis is chemistry-resolved. The
+`ion structure tutorial <../tutorials/ion-structure.rst>`_ explains how
+to select sites and interpret the pair and domain counts.
 
 .. code:: python
 

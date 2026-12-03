@@ -33,6 +33,8 @@ Available tutorials
     +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
     | `Neighbour shells and density <radial-structure.rst>`_                   | Read an oxygen RDF, count first-shell neighbours, and check a density profile  |
     +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
+    | `Ion pairs and polar domains <ion-structure.rst>`_                       | Count mutual nearest ions and connect sites across the periodic boundary       |
+    +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
     | `Periodic Voronoi cells <voronoi.rst>`_                                  | Export oxygen-cell volumes, compare q6 weights, and inspect periodic faces     |
     +--------------------------------------------------------------------------+--------------------------------------------------------------------------------+
     | `Confined water <confined-water.rst>`_                                   | In-plane RDF, monolayer rings, and prisms                                      |
