@@ -42,10 +42,11 @@ first shell in this frame.
     import pydseams as ds
 
     oxygen = 1
-    frame = ds.read("input/traj/ice1h.lammpstrj", atom_type=oxygen)
     radial_cutoff = 5.0
     bin_width = 0.1
     shell_edge = 3.5
+    frame = ds.read("input/traj/ice1h.lammpstrj", atom_type=oxygen, cutoff=shell_edge)
+    assert frame.n_atoms == 128
 
     radii, radial = frame.rdf(oxygen, oxygen, cutoff=radial_cutoff, binwidth=bin_width)
     running = frame.running_cn(oxygen, oxygen, cutoff=radial_cutoff, binwidth=bin_width)
@@ -53,15 +54,21 @@ first shell in this frame.
     first_shell_bin = round(shell_edge / (radial_cutoff / len(radii))) - 1
     first_shell = running[first_shell_bin]
     assert isclose(first_shell, frame.cn(oxygen, oxygen, shell_edge, binwidth=bin_width))
-    print(f"Oxygen neighbours within {shell_edge:.1f} Å: {first_shell:.2f}")
+    mean_degree = sum(len(row) - 1 for row in frame.neighbor_list) / frame.n_atoms
+    print(f"Oxygen neighbours within {shell_edge:.1f} Å: {mean_degree:.2f}")
 
 ::
 
     Oxygen neighbours within 3.5 Å: 4.00
 
-The four nearest oxygens form the first shell. For another system, use
-the first minimum of its RDF to locate the shell boundary, then evaluate
-the coordination number at that distance.
+Each neighbour-list row starts with the central site ID, which the
+degree calculation excludes. Direct counting gives four neighbours in
+the first shell. The RDF integral in d-SEAMS 2.16.0 gives 4.03 because
+it uses the full oxygen density for a histogram that excludes the
+central oxygen. The finite-cell correction is :math:`(N-1)/N` for :math:`N` sites of
+one species. For another system, use the first minimum of its RDF to
+locate the shell boundary, then evaluate the coordination number at
+that distance.
 
 Recover the oxygen count from the density profile
 -------------------------------------------------
@@ -78,6 +85,7 @@ volume of one slab. This checks the units and the type selection.
     import pydseams as ds
 
     frame = ds.read("input/traj/ice1h.lammpstrj", atom_type=1)
+    assert frame.n_atoms == 128
     profile = frame.density(bins=12, axis="z", atom_type=1)
     slab_volume = prod(frame.box[:3]) / len(profile.rho)
     oxygen_count = sum(profile.rho) * slab_volume
