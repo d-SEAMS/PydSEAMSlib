@@ -318,7 +318,7 @@ if host_machine.system() == 'linux'
     _link_args += ['-Wl,--enable-new-dtags']
 endif
 
-py.extension_module(
+yoda_module = py.extension_module(
     '_yoda',
     'src/bindings.cpp',
     dependencies: [yds_dep, nanobind_dep],
@@ -526,13 +526,17 @@ if not use_installed_engine
         timeout: 60,
     )
 
-    # docs_core_counts: ice1h and genice_sII dumps plus scripts/ from the checkout.
+    # docs_core_counts: read the ice Ih and sII fixtures through pydseams.
     test(
         'docs_core_counts',
         py,
-        args: [files('examples/python/core_counts.py')],
-        env: _examples_env,
-        depends: [seams_api_lib],
+        args: [
+            files('tests/dseams/run_unittest.py'),
+            '--script',
+            files('examples/python/core_counts.py'),
+        ],
+        env: _dseams_env,
+        depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
         timeout: 120,
     )
 
