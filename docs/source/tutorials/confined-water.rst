@@ -61,12 +61,15 @@ linked by lateral bonds.
     curl -fL -o dump-240-square.lammpstrj https://ndownloader.figshare.com/files/20418540
     echo '9a33476aea679b54a8aefca280d06479  dump-240-square.lammpstrj' | md5sum -c
 
-.. code:: python
+Save this example as ``confined_nanotube.py`` and run it from the directory
+containing the verified trajectory.
 
-    import pydseams as ds
+.. literalinclude:: ../../../examples/python/confined_nanotube.py
+   :language: python
 
-    frame = ds.read("dump-240-square.lammpstrj", atom_type=2, bonded="hbond")
-    print(frame.n_atoms, frame.prism_counts(max_depth=6))
+.. code:: bash
+
+    python confined_nanotube.py
 
 ::
 
@@ -88,20 +91,15 @@ projection onto the xy plane.
     curl -fL -o dump-6-320-310.lammpstrj https://ndownloader.figshare.com/files/20418408
     echo '09a4a595052f399ac94d583474e5ae89  dump-6-320-310.lammpstrj' | md5sum -c
 
-.. code:: python
+Save this example as ``confined_monolayer.py`` and run it from the directory
+containing the verified trajectory.
 
-    import pydseams as ds
+.. literalinclude:: ../../../examples/python/confined_monolayer.py
+   :language: python
 
-    frame = ds.read(
-        "dump-6-320-310.lammpstrj",
-        atom_type=2,
-        bonded="hbond",
-        region=([0, 0, 0], [50, 0, 0]),
-    )
-    counts = frame.monolayer_rings("monolayer", sheet_area=50.0**2, max_depth=4)
-    print(f"Selected oxygens: {frame.n_atoms}")
-    for size, row in counts.items():
-        print(f"{size}-rings: {row['count']}, xy coverage: {row['coverage_xy']:.2f}%")
+.. code:: bash
+
+    python confined_monolayer.py
 
 ::
 
