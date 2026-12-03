@@ -42,3 +42,11 @@ cutoff_counts = ds.read(
 print("cutoff rings:", cutoff_counts)
 assert cutoff_counts == {3: 37, 4: 273, 5: 34, 6: 167}
 #+end_src
+
+* References
+
+[[https://doi.org/10.1103/PhysRevB.44.4925][Franzblau]] defines the
+shortest-path ring criterion. The
+[[https://docs.dseams.info/explanation/citation.html][d-SEAMS citation page]]
+lists the original software paper and the v2 manuscript on incremental
+ring and cage analysis.

@@ -46,3 +46,12 @@ five-rings, and 167 six-rings on the same oxygens.
     ).ring_census(8, graph="cutoff")
     print("cutoff rings:", cutoff_counts)
     assert cutoff_counts == {3: 37, 4: 273, 5: 34, 6: 167}
+
+References
+----------
+
+`Franzblau <https://doi.org/10.1103/PhysRevB.44.4925>`_ defines the
+shortest-path ring criterion. The
+`d-SEAMS citation page <https://docs.dseams.info/explanation/citation.html>`_
+lists the original software paper and the v2 manuscript on incremental
+ring and cage analysis.

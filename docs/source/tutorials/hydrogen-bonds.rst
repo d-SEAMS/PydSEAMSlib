@@ -193,3 +193,11 @@ that none of those frames contained a starting bond.
 
 For ring sizes on the same H-bond graph, see
 `Primitive rings <rings.rst>`_.
+
+References
+----------
+
+`Luzar and Chandler <https://doi.org/10.1038/379055a0>`_ describe
+hydrogen-bond correlation functions in liquid water. Use the
+`d-SEAMS citation page <https://docs.dseams.info/explanation/citation.html>`_
+for the software papers.

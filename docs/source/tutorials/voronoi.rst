@@ -96,3 +96,13 @@ the water cells, include its sites when computing the tessellation and
 select the water rows from the result. The inverse cell volume gives
 the number density assigned to the generator. Keep the site selection
 fixed when comparing densities across frames.
+
+References
+----------
+
+`Rycroft's Voro++ paper <https://doi.org/10.1063/1.3215722>`_ describes
+a reference implementation for periodic Voronoi geometry.
+`Mickel et al. <https://doi.org/10.1063/1.4774084>`_ explain why
+weighting bond order by face area gives different results from choosing
+neighbours by a distance cutoff. For the software papers, see
+`Cite d-SEAMS <https://docs.dseams.info/explanation/citation.html>`_.
