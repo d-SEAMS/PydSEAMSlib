@@ -18,6 +18,12 @@ Pass the oxygen positions, box lengths, and hydrogen positions in
 angstroms. The molecule IDs attach each hydrogen to its parent water.
 Here one O-H bond points from the second water towards the first.
 
+The example considers oxygen pairs within 3.5 Å. A pair forms a
+hydrogen bond when the distance from the acceptor oxygen to the
+donor's hydrogen is less than 2.42 Å and the angle between the
+acceptor-to-donor oxygen vector and the acceptor-to-hydrogen vector
+is at most 30°. The angle is measured at the acceptor oxygen.
+
 .. code:: python
 
     import pydseams as ds
@@ -36,6 +42,7 @@ Here one O-H bond points from the second water towards the first.
         [[5.0, 5.0, 5.0], [7.8, 5.0, 5.0]],
         [20.0, 20.0, 20.0],
         numbers=[8, 8],
+        cutoff=3.5,
         mol_ids=[1, 2],
         hydrogen_positions=[
             [4.0, 5.0, 5.0],
@@ -74,6 +81,8 @@ from the same release. The XTC contains three frames at 0, 1 and 2 ps.
 The GRO labels water residues as ``SOL``, with oxygen ``OW`` and hydrogen
 sites ``HW1`` and ``HW2``. Use the corresponding names from your topology
 when you analyse your own trajectory.
+The XTC must include the hydrogen coordinates. The topology supplies
+atom names and residue assignments for those coordinates.
 
 .. code:: bash
 
@@ -91,6 +100,7 @@ when you analyse your own trajectory.
             residue_name="SOL",
             atom_name="OW",
             hydrogen_names=("HW1", "HW2"),
+            cutoff=3.5,
             bonded="hbond",
         )
 
@@ -133,7 +143,9 @@ Write both lifetime curves for your trajectory
 Append this function to ``water_bonds.py``. It passes one set of unordered
 pairs per frame, including empty sets, to the lifetime accumulator.
 Keep the same atom order and water selection across frames so each
-pair refers to the same two molecules.
+pair refers to the same two molecules. These curves track unordered
+water pairs. If two waters exchange donor and acceptor roles while
+staying bonded at each saved frame, the pair still counts as continuous.
 
 .. code:: python
 
