@@ -50,8 +50,7 @@ five-rings, and 167 six-rings on the same oxygens.
 References
 ----------
 
-`Franzblau <https://doi.org/10.1103/PhysRevB.44.4925>`_ defines the
-shortest-path ring criterion. The
-`d-SEAMS citation page <https://docs.dseams.info/explanation/citation.html>`_
-lists the original software paper and the v2 manuscript on incremental
-ring and cage analysis.
+The d-SEAMS authors present the original software and the incremental
+ring and cage analysis in their two papers
+:cite:p:`goswamiDSEAMSDeferredStructural2020,goswamiDSEAMSIncremental`.
+The ring count uses the shortest-path criterion :cite:p:`franzblauRings1991`.

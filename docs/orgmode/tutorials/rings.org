@@ -1,4 +1,5 @@
 #+TITLE: Primitive rings
+#+bibliography: ../../source/bibtex/pyseamsDocs.bib
 #+OPTIONS: toc:nil num:nil
 
 A primitive ring is a cycle that satisfies the Franzblau shortest-path
@@ -45,8 +46,7 @@ assert cutoff_counts == {3: 37, 4: 273, 5: 34, 6: 167}
 
 * References
 
-[[https://doi.org/10.1103/PhysRevB.44.4925][Franzblau]] defines the
-shortest-path ring criterion. The
-[[https://docs.dseams.info/explanation/citation.html][d-SEAMS citation page]]
-lists the original software paper and the v2 manuscript on incremental
-ring and cage analysis.
+The d-SEAMS authors present the original software and the incremental
+ring and cage analysis in their two papers
+[cite:@goswamiDSEAMSDeferredStructural2020;@goswamiDSEAMSIncremental].
+The ring count uses the shortest-path criterion [cite:@franzblauRings1991].

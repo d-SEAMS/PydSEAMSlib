@@ -1,4 +1,5 @@
 #+TITLE: Count hydrogen bonds and measure their lifetimes
+#+bibliography: ../../source/bibtex/pyseamsDocs.bib
 #+OPTIONS: toc:nil num:nil
 
 Start with a pair of waters in a periodic box. Count the hydrogen
@@ -190,7 +191,6 @@ For ring sizes on the same H-bond graph, see
 
 * References
 
-[[https://doi.org/10.1038/379055a0][Luzar and Chandler]] describe
-hydrogen-bond correlation functions in liquid water. Use the
-[[https://docs.dseams.info/explanation/citation.html][d-SEAMS citation page]]
-for the software papers.
+The d-SEAMS software paper uses hydrogen-bond networks to study confined
+ice [cite:@goswamiDSEAMSDeferredStructural2020]. [cite/t:@luzarChandler1996]
+describe hydrogen-bond correlation functions in liquid water.

@@ -1,5 +1,10 @@
 #+TITLE: Confined water
+#+bibliography: ../../source/bibtex/pyseamsDocs.bib
 #+OPTIONS: toc:nil num:nil
+
+The ring and prism methods follow [cite/t:@goswamiConfinedTopology2020].
+The d-SEAMS software paper applies them to sheets and nanotubes
+[cite:@goswamiDSEAMSDeferredStructural2020].
 
 d-SEAMS analyses quasi-one-dimensional ice nanotubes as stacked prism
 blocks (~Frame.prism_counts~) and quasi-two-dimensional ice monolayers

@@ -2,39 +2,23 @@
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil num:nil
 
-* The paper
+#+bibliography: ../../source/bibtex/pyseamsDocs.bib
 
-If you use ~pydseams~, ~dseams~, the ~seams~ CLI, or Lua ~dseams~ in
-published work, please cite the d-SEAMS paper:
+* Papers by the d-SEAMS authors
 
-#+begin_export rst
-Goswami, R.; Goswami, A.; Singh, J. K.
-*d-SEAMS: Deferred Structural Elucidation Analysis for Molecular
-Simulations.*
-*Journal of Chemical Information and Modeling* **2020**, *60* (4), 2169–2177.
-:cite:`goswamiDSEAMSDeferredStructural2020`
-#+end_export
+Cite the original software paper [cite:@goswamiDSEAMSDeferredStructural2020]
+when using ~pydseamslib~. For incremental ring and cage analysis, also
+cite the v2 manuscript [cite:@goswamiDSEAMSIncremental].
+The reproducibility archive provides the benchmark inputs and workflow
+[cite:@goswamiDSEAMSIncrementalArchive].
 
-DOI [[https://doi.org/10.1021/acs.jcim.0c00031][10.1021/acs.jcim.0c00031]].
+Cite the confined-ice method for monolayer rings and prism analysis
+[cite:@goswamiConfinedTopology2020] and the Topological Unit Matching
+paper for its shape-matching extension [cite:@goswamiTopologicalUnitMatching2021].
 
-BibTeX entry:
+* Bibliography
 
-#+begin_src bibtex
-@article{goswamiDSEAMSDeferredStructural2020,
-  title = {d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations},
-  author = {Goswami, Rohit and Goswami, Amrita and Singh, Jayant K.},
-  journal = {Journal of Chemical Information and Modeling},
-  year = {2020},
-  volume = {60},
-  number = {4},
-  pages = {2169--2177},
-  doi = {10.1021/acs.jcim.0c00031}
-}
-#+end_src
-
-#+begin_export rst
-.. bibliography::
-#+end_export
+#+print_bibliography:
 
 * The software
 

@@ -156,6 +156,7 @@ intersphinx_mapping = {
 }
 
 bibtex_bibfiles = ["bibtex/pyseamsDocs.bib"]
+bibtex_reference_style = "author_year"
 
 
 def _org_file_links_to_html(app, doctree, docname):

@@ -20,6 +20,7 @@
 
 (require 'ox-rst)
 (require 'ox-publish)
+(load (expand-file-name "org-cite-sphinx.el" (file-name-directory load-file-name)))
 (unless (version<= "9.7" org-version)
   (error "ox-rst needs Org 9.7 or newer; loaded Org %s" org-version))
 

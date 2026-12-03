@@ -4,36 +4,24 @@ How to cite
 
 
 
-The paper
----------
+Papers by the d-SEAMS authors
+-----------------------------
 
-If you use ``pydseams``, ``dseams``, the ``seams`` CLI, or Lua ``dseams`` in
-published work, please cite the d-SEAMS paper:
+Cite the original software paper :cite:p:`goswamiDSEAMSDeferredStructural2020`
+when using ``pydseamslib``. For incremental ring and cage analysis, also
+cite the v2 manuscript :cite:p:`goswamiDSEAMSIncremental`.
+The reproducibility archive provides the benchmark inputs and workflow
+:cite:p:`goswamiDSEAMSIncrementalArchive`.
 
-Goswami, R.; Goswami, A.; Singh, J. K.
-*d-SEAMS: Deferred Structural Elucidation Analysis for Molecular
-Simulations.*
-*Journal of Chemical Information and Modeling* **2020**, *60* (4), 2169–2177.
-:cite:`goswamiDSEAMSDeferredStructural2020`
+Cite the confined-ice method for monolayer rings and prism analysis
+:cite:p:`goswamiConfinedTopology2020` and the Topological Unit Matching
+paper for its shape-matching extension :cite:p:`goswamiTopologicalUnitMatching2021`.
 
-DOI `10.1021/acs.jcim.0c00031 <https://doi.org/10.1021/acs.jcim.0c00031>`_.
-
-BibTeX entry:
-
-.. code:: bibtex
-
-    @article{goswamiDSEAMSDeferredStructural2020,
-      title = {d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations},
-      author = {Goswami, Rohit and Goswami, Amrita and Singh, Jayant K.},
-      journal = {Journal of Chemical Information and Modeling},
-      year = {2020},
-      volume = {60},
-      number = {4},
-      pages = {2169--2177},
-      doi = {10.1021/acs.jcim.0c00031}
-    }
+Bibliography
+------------
 
 .. bibliography::
+   :all:
 
 The software
 ------------

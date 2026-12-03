@@ -197,7 +197,6 @@ For ring sizes on the same H-bond graph, see
 References
 ----------
 
-`Luzar and Chandler <https://doi.org/10.1038/379055a0>`_ describe
-hydrogen-bond correlation functions in liquid water. Use the
-`d-SEAMS citation page <https://docs.dseams.info/explanation/citation.html>`_
-for the software papers.
+The d-SEAMS software paper uses hydrogen-bond networks to study confined
+ice :cite:p:`goswamiDSEAMSDeferredStructural2020`. :cite:t:`luzarChandler1996`
+describe hydrogen-bond correlation functions in liquid water.
