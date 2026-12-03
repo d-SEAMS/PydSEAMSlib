@@ -155,6 +155,7 @@ framework.
    tutorials/voronoi
    tutorials/confined-water
    tutorials/paper-figures
+   lang/task-python
 
 .. toctree::
    :maxdepth: 2
@@ -185,15 +186,14 @@ framework.
    reference/index
    reference/python
    api
-   reference/dseams
    lang/python
-   lang/task-python
 
 .. toctree::
    :maxdepth: 1
    :caption: Development
 
    history
+   reference/dseams
 
 Related projects
 ----------------

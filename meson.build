@@ -554,15 +554,20 @@ if not use_installed_engine
 
     # docs_lang_python: DSEAMS_ROOT/input/traj/ice1h.lammpstrj.
     _lang_tasks_env = environment()
-    _lang_tasks_env.set('SEAMS_LANG_LIB', _seams_lang_path)
-    _lang_tasks_env.set('SEAMS_CORE_LIB', _seams_lib_path)
+    _lang_tasks_env.set('DSEAMS_BUILD', meson.project_build_root())
+    _lang_tasks_env.set('DSEAMS_SRC', meson.project_source_root())
+    _lang_tasks_env.set('SEAMS_LIB', _seams_lib_path)
     _lang_tasks_env.set('DSEAMS_ROOT', _engine_src)
     test(
         'docs_lang_python',
         py,
-        args: [files('examples/python/lang_tasks_python.py')],
+        args: [
+            files('tests/dseams/run_unittest.py'),
+            '--script',
+            files('examples/python/lang_tasks_python.py'),
+        ],
         env: _lang_tasks_env,
-        depends: [seams_api_lib, seams_lang_lib],
+        depends: [seams_api_lib, seams_lang_lib, dseams_core, dseams_lang],
         timeout: 120,
     )
 

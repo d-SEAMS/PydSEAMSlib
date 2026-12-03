@@ -116,14 +116,8 @@ def test_rst_doctest(page, tmp_path):
         _run([sys.executable, "-m", "doctest", "-v", str(doc)], cwd=tmp_path)
 
 
-def test_lang_tasks_python(monkeypatch):
+def test_lang_tasks_python():
     """The task-python page program on ice Ih: 256 six-rings, 128 hexagonal."""
-    env = _env()
-    if "SEAMS_LANG_LIB" not in os.environ and "SEAMS_LIBDIR" in env:
-        name = "libseams_lang.dylib" if sys.platform == "darwin" else "libseams_lang.so"
-        monkeypatch.setenv("SEAMS_LANG_LIB", str(Path(env["SEAMS_LIBDIR"]) / name))
-    if "SEAMS_LANG_LIB" not in os.environ:
-        pytest.skip("libseams_lang was not found; set SEAMS_LANG_LIB")
     out = _run(
         [sys.executable, str(REPO / "examples" / "python" / "lang_tasks_python.py")],
         cwd=ENGINE,

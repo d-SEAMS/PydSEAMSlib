@@ -98,8 +98,8 @@ returns `(positions, box)` where `box` is the nine-number cell vector.
 `dseams.from_mdanalysis(universe, select="all")` reads
 `universe.dimensions` and atom positions into the same format.
 
-`cages`, `signature_cages`, and `symmetry` use the same compiled
-language-frame API as `dseams.userframe`.
+`cages`, `signature_cages`, and `symmetry` use the compiled
+language-frame API.
 `chill_plus`, `q4q6`, `neighbours`, `rings`, and `dseams.Frame` call
 `libseams`.
 

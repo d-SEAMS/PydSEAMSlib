@@ -21,6 +21,7 @@ you want to measure.
 | [[file:voronoi.org][Periodic Voronoi cells]] | Export oxygen-cell volumes, compare q6 weights, and inspect periodic faces |
 | [[file:confined-water.org][Confined water]] | In-plane RDF, monolayer rings, and prisms |
 | [[file:paper-figures.org][Paper figures]] | Reproduce key d-SEAMS paper structural analyses in Python |
+| [[file:../lang/task-python.rst][Ice Ih census]] | Read a trajectory and count neighbours, primitive rings, and CHILL+ labels |
 
 * Find a task or look up an API
 

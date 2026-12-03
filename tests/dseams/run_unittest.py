@@ -7,6 +7,7 @@ import fcntl
 import fnmatch
 import os
 import re
+import runpy
 import shutil
 import sys
 import unittest
@@ -106,7 +107,13 @@ fcntl.flock(stage_lock, fcntl.LOCK_SH)
 parser = argparse.ArgumentParser()
 parser.add_argument("--include", nargs="*", default=[])
 parser.add_argument("--exclude", nargs="*", default=[])
+parser.add_argument("--script", type=Path)
 args = parser.parse_args()
+
+if args.script is not None:
+    sys.argv = [str(args.script)]
+    runpy.run_path(str(args.script), run_name="__main__")
+    sys.exit(0)
 
 
 def module_filename(name):
