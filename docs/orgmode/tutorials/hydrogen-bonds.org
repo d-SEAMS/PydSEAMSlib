@@ -175,6 +175,11 @@ assert float(rows[0]["intermittent"]) == float(rows[0]["continuous"]) == 1.0
 PYTHON
 #+end_src
 
+At 2 ps, the example gives about 0.91 intermittent survival and 0.74
+continuous survival. Some pairs disappear from the middle frame and
+reappear in the final frame. Only one starting frame contributes at that
+lag.
+
 The two fractions should both start at 1 if the trajectory contains
 hydrogen bonds. At each lag, ~n_origins~ counts the eligible starting
 frames, including starts with no bonds. A curve value of ~nan~ means
