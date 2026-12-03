@@ -5,6 +5,8 @@
 The ring and prism methods follow [cite/t:@goswamiConfinedTopology2020].
 The d-SEAMS software paper applies them to sheets and nanotubes
 [cite:@goswamiDSEAMSDeferredStructural2020].
+The authors deposited the original nanotube and monolayer trajectories
+on Figshare [cite:@goswamiNanotubeTrajectory2019;@goswamiMonolayerTrajectory2019].
 
 d-SEAMS analyses quasi-one-dimensional ice nanotubes as stacked prism
 blocks (~Frame.prism_counts~) and quasi-two-dimensional ice monolayers
@@ -43,3 +45,66 @@ assert mono[4]["count"] == 273
 ~sheet_area~ sets the area used to normalise the monolayer ring
 coverage fraction. Pass the lateral area of the sheet you loaded; the
 raw ring counts do not depend on ~sheet_area~.
+
+* Count prisms in the published nanotube
+
+Download the archived square nanotube (8 MB). The trajectory contains
+hydrogens, so use the hydrogen-bond graph. Each prism has two basal rings
+linked by lateral bonds.
+
+#+begin_src bash
+curl -fL -o dump-240-square.lammpstrj https://ndownloader.figshare.com/files/20418540
+echo '9a33476aea679b54a8aefca280d06479  dump-240-square.lammpstrj' | md5sum -c
+#+end_src
+
+#+begin_src python
+import pydseams as ds
+
+frame = ds.read("dump-240-square.lammpstrj", atom_type=2, bonded="hbond")
+print(frame.n_atoms, frame.prism_counts(max_depth=6))
+#+end_src
+
+#+begin_example
+250 {3: (0, 0), 4: (29, 0), 5: (0, 0), 6: (0, 0)}
+#+end_example
+
+The first frame has 29 perfect four-membered prisms. Compare the first
+number in each size's pair to identify the dominant basal ring size.
+
+* Measure square-ring coverage in the published monolayer
+
+Download the monolayer trajectory (408 MB). Select oxygen atoms in the
+confined region from 0 to 50 Å along x. Equal bounds leave the y and z
+coordinates unrestricted. Use the 50 Å × 50 Å reference area for the
+projection onto the xy plane.
+
+#+begin_src bash
+curl -fL -o dump-6-320-310.lammpstrj https://ndownloader.figshare.com/files/20418408
+echo '09a4a595052f399ac94d583474e5ae89  dump-6-320-310.lammpstrj' | md5sum -c
+#+end_src
+
+#+begin_src python
+import pydseams as ds
+
+frame = ds.read(
+    "dump-6-320-310.lammpstrj",
+    atom_type=2,
+    bonded="hbond",
+    region=([0, 0, 0], [50, 0, 0]),
+)
+counts = frame.monolayer_rings("monolayer", sheet_area=50.0**2, max_depth=4)
+print(f"Selected oxygens: {frame.n_atoms}")
+for size, row in counts.items():
+    print(f"{size}-rings: {row['count']}, xy coverage: {row['coverage_xy']:.2f}%")
+#+end_src
+
+#+begin_example
+Selected oxygens: 314
+3-rings: 15, xy coverage: 2.13%
+4-rings: 104, xy coverage: 32.66%
+#+end_example
+
+Square rings have both the larger count and the greater projected
+coverage in this frame. The coverage sums the projected polygon areas
+for each ring size and divides by the reference area. The output file
+~monolayer/topoMonolayer/coverageAreaXY.dat~ records the same quantities.
