@@ -1,0 +1,1 @@
+Build against the d-SEAMS 2.16.3 engine, including stable summed ring weights, bounded census counts, and the installed core development interface. Keep the Nix source and Meson wrap on the same revision.
