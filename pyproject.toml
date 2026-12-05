@@ -10,7 +10,7 @@ name = "pydseamslib"
 # v = globals().get("version") or tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
 # cog.outl(f'version = "{v}"')
 # ]]]
-version = "2.16.1"
+version = "2.16.2"
 # [[[end]]]
 description = "Python bindings for d-SEAMS molecular trajectory analysis, including ice classification, structural order, rings, cages, and hydrogen-bond networks."
 readme = "README.md"

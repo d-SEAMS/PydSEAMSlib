@@ -10,6 +10,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.2] - 2026-12-05
+
+### Changed
+
+- Build against d-SEAMS 2.16.2, including the bounded-memory primitive-ring census and the summed smooth ring counts for dense neighbourhoods.
+
+
 ## [2.16.1] - 2026-12-03
 
 
