@@ -2,8 +2,9 @@
 """Directed edges from the public Frame retain donor and acceptor identities."""
 
 import numpy as np
-import pydseams as ds
 import pytest
+
+import pydseams as ds
 
 
 def two_waters(reverse=False):
