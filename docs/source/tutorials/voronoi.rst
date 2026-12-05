@@ -86,6 +86,16 @@ of one site. Its shift triple identifies the copy across the boundary.
 
 The shift multiplies the lattice vectors. In this orthorhombic box,
 it corresponds to the Cartesian translation ``shift * frame.box``.
+
+A single site in a periodic cubic box illustrates the meaning of the
+shift: the six faces touch translated images of that same site, not
+six additional atoms in the input frame.
+
+.. figure:: ../_static/voronoi-one-site.svg
+   :alt: A cubic cell centred on one site and its six translated neighbours.
+
+   The one-site periodic cell has six image faces. Each face has the same neighbour index but a different lattice shift.
+
 The vertices are Cartesian offsets from the centre site. Add its
 position to draw the face.
 

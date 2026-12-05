@@ -62,6 +62,10 @@ jobs:
             grep -F "src=\"../_images/$figure.png\"" html/tutorials/paper-figures.html
             test -s "html/_images/$figure.png"
           done
+          grep -F 'src="../_images/hbond-lifetimes.svg"' html/tutorials/hydrogen-bonds.html
+          test -s html/_images/hbond-lifetimes.svg
+          grep -F 'src="../_images/voronoi-one-site.svg"' html/tutorials/voronoi.html
+          test -s html/_images/voronoi-one-site.svg
       - name: SEO metadata
         run: |
           python docs/check_seo.py --self-test
