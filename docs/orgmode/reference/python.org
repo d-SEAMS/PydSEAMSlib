@@ -52,6 +52,7 @@ for an example with water oxygens and hydrogens.
 | ~positions~ | list of ~(x, y, z)~ |
 | ~neighbor_list~ | cutoff neighbour list (~yoda.neighListO~) |
 | ~hbonds~ | hydrogen-bond neighbour list |
+| ~directed_hbonds~ | unique ordered donor–acceptor atom-ID pairs |
 | ~rings~ | primitive rings up to size 6 |
 | ~load_frame~ | reload a later frame from the same file |
 

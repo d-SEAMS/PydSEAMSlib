@@ -242,6 +242,40 @@ hydrogen bonds. At each lag, ``n_origins`` counts the eligible starting
 frames, including starts with no bonds. A curve value of ``nan`` means
 that none of those frames contained a starting bond.
 
+Preserve donor and acceptor roles
+---------------------------------
+
+The undirected graph counts a pair that remains bonded even if the
+two molecules exchange roles. To distinguish these events, use
+``Frame.directed_hbonds()``. The two-water configuration from the first
+section has its hydrogen on the second oxygen pointing towards the
+first, so the ordered pair is donor 2, acceptor 1.
+
+.. code:: python
+
+    assert frame.directed_hbonds() == [[2, 1]]
+
+Pass these ordered pairs to the lifetime accumulator with
+``directed=True``. Keep the topology and centre selection unchanged.
+
+.. code:: python
+
+    def directed_water_lifetimes(trajectory_path, topology_path, *, spacing_ps, max_lag):
+        return ds.hbond_lifetime(
+            (f.directed_hbonds() for f in water_frames(trajectory_path, topology_path)),
+            dt=spacing_ps,
+            max_lag=max_lag,
+            directed=True,
+        )
+
+For a mixed-site frame built from arrays or a full LAMMPS configuration,
+pass donor and acceptor species separately. For example, use
+``frame.directed_hbonds(donor_types=[8], acceptor_types=[7])`` when the
+species codes 8 and 7 denote donor oxygen and acceptor nitrogen.
+Use the codes from your own configuration. This counts each unique
+ordered heavy-atom pair once, even if two hydrogens join that pair.
+The method requires coordinates for the hydrogens and their molecule IDs.
+
 For ring sizes on the same H-bond graph, see
 `Primitive rings <rings.rst>`_.
 

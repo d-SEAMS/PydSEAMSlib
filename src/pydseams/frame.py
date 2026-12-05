@@ -817,6 +817,93 @@ class Frame:
                 )
         return self._hbonds
 
+    def directed_hbonds(
+        self,
+        donor_types=None,
+        acceptor_types=None,
+        *,
+        hydrogen_type=1,
+        cutoff=None,
+        dist=2.42,
+        angle=30.0,
+        exclude_same_mol=True,
+    ):
+        """Return unique ordered donor–acceptor heavy-atom pairs.
+
+        Parameters
+        ----------
+        donor_types, acceptor_types : sequence of int, optional
+            Species allowed to donate and accept, respectively. Each
+            defaults to the selected analysis species. For mixed-site
+            frames, pass the corresponding heavy-atom species codes.
+        hydrogen_type : int, default=1
+            Hydrogen species code for a LAMMPS dump. Hydrogen coordinates
+            supplied separately to an array or ASE frame are identified
+            by their cloud rather than this species code.
+        cutoff : float, optional
+            Donor–acceptor distance in angstroms, defaults to the frame
+            neighbour cutoff.
+        dist : float, default=2.42
+            Acceptor–hydrogen distance cutoff in angstroms.
+        angle : float, default=30.0
+            Acceptor-centred angle cutoff in degrees, with zero for a
+            linear hydrogen bond.
+        exclude_same_mol : bool, default=True
+            Exclude pairs sharing a molecule ID.
+
+        Returns
+        -------
+        list of list of int
+            Sorted unique ``[donor_atom_id, acceptor_atom_id]`` pairs.
+            Multiple hydrogens joining the same ordered pair count once.
+            The identifiers match the heavy-atom IDs in :attr:`hbonds`.
+            Preserve atom order and selection across trajectory frames
+            when passing these pairs to :func:`pydseams.hbond_lifetime`.
+
+        Notes
+        -----
+        The frame must be periodic and contain hydrogen coordinates.
+        For ASE, select heavy atoms only; for mixed LAMMPS configurations,
+        use ``all_atoms=True``. The kernel assigns hydrogens to the nearest
+        heavy atom of the same molecule before applying the donor filter.
+        """
+        if not self.periodic:
+            raise ValueError("directed hydrogen bonds require a periodic cell")
+        if self._symbols is not None and "H" in self._symbols:
+            raise ValueError("select heavy atoms only for directed hydrogen bonds")
+        hydro = self._h_cloud
+        if hydro is None:
+            if self.filename is None or Path(self.filename).suffix.lower() not in {
+                ".lammpstrj",
+                ".dump",
+                ".lammps",
+            }:
+                raise ValueError("directed hydrogen bonds require hydrogen coordinates")
+            if not self.all_atoms:
+                if self.atom_type == hydrogen_type:
+                    raise ValueError(
+                        "select heavy atoms only for directed hydrogen bonds"
+                    )
+                hydro = yoda.readLammpsTrjreduced(
+                    filename=self.filename,
+                    targetFrame=self.frame,
+                    typeI=hydrogen_type,
+                    isSlice=False,
+                    coordLow=[0.0, 0.0, 0.0],
+                    coordHigh=[0.0, 0.0, 0.0],
+                )
+        return yoda._directed_hbond_pairs(
+            self.cloud,
+            hydro,
+            [self.atom_type] if donor_types is None else list(donor_types),
+            [self.atom_type] if acceptor_types is None else list(acceptor_types),
+            hydrogen_type,
+            self.cutoff if cutoff is None else cutoff,
+            dist,
+            angle,
+            exclude_same_mol,
+        )
+
     def load_frame(self, frame):
         """Reload a later (or earlier) frame from the same trajectory file.
 

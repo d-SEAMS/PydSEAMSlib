@@ -124,6 +124,86 @@ Array<double, 2> cloudPositions(const Cloud &cloud) {
     return {coordinates.release(), {count, 3}, owner};
 }
 
+std::vector<std::array<int, 2>> directedHbondPairs(const Cloud &heavy,
+                                                   const Cloud *hydrogen,
+                                                   const std::vector<int> &donorTypes,
+                                                   const std::vector<int> &acceptorTypes,
+                                                   int hydrogenType,
+                                                   double cutoff,
+                                                   double distance,
+                                                   double angle,
+                                                   bool excludeSameMol) {
+    if (!(cutoff > 0.0) || !(distance > 0.0) || !(angle > 0.0) || !std::isfinite(cutoff)
+        || !std::isfinite(distance) || !std::isfinite(angle)) {
+        throw std::invalid_argument("hydrogen-bond cutoffs must be positive and finite");
+    }
+    std::optional<Cloud> merged;
+    const Cloud *frame = &heavy;
+    if (hydrogen != nullptr) {
+        if (hydrogen->pts.empty()) {
+            throw std::invalid_argument("directed hydrogen bonds require hydrogen coordinates");
+        }
+        if (hydrogen->box != heavy.box || hydrogen->boxLow != heavy.boxLow) {
+            throw std::invalid_argument("heavy atoms and hydrogens must share the same cell");
+        }
+        const auto maxCount = static_cast<size_t>(std::numeric_limits<int>::max());
+        if (heavy.pts.size() > maxCount || hydrogen->pts.size() > maxCount - heavy.pts.size()) {
+            throw std::invalid_argument("site count exceeds the frame index range");
+        }
+        // A separately supplied hydrogen cloud has its own species numbering.
+        // Assign it a type that is distinct from every heavy or selected type.
+        std::unordered_set<int> used(donorTypes.begin(), donorTypes.end());
+        used.insert(acceptorTypes.begin(), acceptorTypes.end());
+        for (const auto &point : heavy.pts) {
+            used.insert(point.type);
+        }
+        hydrogenType = 1;
+        while (used.contains(hydrogenType)) {
+            if (hydrogenType == std::numeric_limits<int>::max()) {
+                throw std::invalid_argument("no available hydrogen type");
+            }
+            ++hydrogenType;
+        }
+        merged = heavy;
+        merged->pts.reserve(heavy.pts.size() + hydrogen->pts.size());
+        for (auto point : hydrogen->pts) {
+            point.type = hydrogenType;
+            merged->pts.push_back(point);
+        }
+        merged->nop = static_cast<int>(merged->pts.size());
+        merged->idIndexMap.clear();
+        merged->idIndexMap.reserve(merged->pts.size());
+        for (int i = 0; i < merged->nop; ++i) {
+            merged->pts[static_cast<size_t>(i)].atomID = i + 1;
+            merged->idIndexMap.emplace(i + 1, i);
+        }
+        frame = &*merged;
+    }
+    if (hydrogenType <= 0
+        || std::find(donorTypes.begin(), donorTypes.end(), hydrogenType) != donorTypes.end()
+        || std::find(acceptorTypes.begin(), acceptorTypes.end(), hydrogenType)
+               != acceptorTypes.end()) {
+        throw std::invalid_argument(
+            "hydrogen type must be distinct from donor and acceptor types");
+    }
+    if (std::none_of(frame->pts.begin(), frame->pts.end(), [hydrogenType](const auto &point) {
+            return point.type == hydrogenType;
+        })) {
+        throw std::invalid_argument("directed hydrogen bonds require hydrogen coordinates");
+    }
+    const auto edges = bond::directedHydrogenBonds(
+        *frame, cutoff, distance, angle, donorTypes, acceptorTypes, hydrogenType, excludeSameMol);
+    std::vector<std::array<int, 2>> pairs;
+    pairs.reserve(edges.size());
+    for (const auto &edge : edges) {
+        pairs.push_back({heavy.pts[static_cast<size_t>(edge.donor)].atomID,
+                         heavy.pts[static_cast<size_t>(edge.acceptor)].atomID});
+    }
+    std::sort(pairs.begin(), pairs.end());
+    pairs.erase(std::unique(pairs.begin(), pairs.end()), pairs.end());
+    return pairs;
+}
+
 nb::dict iceCounts(const Cloud &cloud) {
     using State = molSys::atom_state_type;
     constexpr auto labelCount = static_cast<size_t>(State::reHex) + 1;
@@ -601,6 +681,18 @@ NB_MODULE(_yoda, m) {
           nb::arg("donorHs"),
           nb::arg("distCutoff") = 2.42,
           nb::arg("angleCutoff") = 30.0);
+    m.def("_directed_hbond_pairs",
+          &directedHbondPairs,
+          nb::arg("heavy"),
+          nb::arg("hydrogen").none(),
+          nb::arg("donor_types"),
+          nb::arg("acceptor_types"),
+          nb::arg("hydrogen_type"),
+          nb::arg("cutoff"),
+          nb::arg("distance"),
+          nb::arg("angle"),
+          nb::arg("exclude_same_mol"),
+          nb::call_guard<nb::gil_scoped_release>());
     m.def("trimBonds",
           &bond::trimBonds,
           "Remove duplicate bonds from a bond list.",
