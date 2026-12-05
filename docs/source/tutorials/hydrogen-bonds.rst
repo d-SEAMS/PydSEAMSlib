@@ -214,6 +214,29 @@ At 2 ps, some pairs disappear from the middle frame and reappear in the
 final frame. Both fractions at that lag are relative to the bonds in the
 first frame, since it is the only starting frame with two later frames.
 
+Plot the curves
+---------------
+
+The CSV is also suitable for plotting. Install Matplotlib to reproduce
+the figure, and download ``plot_lifetimes.py`` into the directory containing the CSV.
+
+.. code:: bash
+
+    python -m pip install matplotlib
+
+:download:`Download plot_lifetimes.py <../../../examples/python/plot_lifetimes.py>`.
+
+.. literalinclude:: ../../../examples/python/plot_lifetimes.py
+   :language: python
+
+Run ``python plot_lifetimes.py`` and open ``lifetimes.svg``. For the three
+example frames the curves overlap at 1 ps and separate at 2 ps.
+
+.. figure:: ../_static/hbond-lifetimes.svg
+   :alt: Two lifetime curves separate at 2 ps while the number of starting frames falls from three to one.
+
+   The example water-pair curves, plotted from the rounded CSV values in the table. The lower panel shows how the number of eligible starting frames decreases with lag.
+
 The two fractions should both start at 1 if the trajectory contains
 hydrogen bonds. At each lag, ``n_origins`` counts the eligible starting
 frames, including starts with no bonds. A curve value of ``nan`` means
