@@ -10,6 +10,18 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.3] - 2026-12-05
+
+### Added
+
+- Expose ordered donor–acceptor pairs from Frame.directed_hbonds using the native periodic hydrogen-bond kernel and document their use with the lifetime accumulator.
+- Show the hydrogen-bond lifetime curves and the number of starting frames in the trajectory tutorial, with a downloadable plotting example.
+
+### Changed
+
+- Build against the d-SEAMS 2.16.3 engine, including stable summed ring weights, bounded census counts, and the installed core development interface. Keep the Nix source and Meson wrap on the same revision.
+
+
 ## [2.16.2] - 2026-12-05
 
 ### Changed
