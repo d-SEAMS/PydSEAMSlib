@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE = "https://github.com/d-SEAMS/seams-core.git"
 REVISION = re.compile(r"[0-9a-f]{40}")
 WRAP_PIN = re.compile(r"(?m)^(revision\s*=\s*)([0-9a-f]{40})$")
-FLAKE_PIN = re.compile(r'(github:d-SEAMS/seams-core/)([0-9a-f]{40})')
+FLAKE_PIN = re.compile(r"(github:d-SEAMS/seams-core/)([0-9a-f]{40})")
 
 
 def tag_revision(version: str) -> str:
