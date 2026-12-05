@@ -17,6 +17,7 @@ branch_whitelist = ["main"]
 
 pre_bump_hooks = [
     "python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
+    "python3 ci/version/sync_engine_pin.py --version {{version}}",
     "towncrier build --yes --version {{version}}",
 ]
 

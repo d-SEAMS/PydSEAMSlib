@@ -2,12 +2,13 @@ name: Nix flake
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - '.github/workflows/ci_nix.yml'
       - 'flake.nix'
       - 'flake.lock'
       - 'nix/**'
+      - 'ci/version/**'
       - 'meson.build'
       - 'pyproject.toml'
       - 'subprojects/**'
@@ -17,12 +18,13 @@ on:
       - 'tests/**'
       - 'examples/**'
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - '.github/workflows/ci_nix.yml'
       - 'flake.nix'
       - 'flake.lock'
       - 'nix/**'
+      - 'ci/version/**'
       - 'meson.build'
       - 'pyproject.toml'
       - 'subprojects/**'
@@ -52,5 +54,7 @@ jobs:
       - uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9 # v32.0.0
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check matching engine source pins
+        run: python3 ci/version/sync_engine_pin.py
       - name: Evaluate, build, and test flake checks
         run: nix flake check --print-build-logs
