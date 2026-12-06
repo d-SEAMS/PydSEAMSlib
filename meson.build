@@ -386,29 +386,6 @@ else
     _built_libs = [seams_api_lib, seams_lang_lib]
 endif
 
-# These use the shared libraries and synthetic cells. They do not
-# read the seams-core checkout.
-_lib_env = environment()
-_lib_env.set('SEAMS_LIB', _seams_lib_path)
-_lib_env.set('SEAMS_LANG_LIB', _seams_lang_path)
-_lib_env.set('SEAMS_CORE_LIB', _seams_lib_path)
-test(
-    'python_frames_abi',
-    py,
-    args: [files('tests/dseams/test_frames_abi.py')],
-    env: _lib_env,
-    depends: _built_libs,
-    timeout: 120,
-)
-test(
-    'python_symmetry_ctypes',
-    py,
-    args: [files('tests/dseams/test_symmetry_ctypes.py')],
-    env: _lib_env,
-    depends: _built_libs,
-    timeout: 120,
-)
-
 # Every module except the two that read the seams-core checkout.
 _dseams_common_env = environment()
 _dseams_common_env.set('DSEAMS_BUILD', meson.project_build_root())
@@ -416,16 +393,40 @@ _dseams_common_env.set('DSEAMS_SRC', meson.project_source_root())
 _dseams_common_env.set('SEAMS_LIB', _seams_lib_path)
 _dseams_common_env.set('SEAMS_LANG_LIB', _seams_lang_path)
 test(
+    'python_frames_abi',
+    py,
+    args: [
+        files('tests/dseams/run_unittest.py'),
+        '--include',
+        'test_frames_abi.py',
+    ],
+    env: _dseams_common_env,
+    depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
+    timeout: 120,
+)
+test(
+    'python_symmetry_native',
+    py,
+    args: [
+        files('tests/dseams/run_unittest.py'),
+        '--include',
+        'test_symmetry_native.py',
+    ],
+    env: _dseams_common_env,
+    depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
+    timeout: 120,
+)
+test(
     'python_dseams_no_checkout',
     py,
     args: [
         files('tests/dseams/run_unittest.py'),
         '--exclude',
-        'test_seams_package.py',
+        'test_native_trajectories.py',
         'test_doc_snippets.py',
     ],
     env: _dseams_common_env,
-    depends: [dseams_core, dseams_lang] + _built_libs,
+    depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
     timeout: 180,
 )
 test(
@@ -433,19 +434,19 @@ test(
     py,
     args: [files('tests/dseams/selftest_run_unittest.py')],
     env: _dseams_common_env,
-    depends: [dseams_core, dseams_lang] + _built_libs,
+    depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
     timeout: 120,
 )
 # Twelve run_unittest.py processes at once for ten rounds, with
 # MALLOC_PERTURB_ cycling through 0, 20, 139 and 255. They share
-# <build>/python-stage, as the two tests above do when meson runs them side
+# <build>/pydseams-stage, as the two tests above do when meson runs them side
 # by side.
 test(
     'python_dseams_stage_concurrency',
     py,
     args: [files('tests/dseams/stage_concurrency.py')],
     env: _dseams_common_env,
-    depends: [dseams_core, dseams_lang] + _built_libs,
+    depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
     timeout: 600,
 )
 
@@ -468,61 +469,41 @@ if not use_installed_engine
         args: [
             files('tests/dseams/run_unittest.py'),
             '--include',
-            'test_seams_package.py',
+            'test_native_trajectories.py',
             'test_doc_snippets.py',
         ],
         env: _dseams_env,
-        depends: [dseams_core, dseams_lang, seams_lang_lib],
-        timeout: 180,
-    )
-    # python_seams_ctypes: reads input/traj and include/seams.h from the checkout.
-    _ctypes_env = environment()
-    _ctypes_env.set('PYTHONPATH', meson.project_source_root() / 'src')
-    _ctypes_env.set('SEAMS_LIB', _seams_lib_path)
-    _ctypes_env.set('SEAMS_CORE_SRC', _engine_src)
-    test(
-        'python_seams_ctypes',
-        py,
-        args: [
-            '-m',
-            'pytest',
-            '-q',
-            '-p',
-            'no:cacheprovider',
-            '--noconftest',
-            meson.project_source_root() / 'tests' / 'dseams' / 'test_seams_package.py',
-            '--doctest-modules',
-            meson.project_source_root() / 'src' / 'seams',
-        ],
-        env: _ctypes_env,
-        depends: [seams_api_lib],
+        depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
         timeout: 180,
     )
 
-    # docs_api_python: ctypes reads input/ under the checkout.
-    _examples_env = environment()
-    _examples_env.set('SEAMS_CORE_SRC', _engine_src)
-    _examples_env.set('SEAMS_LIBDIR', _sub_libdir)
+    # docs_api_python: exercises pydseams and pydseams._native on checkout fixtures.
     test(
         'docs_api_python',
         py,
-        args: [files('examples/python/python_api.py'), _sub_libdir],
-        env: _examples_env,
-        depends: [seams_api_lib],
+        args: [
+            files('tests/dseams/run_unittest.py'),
+            '--script',
+            files('examples/python/python_api.py'),
+        ],
+        env: _dseams_env,
+        depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
         timeout: 60,
     )
 
-    # docs_minimal_python: genice_sI.lammpstrj and scripts/lammps_box.py.
+    # docs_minimal_python: reads genice_sI.lammpstrj via pydseams.
     test(
         'docs_minimal_python',
         py,
         args: [
+            files('tests/dseams/run_unittest.py'),
+            '--script',
             files('examples/python/minimal_py.py'),
+            '--',
             _engine_src / 'input' / 'traj' / 'genice_sI.lammpstrj',
-            _sub_libdir,
         ],
-        env: _examples_env,
-        depends: [seams_api_lib],
+        env: _dseams_env,
+        depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
         timeout: 60,
     )
 
@@ -580,6 +561,10 @@ if not use_installed_engine
             _cc_cmd[1],
         )
     endif
+    _science_env.set('DSEAMS_BUILD', meson.project_build_root())
+    _science_env.set('DSEAMS_SRC', meson.project_source_root())
+    _science_env.set('SEAMS_LIB', _seams_lib_path)
+    _science_env.set('SEAMS_LANG_LIB', _seams_lang_path)
     _science_env.set('SEAMS_CORE_SRC', _engine_src)
     _science_env.set('SEAMS_LIBDIR', _sub_libdir)
     _science_env.set(
@@ -590,12 +575,15 @@ if not use_installed_engine
         'docs_science_tutorials',
         py,
         args: [
+            files('tests/dseams/run_unittest.py'),
+            '--script',
             files('examples/python/science_tutorials.py'),
+            '--',
             _engine_src,
             meson.project_build_root() / 'subprojects' / 'seams-core',
         ],
         env: _science_env,
-        depends: [seams_api_lib],
+        depends: [yoda_module, dseams_core, dseams_lang] + _built_libs,
         timeout: 300,
     )
 endif

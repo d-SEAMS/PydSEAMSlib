@@ -389,7 +389,10 @@ python3.pkgs.buildPythonPackage {
     "--override-ini=pythonpath=tests/python"
     "tests/python"
     "tests/dseams/installed_package.py"
+    "tests/dseams/test_dseams.py"
     "tests/dseams/test_dseams_empty_frames.py"
+    "tests/dseams/test_frames_abi.py"
+    "tests/dseams/test_symmetry_native.py"
     "tests/dseams/docs/test_unwrap.py"
     "tests/dseams/docs/test_hbond_lifetime.py"
   ];

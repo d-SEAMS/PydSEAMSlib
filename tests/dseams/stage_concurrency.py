@@ -27,7 +27,7 @@ RUNNER_ARGV = [
     sys.executable,
     str(RUNNER),
     "--exclude",
-    "test_seams_package.py",
+    "test_native_trajectories.py",
     "test_doc_snippets.py",
 ]
 PERTURB = ("0", "20", "139", "255")

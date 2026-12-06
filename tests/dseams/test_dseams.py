@@ -13,7 +13,7 @@ except ImportError:
     Atoms = None
 
 from pydseams import _native as dseams
-from pydseams._native import CUTOFF, OVITO, PUBLISHED
+from pydseams._native import CUTOFF, MUTUAL, OVITO, PUBLISHED, _core
 
 
 def diamond(nrep=2):
@@ -42,10 +42,18 @@ class ApiTest(unittest.TestCase):
         dseams.set_num_threads(1)
         self.assertEqual(dseams.num_threads(), 1)
         self.assertTrue(dseams.version())
+        self.assertEqual(_core._abi(), 1)
+        self.assertGreaterEqual(_core._version_tuple()[0], 2)
         frame = dseams.Frame()
         frame.set_frame(pos, (length, length, length))
         self.assertEqual(frame.count(), pos.shape[0])
         self.assertTrue(np.all(frame.chill_plus()[0] == 0))
+        _, ovito_mutual = frame.chill_plus(3.5, MUTUAL, OVITO)
+        self.assertEqual(int(ovito_mutual[0]), pos.shape[0])
+        bar_values, bar_mean, _bar_median, bar_n_ice = frame._q6bar()
+        self.assertEqual(bar_n_ice, pos.shape[0])
+        self.assertGreater(bar_mean, 0.3)
+        self.assertEqual(bar_values.shape, (pos.shape[0],))
         fq4, fq6 = frame.q4q6()
         self.assertEqual(fq4.shape, (pos.shape[0],))
         self.assertGreater(float(fq6.mean()), 0.3)
@@ -123,6 +131,15 @@ class ApiTest(unittest.TestCase):
         box = np.array([0, 0, 0, length, length, length, 0.3, 0.0, 0.0])
         labels, _ = dseams.chill_plus(pos, box, rule=PUBLISHED)
         self.assertEqual(labels.shape, (len(pos),))
+
+    def test_bad_box_and_seeded_neighbours_rejected(self):
+        pos, length = diamond(1)
+        frame = dseams.Frame()
+        with self.assertRaises(ValueError):
+            frame.set_frame(pos, np.asarray([1.0, 2.0], dtype=np.float64))
+        frame.set_frame(pos, np.asarray([length, length, length], dtype=np.float64))
+        with self.assertRaises(RuntimeError):
+            frame.neighbours(3.5, 2)
 
 
 if __name__ == "__main__":

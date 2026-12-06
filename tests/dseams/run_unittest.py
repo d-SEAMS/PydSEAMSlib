@@ -95,7 +95,7 @@ if os.environ.get("DSEAMS_PY_READY") != "1":
             libs.append(libdir)
     env["LD_LIBRARY_PATH"] = os.pathsep.join(libs + [env.get("LD_LIBRARY_PATH", "")])
     env["PYTHONPATH"] = os.pathsep.join(
-        [str(stage), str(src / "src"), env.get("PYTHONPATH", "")]
+        part for part in (str(stage), env.get("PYTHONPATH", "")) if part
     )
     env["DSEAMS_PY_READY"] = "1"
     os.execve(sys.executable, [sys.executable, __file__, *sys.argv[1:]], env)
@@ -108,10 +108,14 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--include", nargs="*", default=[])
 parser.add_argument("--exclude", nargs="*", default=[])
 parser.add_argument("--script", type=Path)
+parser.add_argument("script_args", nargs=argparse.REMAINDER)
 args = parser.parse_args()
 
 if args.script is not None:
-    sys.argv = [str(args.script)]
+    extra = list(args.script_args)
+    if extra and extra[0] == "--":
+        extra = extra[1:]
+    sys.argv = [str(args.script), *extra]
     runpy.run_path(str(args.script), run_name="__main__")
     sys.exit(0)
 

@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from ase import Atoms
 
+import pydseams as ds
 from pydseams import _native as dseams
 from pydseams._native import frames, userframe
 
@@ -61,11 +62,23 @@ def test_nanobind_rejects_zero_atoms_and_an_unset_frame():
     with pytest.raises(RuntimeError, match="system has no frame"):
         frame.chill_plus()
     with pytest.raises(RuntimeError, match="system has no frame"):
+        frame._chill_plus_type()
+    with pytest.raises(RuntimeError, match="system has no frame"):
         frame.q4q6()
+    with pytest.raises(RuntimeError, match="system has no frame"):
+        frame._q6bar()
     with pytest.raises(RuntimeError, match="system has no frame"):
         frame.neighbours()
     with pytest.raises(RuntimeError, match="system has no frame"):
+        frame._knn()
+    with pytest.raises(RuntimeError, match="system has no frame"):
         frame.rings()
+    with pytest.raises(RuntimeError, match="system has no frame"):
+        frame._ring_cycles()
+    with pytest.raises(RuntimeError, match="system has no frame"):
+        frame._signature()
+    with pytest.raises(RuntimeError, match="system has no frame"):
+        frame._brine(np.zeros(0, dtype=np.int32))
     assert frame.count() == 0
     with pytest.raises(RuntimeError, match="frame has no atoms"):
         frame.set_frame(EMPTY, box)
@@ -120,6 +133,45 @@ def test_nanobind_isolated_atoms_are_water_with_no_neighbours():
     free_labels, free_counts = dseams.chill_plus(ISOLATED, BOX)
     assert np.array_equal(free_labels, labels)
     assert np.array_equal(free_counts, counts)
+
+    knn_off, knn_col = frame._knn(4, 3.5, 0, True)
+    _i32(knn_off, (4,))
+    assert knn_col.dtype == np.int32
+    knn_rows = [set(knn_col[int(knn_off[i]) : int(knn_off[i + 1])]) for i in range(3)]
+    assert knn_rows == [{1, 2}, {0, 2}, {0, 1}]
+
+    bar_values, bar_mean, bar_median, bar_n_ice = frame._q6bar(3.5)
+    assert bar_n_ice == 0 and bar_mean == 0.0 and bar_median == 0.0
+    _f64(bar_values, (3,))
+    assert np.all(bar_values == 0.0)
+    assert frame._ring_cycles(3.5) == []
+    assert frame._signature("512", 3.5) == (0, 0)
+
+    brine = frame._brine(np.zeros(3, dtype=np.int32), n_bins=4)
+    assert brine["found"] is False
+    _f64(brine["z_mid"], (4,))
+    _f64(brine["molality"], (4,))
+    _f64(brine["ice_fraction"], (4,))
+    assert brine["n_pockets"] == 0
+    assert brine["reservoir_waters"] == 3
+
+    pub = ds.from_arrays(ISOLATED, BOX)
+    assert pub.chill().water == 3
+    radii, g_r = pub.rdf(1, 1, cutoff=6.0, binwidth=1.5)
+    assert len(radii) == 4 and np.all(np.asarray(g_r) == 0.0)
+    running = pub.running_cn(1, 1, cutoff=6.0, binwidth=1.5)
+    assert np.all(np.asarray(running) == 0.0)
+    assert pub.cn(1, 1, cutoff=3.5, binwidth=3.5 / 4.0) == 0.0
+    density = pub.density(bins=4, axis="z")
+    assert len(density.centres) == 4 and len(density.rho) == 4
+    assert density.rho[0] == pytest.approx(3.0 / (30.0 * 30.0 * (30.0 / 4.0)))
+    assert np.all(np.asarray(density.rho[1:]) == 0.0)
+    ion_table = ds.parse_site_spec("8=cationHead,9=anion")
+    pairs = pub.pairs(ion_table)
+    assert pairs.n_cation == 0 and pairs.n_anion == 0
+    domain = pub.domain(ion_table, ds.SiteKind.cationHead, cutoff=3.5)
+    assert domain.n == 0 and domain.largest == 0 and domain.percolation == 0.0
+    assert pub.fingerprint(hops=2).key
 
 
 def _empty_userframe(path, text, **kwargs):

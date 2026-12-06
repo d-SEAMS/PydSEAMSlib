@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 # Copyright (c) d-SEAMS developers
-"""Eight-atom CHILL+ and q4/q6 through pydseams and libseams."""
+"""Eight-atom CHILL+, order, rings, cages, and readers through pydseams."""
 
-import ctypes
 import math
 import os
-import sys
+import tempfile
 from pathlib import Path
+
+import numpy as np
+
+import pydseams as ds
+from pydseams import _native as dseams
 
 
 def diamond():
@@ -21,16 +25,12 @@ def diamond():
 
 
 def via_pydseams(xyz, edge):
-    import numpy as np
-
-    import pydseams as ds
-
     pos = np.asarray(xyz, dtype=np.float64).reshape(8, 3)
     box = np.asarray([edge, edge, edge], dtype=np.float64)
     ds.set_num_threads(1)
     if ds.num_threads() != 1:
         raise SystemExit("dseams thread width")
-    frame = ds.from_arrays(pos, box)
+    frame = ds.from_arrays(pos, box, bonded="cutoff")
     counts = frame.chill_plus()
     q6 = frame.steinhardt(6)["ql"]
     if counts.cubic != 8 or frame.n_atoms != 8 or len(q6) != 8:
@@ -39,243 +39,62 @@ def via_pydseams(xyz, edge):
         raise SystemExit("dseams q6")
     print("python api ok pydseams", ds.__version__)
 
+    chill_counts = frame.chill()
+    order = frame.steinhardt(6)
+    q6bar_mean = float(np.mean(order["ql_bar"]))
+    if q6bar_mean <= 0.0:
+        raise SystemExit("native lechner-dellago")
+    print(f"python call q6bar {q6bar_mean:.12g}")
+    print(f"python call cubic {chill_counts.cubic}")
 
-def via_ctypes(libdir, xyz, edge):
-    name = "libseams.dylib" if sys.platform == "darwin" else "libseams.so"
-    lib = ctypes.CDLL(os.path.join(libdir, name))
-    lib.seams_version_string.restype = ctypes.c_char_p
-    lib.seams_set_num_threads.argtypes = [ctypes.c_int]
-    lib.seams_set_num_threads.restype = ctypes.c_int
-    lib.seams_get_num_threads.restype = ctypes.c_int
-    lib.seams_system_create.restype = ctypes.c_void_p
-    lib.seams_system_set_ortho.argtypes = [
-        ctypes.c_void_p,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.c_int,
-        ctypes.c_double,
-        ctypes.c_double,
-        ctypes.c_double,
-        ctypes.c_double,
-        ctypes.c_double,
-        ctypes.c_double,
-        ctypes.c_void_p,
-        ctypes.c_void_p,
-    ]
-    lib.seams_system_set_ortho.restype = ctypes.c_int
-    lib.seams_chill_plus.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.POINTER(ctypes.c_int),
-    ]
-    lib.seams_chill_plus.restype = ctypes.c_int
-    lib.seams_q4q6.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-    ]
-    lib.seams_q4q6.restype = ctypes.c_int
-    lib.seams_system_destroy.argtypes = [ctypes.c_void_p]
-    lib.seams_system_count.argtypes = [ctypes.c_void_p]
-    lib.seams_system_count.restype = ctypes.c_int
-    lib.seams_handle_error.argtypes = [ctypes.c_void_p]
-    lib.seams_handle_error.restype = ctypes.c_char_p
-    lib.seams_system_read.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_char_p,
-        ctypes.c_int,
-        ctypes.c_int,
-    ]
-    lib.seams_system_read.restype = ctypes.c_int
-    lib.seams_chill.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.c_size_t,
-        ctypes.POINTER(ctypes.c_int),
-    ]
-    lib.seams_chill.restype = ctypes.c_int
-    lib.seams_steinhardt.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.c_size_t,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.c_size_t,
-    ]
-    lib.seams_steinhardt.restype = ctypes.c_int
-    lib.seams_cages.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_void_p),
-    ]
-    lib.seams_cages.restype = ctypes.c_int
-    lib.seams_cages_counts.argtypes = [ctypes.c_void_p] + [
-        ctypes.POINTER(ctypes.c_int)
-    ] * 4
-    lib.seams_cages_counts.restype = ctypes.c_int
-    lib.seams_cages_destroy.argtypes = [ctypes.c_void_p]
-    lib.seams_signature_cages.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_char_p,
-        ctypes.POINTER(ctypes.c_size_t),
-        ctypes.POINTER(ctypes.c_size_t),
-    ]
-    lib.seams_signature_cages.restype = ctypes.c_int
-    lib.seams_neighbours_knn.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_int,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_void_p),
-    ]
-    lib.seams_neighbours_knn.restype = ctypes.c_int
-    lib.seams_neighbours_destroy.argtypes = [ctypes.c_void_p]
-    lib.seams_rdf.restype = ctypes.c_int
-    lib.seams_running_cn.restype = ctypes.c_int
-    lib.seams_coordination.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_double),
-    ]
-    lib.seams_coordination.restype = ctypes.c_int
-    lib.seams_hbonds.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_double,
-        ctypes.c_double,
-        ctypes.POINTER(ctypes.c_int),
-    ]
-    lib.seams_hbonds.restype = ctypes.c_int
-    lib.seams_density_axis.restype = ctypes.c_int
-    lib.seams_fingerprint.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_void_p),
-    ]
-    lib.seams_fingerprint.restype = ctypes.c_int
-    lib.seams_fingerprint_destroy.argtypes = [ctypes.c_void_p]
-    lib.seams_fingerprint_key.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_void_p,
-        ctypes.c_size_t,
-        ctypes.POINTER(ctypes.c_size_t),
-    ]
-    lib.seams_fingerprint_key.restype = ctypes.c_int
-    lib.seams_contact_pairs.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_char_p,
-        ctypes.POINTER(ctypes.c_size_t),
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.POINTER(ctypes.c_int),
-    ]
-    lib.seams_contact_pairs.restype = ctypes.c_int
-    lib.seams_domains.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_char_p,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.POINTER(ctypes.c_double),
-    ]
-    lib.seams_domains.restype = ctypes.c_int
-    lib.seams_prisms.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.c_size_t,
-    ]
-    lib.seams_prisms.restype = ctypes.c_int
-    lib.seams_monolayer.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_double,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.c_size_t,
-    ]
-    lib.seams_monolayer.restype = ctypes.c_int
-    lib.seams_rings_find.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_void_p),
-    ]
-    lib.seams_rings_find.restype = ctypes.c_int
-    lib.seams_rings_destroy.argtypes = [ctypes.c_void_p]
-    lib.seams_rings_vertices.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.c_size_t,
-        ctypes.POINTER(ctypes.c_size_t),
-    ]
-    lib.seams_rings_vertices.restype = ctypes.c_int
-    lib.seams_site_table.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_char_p,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.c_size_t,
-    ]
-    lib.seams_site_table.restype = ctypes.c_int
-    if lib.seams_set_num_threads(1) != 0 or lib.seams_get_num_threads() != 1:
-        raise SystemExit("ctypes thread width")
-    points = (ctypes.c_double * len(xyz))(*xyz)
-    labels = (ctypes.c_int * 8)()
-    counts = (ctypes.c_int * 9)()
-    q4 = (ctypes.c_double * 8)()
-    q6 = (ctypes.c_double * 8)()
-    sys_handle = lib.seams_system_create()
-    if (
-        lib.seams_system_set_ortho(
-            sys_handle, points, 8, 0, 0, 0, edge, edge, edge, None, None
-        )
-        != 0
-    ):
-        raise SystemExit("ctypes frame")
-    if lib.seams_chill_plus(sys_handle, 3.5, 0, 0, 0, labels, counts) != 0:
-        raise SystemExit("ctypes chill+")
-    if lib.seams_q4q6(sys_handle, 3.5, 0, q4, q6) != 0:
-        raise SystemExit("ctypes q4q6")
-    mean = sum(q6) / 8.0
-    if counts[0] != 8 or mean <= 0.3:
-        raise SystemExit("ctypes result")
-    exercise(lib, sys_handle)
-    lib.seams_system_destroy(sys_handle)
+    cages = frame.cages()
+    print(f"python call cages {cages.n_ih} {cages.n_ic} {cages.n_water} 0")
+
+    native = dseams.Frame()
+    native.set_frame(pos, box)
+    knn_off, _knn_col = native._knn(4, 3.5, 0, True)
+    if len(knn_off) != 9:
+        raise SystemExit("native knn")
+
+    cn = frame.cn(1, 1, cutoff=3.5, binwidth=3.5 / 8.0)
+    print(f"python call cn {cn:.12g}")
+
+    radii, rdf = frame.rdf(1, 1, cutoff=6.0, binwidth=6.0 / 8.0)
+    if len(radii) == 0 or len(rdf) != len(radii):
+        raise SystemExit("native rdf")
+    running = frame.running_cn(1, 1, cutoff=6.0, binwidth=6.0 / 8.0)
+    if len(running) == 0:
+        raise SystemExit("native running_cn")
+    density = frame.density(bins=4, axis="z")
+    if len(density.centres) != 4 or len(density.rho) != 4:
+        raise SystemExit("native density")
+
+    fp = frame.fingerprint(hops=2)
+    if not fp.key:
+        raise SystemExit("native fingerprint key")
+
+    cation_table = ds.parse_site_spec("1=cationHead")
+    pairs = frame.pairs(cation_table)
+    if pairs.n_cation != 8 or pairs.n_anion != 0:
+        raise SystemExit("native pairs")
+
+    water_table = ds.parse_site_spec("1=waterO")
+    domain = frame.domain(water_table, ds.SiteKind.waterO, cutoff=3.5)
+    if domain.n != 8 or domain.largest <= 0:
+        raise SystemExit("native domains")
+
+    prisms = frame.prism_counts(max_depth=6)
+    if not isinstance(prisms, dict) or 6 not in prisms:
+        raise SystemExit("native prisms")
+    with tempfile.TemporaryDirectory() as tmp:
+        sheet = frame.monolayer_rings(tmp, sheet_area=100.0, max_depth=6)
+        print(f"python call sheet {sheet.get(6, {}).get('count', 0)}")
+
+    cycles = native._ring_cycles(3.5, 0, dseams.CUTOFF, 6)
+    if not cycles or len(cycles[0]) <= 0:
+        raise SystemExit("native ring vertices")
+    print(f"python call vert {len(cycles[0])} {cycles[0][0]}")
+
     root = Path(
         os.environ.get(
             "SEAMS_CORE_SRC",
@@ -290,183 +109,28 @@ def via_ctypes(libdir, xyz, edge):
         "input/traj/genice_sH.lammpstrj": (136, 1),
     }
     for rel, (count, filt) in expect.items():
-        got = read_count(lib, str(root / rel), filt)
+        path = root / rel
+        if rel.endswith(".con") and not ds.has_readcon():
+            continue
+        loader = dseams.Frame()
+        got = loader._read(os.fsencode(path), 1, filt)
         if count is not None and got != count:
-            raise SystemExit(f"ctypes read {rel} {got}")
+            raise SystemExit(f"native read {rel} {got}")
         if got <= 0:
-            raise SystemExit(f"ctypes read empty {rel}")
-    guest = lib.seams_system_create()
-    guest_path = str(root / "input/traj/genice_sI.lammpstrj").encode()
-    if lib.seams_system_read(guest, guest_path, 1, 1) != 0:
-        fail(lib, guest, "sI")
-    n_cages = ctypes.c_size_t()
-    n_atoms = ctypes.c_size_t()
-    if lib.seams_signature_cages(guest, 3.5, 0, 0, b"512", n_cages, n_atoms) != 0:
-        fail(lib, guest, "signature")
-    if n_cages.value != 2 or n_atoms.value != 40:
-        raise SystemExit(f"ctypes signature {n_cages.value} {n_atoms.value}")
-    print(f"python call sig {n_cages.value} {n_atoms.value}")
-    lib.seams_system_destroy(guest)
-    print("python api ok ctypes", lib.seams_version_string().decode())
+            raise SystemExit(f"native read empty {rel}")
 
-
-def fail(lib, handle, label):
-    text = lib.seams_handle_error(handle)
-    detail = text.decode() if text else ""
-    raise SystemExit(f"ctypes {label} {detail}")
-
-
-def exercise(lib, sys_handle):
-    labels = (ctypes.c_int * 8)()
-    counts = (ctypes.c_int * 9)()
-    if lib.seams_chill(sys_handle, 3.5, 0, 0, 0, labels, 8, counts) != 0:
-        fail(lib, sys_handle, "chill")
-    ql = (ctypes.c_double * 8)()
-    bar = (ctypes.c_double * 8)()
-    if lib.seams_steinhardt(sys_handle, 3.5, 0, 6, ql, 8, bar, 8) != 0:
-        fail(lib, sys_handle, "steinhardt")
-    if sum(bar) / 8.0 <= 0.0:
-        raise SystemExit("ctypes lechner-dellago")
-    print(f"python call q6bar {sum(bar) / 8.0:.12g}")
-    print(f"python call cubic {counts[0]}")
-    cages = ctypes.c_void_p()
-    if lib.seams_cages(sys_handle, 3.5, 0, 2, 4, 0, ctypes.byref(cages)) != 0:
-        fail(lib, sys_handle, "cages")
-    n_hex = ctypes.c_int()
-    n_cubic = ctypes.c_int()
-    n_water = ctypes.c_int()
-    n_both = ctypes.c_int()
-    if lib.seams_cages_counts(cages, n_hex, n_cubic, n_water, n_both) != 0:
-        fail(lib, cages, "cage counts")
-    print(
-        f"python call cages {n_hex.value} {n_cubic.value} {n_water.value} {n_both.value}"
-    )
-    lib.seams_cages_destroy(cages)
-    knn = ctypes.c_void_p()
-    if lib.seams_neighbours_knn(sys_handle, 4, 3.5, 0, 1, ctypes.byref(knn)) != 0:
-        fail(lib, sys_handle, "knn")
-    lib.seams_neighbours_destroy(knn)
-    cn = ctypes.c_double()
-    if lib.seams_coordination(sys_handle, 3.5, 8, 0, 0, cn) != 0:
-        fail(lib, sys_handle, "coordination")
-    print(f"python call cn {cn.value:.12g}")
-    n_bonds = ctypes.c_int()
-    if lib.seams_hbonds(sys_handle, 3.5, 1, 2, 2.42, 30.0, n_bonds) != 0:
-        fail(lib, sys_handle, "hbonds")
-    print(f"python call hbond {n_bonds.value}")
-    n_out = ctypes.c_size_t()
-    r = (ctypes.c_double * 16)()
-    g = (ctypes.c_double * 16)()
-    lib.seams_rdf.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.c_void_p,
-        ctypes.c_size_t,
-        ctypes.POINTER(ctypes.c_size_t),
-        ctypes.POINTER(ctypes.c_double),
-    ]
-    volume = ctypes.c_double()
-    if lib.seams_rdf(sys_handle, 6.0, 8, 0, 0, r, g, None, 16, n_out, volume) != 0:
-        fail(lib, sys_handle, "rdf")
-    lib.seams_running_cn.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.c_size_t,
-        ctypes.POINTER(ctypes.c_size_t),
-    ]
-    if lib.seams_running_cn(sys_handle, 6.0, 8, 0, 0, r, g, 16, n_out) != 0:
-        fail(lib, sys_handle, "running_cn")
-    z = (ctypes.c_double * 8)()
-    rho = (ctypes.c_double * 8)()
-    lib.seams_density_axis.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.c_size_t,
-        ctypes.POINTER(ctypes.c_size_t),
-    ]
-    if lib.seams_density_axis(sys_handle, 0, 4, 2, z, rho, 8, n_out) != 0:
-        fail(lib, sys_handle, "density")
-    fp = ctypes.c_void_p()
-    if lib.seams_fingerprint(sys_handle, 3.5, 0, 4, 0, 2, 0, ctypes.byref(fp)) != 0:
-        fail(lib, sys_handle, "fingerprint")
-    if lib.seams_fingerprint_key(fp, None, 0, n_out) != 0 or n_out.value <= 0:
-        fail(lib, fp, "fingerprint key")
-    lib.seams_fingerprint_destroy(fp)
-    n_pairs = ctypes.c_size_t()
-    n_cation = ctypes.c_int()
-    n_anion = ctypes.c_int()
-    if (
-        lib.seams_contact_pairs(sys_handle, b"1=cationHead", n_pairs, n_cation, n_anion)
-        != 0
-    ):
-        fail(lib, sys_handle, "pairs")
-    n_subset = ctypes.c_int()
-    largest = ctypes.c_int()
-    percolation = ctypes.c_double()
-    if (
-        lib.seams_domains(
-            sys_handle, 3.5, b"1=waterO", 0, n_subset, largest, percolation
-        )
-        != 0
-    ):
-        fail(lib, sys_handle, "domains")
-    perfect = (ctypes.c_int * 7)()
-    imperfect = (ctypes.c_int * 7)()
-    if lib.seams_prisms(sys_handle, 3.5, 0, perfect, imperfect, 7) != 0:
-        fail(lib, sys_handle, "prisms")
-    sheet = (ctypes.c_int * 7)()
-    if lib.seams_monolayer(sys_handle, 3.5, 0, 6, 100.0, sheet, 7) != 0:
-        fail(lib, sys_handle, "monolayer")
-    print(f"python call sheet {sheet[6]}")
-    rings = ctypes.c_void_p()
-    if lib.seams_rings_find(sys_handle, 3.5, 0, 0, 6, ctypes.byref(rings)) != 0:
-        fail(lib, sys_handle, "rings")
-    atoms = (ctypes.c_int * 12)()
-    if lib.seams_rings_vertices(rings, 0, atoms, 12, n_out) != 0 or n_out.value <= 0:
-        fail(lib, rings, "vertices")
-    print(f"python call vert {n_out.value} {atoms[0]}")
-    lib.seams_rings_destroy(rings)
-    kinds = (ctypes.c_int * 8)()
-    if lib.seams_site_table(sys_handle, b"1=waterO", kinds, 8) != 0:
-        fail(lib, sys_handle, "site")
-
-
-def read_count(lib, path, type_filter):
-    handle = lib.seams_system_create()
-    code = lib.seams_system_read(handle, path.encode(), 1, type_filter)
-    if code != 0:
-        fail(lib, handle, path)
-    count = lib.seams_system_count(handle)
-    lib.seams_system_destroy(handle)
-    return count
+    guest = dseams.Frame()
+    guest._read(os.fsencode(root / "input/traj/genice_sI.lammpstrj"), 1, 1)
+    n_cages, n_atoms = guest._signature("512", 3.5, 0, dseams.CUTOFF)
+    if n_cages != 2 or n_atoms != 40:
+        raise SystemExit(f"native signature {n_cages} {n_atoms}")
+    print(f"python call sig {n_cages} {n_atoms}")
+    print("python api ok native", dseams.version())
 
 
 def main():
     xyz, edge = diamond()
-    loaded = False
-    try:
-        via_pydseams(xyz, edge)
-        loaded = True
-    except ImportError:
-        loaded = False
-    if len(sys.argv) >= 2:
-        via_ctypes(sys.argv[1], xyz, edge)
-    elif not loaded:
-        raise SystemExit("pass the directory that holds libseams")
+    via_pydseams(xyz, edge)
 
 
 if __name__ == "__main__":

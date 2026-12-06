@@ -2,10 +2,12 @@
 // Nanobind front. Arrays are the caller's buffers; the C API reads them in place.
 
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <seams.h>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <nanobind/nanobind.h>
@@ -13,6 +15,31 @@
 #include <nanobind/stl/array.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/vector.h>
+
+extern "C" {
+int seams_symmetry_match(const double *points,
+                         int n,
+                         int *template_id,
+                         double *rmsd,
+                         double *hausdorff,
+                         double *rotation9,
+                         double *translation3,
+                         int *permutation);
+int seams_symmetry_point_group(
+    const double *points, int n, double sym_thr, char *symbol, int symbol_len, int *n_operations);
+int seams_symmetry_space_group(const double *lattice9,
+                               const double *cartesian,
+                               int n,
+                               double symprec,
+                               int *number,
+                               char *symbol,
+                               int symbol_len);
+int seams_symmetry_template(int id, double *points, int cap, int *n_out);
+int seams_symmetry_crystal(int which, double *lattice9, double *xyz, int cap, int *n_out);
+int seams_symmetry_backend(char *name, int name_len);
+int seams_symmetry_classify_tol(
+    const double *xyz, int n, const double *lattice9, double shell_rmsd, int *labels);
+}
 
 namespace nb = nanobind;
 
@@ -28,7 +55,8 @@ void check(seams_status code) {
     throw std::runtime_error(std::string(seams_status_string(code)) + ": " + seams_last_error());
 }
 
-void box_of(const nb::ndarray<nb::numpy, double, nb::ndim<1>, nb::c_contig> &box, double out[9]) {
+template <typename BoxArray>
+void box_of(const BoxArray &box, double out[9]) {
     for (int i = 0; i < 9; ++i) {
         out[i] = 0.0;
     }
@@ -110,6 +138,159 @@ NB_MODULE(_core, m) {
     m.def("version", []() { return std::string(seams_version_string()); });
     m.def("set_num_threads", [](int n) { check(seams_set_num_threads(n)); });
     m.def("num_threads", []() { return seams_get_num_threads(); });
+    m.def("_abi", []() { return seams_abi(); });
+    m.def("_version_tuple", []() {
+        return nb::make_tuple(seams_version_major(), seams_version_minor(), seams_version_patch());
+    });
+    m.def("_path_nframes", [](const nb::bytes &path) {
+        size_t n = 0;
+        check(seams_path_nframes(path.c_str(), &n));
+        return n;
+    });
+
+    m.def("_symmetry_backend", []() {
+        char buf[32] = {};
+        if (seams_symmetry_backend(buf, static_cast<int>(sizeof(buf))) != 0) {
+            throw std::runtime_error("symmetry backend query failed");
+        }
+        return std::string(buf);
+    });
+    m.def("_symmetry_template", [](int ident) {
+        int count = 0;
+        if (seams_symmetry_template(ident, nullptr, 0, &count) != 0) {
+            throw std::runtime_error("unknown template");
+        }
+        auto *buf = new double[static_cast<std::size_t>(count) * 3];
+        if (seams_symmetry_template(ident, buf, count, &count) != 0) {
+            delete[] buf;
+            throw std::runtime_error("template copy failed");
+        }
+        nb::capsule owner(buf, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        return nb::ndarray<nb::numpy, double>(buf, {static_cast<std::size_t>(count), 3}, owner);
+    });
+    m.def("_symmetry_match", [](const Array<const double, 2> &points) {
+        if (points.shape(1) != 3) {
+            throw std::invalid_argument("points must be n x 3");
+        }
+        const int n = static_cast<int>(points.shape(0));
+        int ident = -1;
+        double rmsd = 0.0;
+        double haus = 0.0;
+        auto *rot = new double[9];
+        auto *trans = new double[3];
+        auto *perm = new int[static_cast<std::size_t>(n > 0 ? n : 1)];
+        const int code
+            = seams_symmetry_match(points.data(), n, &ident, &rmsd, &haus, rot, trans, perm);
+        if (code != 0) {
+            delete[] rot;
+            delete[] trans;
+            delete[] perm;
+            throw std::runtime_error("symmetry match failed");
+        }
+        nb::capsule orot(rot, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        nb::capsule otrans(trans, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        nb::capsule operm(perm, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+        return nb::make_tuple(
+            ident,
+            rmsd,
+            haus,
+            nb::ndarray<nb::numpy, double>(rot, {3, 3}, orot),
+            nb::ndarray<nb::numpy, double>(trans, {3}, otrans),
+            nb::ndarray<nb::numpy, int>(perm, {static_cast<std::size_t>(n)}, operm));
+    });
+    m.def(
+        "_symmetry_point_group",
+        [](const Array<const double, 2> &points, double sym_thr) -> nb::object {
+            if (points.shape(1) != 3) {
+                throw std::invalid_argument("points must be n x 3");
+            }
+            char symbol[16] = {};
+            int nops = 0;
+            const int code = seams_symmetry_point_group(points.data(),
+                                                        static_cast<int>(points.shape(0)),
+                                                        sym_thr,
+                                                        symbol,
+                                                        static_cast<int>(sizeof(symbol)),
+                                                        &nops);
+            if (code == 2) {
+                return nb::none();
+            }
+            if (code != 0) {
+                throw std::runtime_error("point group failed");
+            }
+            return nb::make_tuple(std::string(symbol), nops);
+        },
+        nb::arg("points"),
+        nb::arg("sym_thr") = 0.05);
+    m.def(
+        "_symmetry_space_group",
+        [](const Array<const double, 2> &lattice,
+           const Array<const double, 2> &cartesian,
+           double symprec) -> nb::object {
+            if (lattice.shape(0) != 3 || lattice.shape(1) != 3 || cartesian.shape(1) != 3) {
+                throw std::invalid_argument("lattice must be 3 x 3 and cartesian n x 3");
+            }
+            int number = 0;
+            char symbol[16] = {};
+            const int code = seams_symmetry_space_group(lattice.data(),
+                                                        cartesian.data(),
+                                                        static_cast<int>(cartesian.shape(0)),
+                                                        symprec,
+                                                        &number,
+                                                        symbol,
+                                                        static_cast<int>(sizeof(symbol)));
+            if (code == 2) {
+                return nb::none();
+            }
+            if (code != 0) {
+                throw std::runtime_error("space group failed");
+            }
+            return nb::make_tuple(number, std::string(symbol));
+        },
+        nb::arg("lattice"),
+        nb::arg("cartesian"),
+        nb::arg("symprec") = 1e-3);
+    m.def("_symmetry_crystal", [](int which) {
+        auto *lattice = new double[9];
+        int count = 0;
+        if (seams_symmetry_crystal(which, lattice, nullptr, 0, &count) != 0) {
+            delete[] lattice;
+            throw std::runtime_error("crystal query failed");
+        }
+        auto *xyz = new double[static_cast<std::size_t>(count) * 3];
+        if (seams_symmetry_crystal(which, lattice, xyz, count, &count) != 0) {
+            delete[] lattice;
+            delete[] xyz;
+            throw std::runtime_error("crystal copy failed");
+        }
+        nb::capsule olat(lattice, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        nb::capsule oxyz(xyz, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        return nb::make_tuple(
+            nb::ndarray<nb::numpy, double>(lattice, {3, 3}, olat),
+            nb::ndarray<nb::numpy, double>(xyz, {static_cast<std::size_t>(count), 3}, oxyz));
+    });
+    m.def(
+        "_symmetry_classify",
+        [](const Array<const double, 2> &cartesian,
+           const Array<const double, 2> &lattice,
+           double shell_rmsd) {
+            if (lattice.shape(0) != 3 || lattice.shape(1) != 3 || cartesian.shape(1) != 3) {
+                throw std::invalid_argument("lattice must be 3 x 3 and cartesian n x 3");
+            }
+            const int n = static_cast<int>(cartesian.shape(0));
+            auto *labels = new int[static_cast<std::size_t>(n > 0 ? n : 1)];
+            if (seams_symmetry_classify_tol(
+                    cartesian.data(), n, lattice.data(), shell_rmsd, labels)
+                != 0) {
+                delete[] labels;
+                throw std::runtime_error("classify failed");
+            }
+            nb::capsule owner(labels, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+            return nb::ndarray<nb::numpy, int>(labels, {static_cast<std::size_t>(n)}, owner);
+        },
+        nb::arg("cartesian"),
+        nb::arg("lattice"),
+        nb::arg("shell_rmsd") = 0.12);
 
     nb::class_<HbondLifetimeAccumulator>(m, "HbondLifetimeAccumulator")
         .def(nb::init<size_t, size_t, double, bool>())
@@ -316,6 +497,250 @@ NB_MODULE(_core, m) {
             },
             nb::arg("cutoff") = 3.5,
             nb::arg("graph") = 0)
+        .def(
+            "_set_frame_typed",
+            [](Frame &frame,
+               const Array<const double, 2> &pos,
+               const Array<const double, 1> &box,
+               const Array<const int, 1> &types) {
+                if (pos.shape(1) != 3) {
+                    throw std::invalid_argument("positions are N by 3");
+                }
+                if (types.shape(0) != pos.shape(0)) {
+                    throw std::invalid_argument("types must match positions");
+                }
+                double box9[9];
+                box_of(box, box9);
+                check(seams_system_set_frame(frame.sys,
+                                             pos.data(),
+                                             static_cast<int>(pos.shape(0)),
+                                             box9,
+                                             types.data(),
+                                             nullptr));
+            },
+            nb::arg("positions"),
+            nb::arg("box"),
+            nb::arg("types"))
+        .def(
+            "_read",
+            [](Frame &frame, const nb::bytes &path, int frame_index, int type_filter) {
+                check(seams_system_read(frame.sys, path.c_str(), frame_index, type_filter));
+                return seams_system_count(frame.sys);
+            },
+            nb::arg("path"),
+            nb::arg("frame") = 1,
+            nb::arg("type_filter") = -1)
+        .def(
+            "_chill_plus_type",
+            [](Frame &frame, double cutoff, int atom_type, int graph, int rule) {
+                const int n = seams_system_count(frame.sys);
+                auto *labels = new int[static_cast<std::size_t>(n > 0 ? n : 1)];
+                int counts[9];
+                try {
+                    check(seams_chill_plus(
+                        frame.sys, cutoff, atom_type, graph, rule, labels, counts));
+                } catch (...) {
+                    delete[] labels;
+                    throw;
+                }
+                nb::capsule owner(labels,
+                                  [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                auto *copy = new int[9];
+                for (int i = 0; i < 9; ++i) {
+                    copy[i] = counts[i];
+                }
+                nb::capsule cowner(copy, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                return nb::make_tuple(
+                    nb::ndarray<nb::numpy, int>(labels, {static_cast<std::size_t>(n)}, owner),
+                    nb::ndarray<nb::numpy, int>(copy, {9}, cowner));
+            },
+            nb::arg("cutoff") = 3.5,
+            nb::arg("atom_type") = 0,
+            nb::arg("graph") = 0,
+            nb::arg("rule") = 0)
+        .def(
+            "_q6bar",
+            [](Frame &frame, double cutoff, int atom_type, double ice_cut) {
+                const int n = seams_system_count(frame.sys);
+                auto *values = new double[static_cast<std::size_t>(n > 0 ? n : 1)];
+                double mean = 0.0;
+                double median = 0.0;
+                int n_ice = 0;
+                try {
+                    check(seams_q6bar(frame.sys,
+                                      cutoff,
+                                      atom_type,
+                                      ice_cut,
+                                      values,
+                                      static_cast<std::size_t>(n),
+                                      &mean,
+                                      &median,
+                                      &n_ice));
+                } catch (...) {
+                    delete[] values;
+                    throw;
+                }
+                nb::capsule owner(values,
+                                  [](void *p) noexcept { delete[] static_cast<double *>(p); });
+                return nb::make_tuple(
+                    nb::ndarray<nb::numpy, double>(values, {static_cast<std::size_t>(n)}, owner),
+                    mean,
+                    median,
+                    n_ice);
+            },
+            nb::arg("cutoff") = 3.5,
+            nb::arg("atom_type") = 0,
+            nb::arg("ice_cut") = 0.36)
+        .def(
+            "_knn",
+            [](Frame &frame, int k, double cutoff, int atom_type, bool mutual) {
+                seams_neighbours *nb = nullptr;
+                check(seams_neighbours_knn(frame.sys, k, cutoff, atom_type, mutual ? 1 : 0, &nb));
+                std::size_t n_offsets = 0;
+                std::size_t nnz = 0;
+                seams_status status
+                    = seams_neighbours_copy(nb, nullptr, 0, &n_offsets, nullptr, 0, &nnz);
+                if (status != SEAMS_OK) {
+                    seams_neighbours_destroy(nb);
+                    check(status);
+                }
+                auto *off = new int[n_offsets];
+                auto *col = new int[nnz > 0 ? nnz : 1];
+                status = seams_neighbours_copy(nb, off, n_offsets, &n_offsets, col, nnz, &nnz);
+                seams_neighbours_destroy(nb);
+                if (status != SEAMS_OK) {
+                    delete[] off;
+                    delete[] col;
+                    check(status);
+                }
+                nb::capsule oo(off, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                nb::capsule oc(col, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                return nb::make_tuple(nb::ndarray<nb::numpy, int>(off, {n_offsets}, oo),
+                                      nb::ndarray<nb::numpy, int>(col, {nnz}, oc));
+            },
+            nb::arg("k") = 4,
+            nb::arg("cutoff") = 3.5,
+            nb::arg("atom_type") = 0,
+            nb::arg("mutual") = true)
+        .def(
+            "_ring_cycles",
+            [](Frame &frame, double cutoff, int atom_type, int graph, int max_depth) {
+                seams_rings *rings = nullptr;
+                check(seams_rings_find(frame.sys, cutoff, atom_type, graph, max_depth, &rings));
+                const int nr = seams_rings_count(rings);
+                std::vector<std::vector<int>> cycles;
+                cycles.reserve(static_cast<std::size_t>(nr > 0 ? nr : 0));
+                try {
+                    for (int idx = 0; idx < nr; ++idx) {
+                        std::size_t len = 0;
+                        check(seams_rings_vertices(rings, idx, nullptr, 0, &len));
+                        std::vector<int> verts(len);
+                        if (len > 0) {
+                            check(seams_rings_vertices(rings, idx, verts.data(), len, &len));
+                        }
+                        cycles.push_back(std::move(verts));
+                    }
+                } catch (...) {
+                    seams_rings_destroy(rings);
+                    throw;
+                }
+                seams_rings_destroy(rings);
+                return cycles;
+            },
+            nb::arg("cutoff") = 3.5,
+            nb::arg("atom_type") = 0,
+            nb::arg("graph") = 0,
+            nb::arg("max_depth") = 6)
+        .def(
+            "_signature",
+            [](Frame &frame, const std::string &spec, double cutoff, int atom_type, int graph) {
+                std::size_t n_cages = 0;
+                std::size_t n_atoms = 0;
+                check(seams_cages_signature(
+                    frame.sys, cutoff, atom_type, graph, spec.c_str(), &n_cages, &n_atoms));
+                return nb::make_tuple(n_cages, n_atoms);
+            },
+            nb::arg("spec") = "512",
+            nb::arg("cutoff") = 3.5,
+            nb::arg("atom_type") = 0,
+            nb::arg("graph") = 0)
+        .def(
+            "_brine",
+            [](Frame &frame,
+               const Array<const int, 1> &ice,
+               int water_type,
+               int ion_type,
+               int n_bins,
+               int axis) {
+                seams_brine *raw = nullptr;
+                check(seams_brine_analyse(frame.sys,
+                                          ice.data(),
+                                          ice.shape(0),
+                                          water_type,
+                                          ion_type,
+                                          n_bins,
+                                          axis,
+                                          &raw));
+                std::unique_ptr<seams_brine, decltype(&seams_brine_destroy)> front(
+                    raw, seams_brine_destroy);
+                double z_enter = 0.0;
+                double z_exit = 0.0;
+                double thickness = 0.0;
+                int found = 0;
+                check(seams_brine_fronts(front.get(), &z_enter, &z_exit, &thickness, &found));
+                double c_ice = 0.0;
+                double c_liquid = 0.0;
+                double k_val = 0.0;
+                int defined = 0;
+                check(seams_brine_rejection(front.get(), &c_ice, &c_liquid, &k_val, &defined));
+                std::size_t bins = 0;
+                check(seams_brine_profile(front.get(), nullptr, nullptr, nullptr, 0, &bins));
+                auto *z_mid = new double[bins > 0 ? bins : 1];
+                auto *mol = new double[bins > 0 ? bins : 1];
+                auto *ice_frac = new double[bins > 0 ? bins : 1];
+                try {
+                    check(seams_brine_profile(front.get(), z_mid, mol, ice_frac, bins, &bins));
+                } catch (...) {
+                    delete[] z_mid;
+                    delete[] mol;
+                    delete[] ice_frac;
+                    throw;
+                }
+                int n_pockets = 0;
+                int reservoir_waters = 0;
+                try {
+                    check(seams_brine_pockets(front.get(), &n_pockets, &reservoir_waters));
+                } catch (...) {
+                    delete[] z_mid;
+                    delete[] mol;
+                    delete[] ice_frac;
+                    throw;
+                }
+                nb::capsule oz(z_mid, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+                nb::capsule om(mol, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+                nb::capsule oi(ice_frac,
+                               [](void *p) noexcept { delete[] static_cast<double *>(p); });
+                nb::dict out;
+                out["z_enter"] = z_enter;
+                out["z_exit"] = z_exit;
+                out["thickness"] = thickness;
+                out["found"] = found != 0;
+                out["c_ice"] = c_ice;
+                out["c_liquid"] = c_liquid;
+                out["k"] = k_val;
+                out["defined"] = defined != 0;
+                out["z_mid"] = nb::ndarray<nb::numpy, double>(z_mid, {bins}, oz);
+                out["molality"] = nb::ndarray<nb::numpy, double>(mol, {bins}, om);
+                out["ice_fraction"] = nb::ndarray<nb::numpy, double>(ice_frac, {bins}, oi);
+                out["n_pockets"] = n_pockets;
+                out["reservoir_waters"] = reservoir_waters;
+                return out;
+            },
+            nb::arg("ice"),
+            nb::arg("water_type") = 0,
+            nb::arg("ion_type") = 0,
+            nb::arg("n_bins") = 0,
+            nb::arg("axis") = 2)
         .def(
             "rings",
             [](Frame &frame, double cutoff, int max_depth) {

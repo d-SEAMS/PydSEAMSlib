@@ -10,8 +10,7 @@ this repository.
 | --- | --- |
 | `src/pydseams/`, `src/bindings.cpp` | The public `pydseams` package and its private nanobind module `_yoda` over `libyodaLib` |
 | `src/pydseams/_native/` | Private adapters to `libseams` and `libseams_lang` |
-| `src/seams/` | The ctypes package over `libseams`; not installed by the wheel |
-| `examples/python/`, `examples/ctypes/` | Programs the docs include and `meson test` runs |
+| `examples/python/` | Programs the docs include and `meson test` runs |
 | `tests/python/` | Public Python interface and compiled engine tests |
 | `tests/dseams/` | Private backend contract tests, installed package checks, and runnable documentation examples |
 | `docs/orgmode/` | Documentation source; `docs/export.el` writes the reStructuredText under `docs/source/` |

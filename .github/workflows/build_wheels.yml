@@ -125,6 +125,8 @@ jobs:
             --rootdir "$GITHUB_WORKSPACE" \
             "$GITHUB_WORKSPACE/tests/dseams/test_dseams.py" \
             "$GITHUB_WORKSPACE/tests/dseams/test_dseams_empty_frames.py" \
+            "$GITHUB_WORKSPACE/tests/dseams/test_frames_abi.py" \
+            "$GITHUB_WORKSPACE/tests/dseams/test_symmetry_native.py" \
             "$GITHUB_WORKSPACE/tests/dseams/test_chill_plus.py" \
             "$GITHUB_WORKSPACE/tests/dseams/test_q4_q6_chill.py" \
             "$GITHUB_WORKSPACE/tests/dseams/test_reference_signatures.py" \

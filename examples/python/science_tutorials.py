@@ -17,7 +17,6 @@ Figures go to SEAMS_FIGURES, else ROOT/docs/source/science/figures.
 
 from __future__ import annotations
 
-import ctypes
 import hashlib
 import math
 import os
@@ -29,6 +28,8 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
+
+from pydseams import _native as dseams
 
 ENGINE = Path(
     os.environ.get(
@@ -65,82 +66,8 @@ SKIP = (
 )
 
 
-def _lib(libdir: Path):
-    lib = ctypes.CDLL(str(libdir / LIBSEAMS))
-    lib.seams_system_create.restype = ctypes.c_void_p
-    lib.seams_system_destroy.argtypes = [ctypes.c_void_p]
-    lib.seams_system_read.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_char_p,
-        ctypes.c_int,
-        ctypes.c_int,
-    ]
-    lib.seams_system_read.restype = ctypes.c_int
-    lib.seams_system_count.argtypes = [ctypes.c_void_p]
-    lib.seams_system_count.restype = ctypes.c_int
-    lib.seams_system_set_frame.argtypes = [
-        ctypes.c_void_p,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.c_void_p,
-    ]
-    lib.seams_system_set_frame.restype = ctypes.c_int
-    lib.seams_chill_plus.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.POINTER(ctypes.c_int),
-    ]
-    lib.seams_chill_plus.restype = ctypes.c_int
-    lib.seams_cages_signature.argtypes = [
-        ctypes.c_void_p,
-        ctypes.c_double,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_char_p,
-        ctypes.POINTER(ctypes.c_size_t),
-        ctypes.POINTER(ctypes.c_size_t),
-    ]
-    lib.seams_cages_signature.restype = ctypes.c_int
-    lib.seams_brine_analyse.argtypes = [
-        ctypes.c_void_p,
-        ctypes.POINTER(ctypes.c_int),
-        ctypes.c_size_t,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.c_int,
-        ctypes.POINTER(ctypes.c_void_p),
-    ]
-    lib.seams_brine_analyse.restype = ctypes.c_int
-    lib.seams_brine_destroy.argtypes = [ctypes.c_void_p]
-    lib.seams_brine_fronts.argtypes = [
-        ctypes.c_void_p,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_int),
-    ]
-    lib.seams_brine_fronts.restype = ctypes.c_int
-    lib.seams_brine_rejection.argtypes = [
-        ctypes.c_void_p,
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_double),
-        ctypes.POINTER(ctypes.c_int),
-    ]
-    lib.seams_brine_rejection.restype = ctypes.c_int
-    lib.seams_last_error.restype = ctypes.c_char_p
-    lib.seams_set_num_threads.argtypes = [ctypes.c_int]
-    lib.seams_set_num_threads.restype = ctypes.c_int
-    if lib.seams_set_num_threads(1) != 0:
-        raise SystemExit("threads")
-    return lib
+def _init_threads():
+    dseams.set_num_threads(1)
 
 
 def read_dump(path: Path):
@@ -158,17 +85,11 @@ def read_dump(path: Path):
     return np.asarray(pos, dtype=float)
 
 
-def chill_file(lib, path: Path):
-    system = lib.seams_system_create()
-    if lib.seams_system_read(system, str(path).encode(), 1, -1) != 0:
-        raise SystemExit(lib.seams_last_error())
-    count = lib.seams_system_count(system)
-    labels = (ctypes.c_int * count)()
-    counts = (ctypes.c_int * 9)()
-    if lib.seams_chill_plus(system, 3.5, 0, 0, 0, labels, counts) != 0:
-        raise SystemExit(lib.seams_last_error())
-    lib.seams_system_destroy(system)
-    return np.asarray(list(labels), dtype=int), [int(counts[i]) for i in range(9)]
+def chill_file(path: Path):
+    frame = dseams.Frame()
+    frame._read(os.fsencode(path), 1, -1)
+    labels, counts = frame.chill_plus(3.5, dseams.CUTOFF, dseams.PUBLISHED)
+    return np.asarray(labels, dtype=int), [int(counts[i]) for i in range(9)]
 
 
 def layer_period(projection: np.ndarray) -> float:
@@ -232,21 +153,11 @@ def strongest_axis(pos, chill):
     return best[1], best[2]
 
 
-def signature(lib, path: Path, spec: str) -> int:
-    system = lib.seams_system_create()
-    if lib.seams_system_read(system, str(path).encode(), 1, -1) != 0:
-        raise SystemExit(lib.seams_last_error())
-    cages = ctypes.c_size_t()
-    atoms = ctypes.c_size_t()
-    if (
-        lib.seams_cages_signature(
-            system, 3.5, 0, 0, spec.encode(), ctypes.byref(cages), ctypes.byref(atoms)
-        )
-        != 0
-    ):
-        raise SystemExit(lib.seams_last_error())
-    lib.seams_system_destroy(system)
-    return int(cages.value)
+def signature(path: Path, spec: str) -> int:
+    frame = dseams.Frame()
+    frame._read(os.fsencode(path), 1, -1)
+    n_cages, _n_atoms = frame._signature(spec, 3.5, 0, dseams.CUTOFF)
+    return int(n_cages)
 
 
 def read_xyz(path: Path):
@@ -270,83 +181,43 @@ def read_xyz(path: Path):
     return box, rows
 
 
-def brine_frame(lib, path: Path):
+def brine_frame(path: Path):
     box, rows = read_xyz(path)
     type_of = {"O": 1, "H": 2, "Na": 3, "Cl": 4}
-    xyz = []
-    types = []
-    for species, x, y, z, _chill in rows:
-        xyz.extend((x, y, z))
-        types.append(type_of[species])
-    count = len(rows)
-    points = (ctypes.c_double * len(xyz))(*xyz)
-    box9 = (ctypes.c_double * 9)(
-        box[0], box[1], box[2], box[3], box[4], box[5], 0, 0, 0
+    xyz = np.asarray(
+        [[x, y, z] for _species, x, y, z, _chill in rows], dtype=np.float64
     )
-    kinds = (ctypes.c_int * count)(*types)
-    system = lib.seams_system_create()
-    if lib.seams_system_set_frame(system, points, count, box9, kinds, None) != 0:
-        raise SystemExit(lib.seams_last_error())
-    labels = (ctypes.c_int * count)()
-    counts = (ctypes.c_int * 9)()
-    if lib.seams_chill_plus(system, 3.5, 1, 0, 0, labels, counts) != 0:
-        raise SystemExit(lib.seams_last_error())
+    types = np.asarray([type_of[species] for species, *_rest in rows], dtype=np.int32)
+    box9 = np.asarray(
+        [box[0], box[1], box[2], box[3], box[4], box[5], 0.0, 0.0, 0.0],
+        dtype=np.float64,
+    )
+    frame = dseams.Frame()
+    frame._set_frame_typed(xyz, box9, types)
+    labels, _counts = frame._chill_plus_type(3.5, 1, dseams.CUTOFF, dseams.PUBLISHED)
     oxygen = [i for i, row in enumerate(rows) if row[0] == "O"]
-    agree = sum(labels[i] == NAMES.index(rows[i][4]) for i in oxygen)
+    agree = sum(int(labels[i]) == NAMES.index(rows[i][4]) for i in oxygen)
     histogram = {name: 0 for name in NAMES}
     for index in oxygen:
-        histogram[NAMES[labels[index]]] += 1
-    ice = (ctypes.c_int * count)(
-        *[1 if rows[i][0] == "O" and labels[i] in (0, 1) else 0 for i in range(count)]
+        histogram[NAMES[int(labels[index])]] += 1
+    ice = np.asarray(
+        [
+            1 if rows[i][0] == "O" and int(labels[i]) in (0, 1) else 0
+            for i in range(len(rows))
+        ],
+        dtype=np.int32,
     )
-    front = ctypes.c_void_p()
     # water type 1, sodium type 3, 20 bins, axis z.
-    if (
-        lib.seams_brine_analyse(system, ice, count, 1, 3, 20, 2, ctypes.byref(front))
-        != 0
-    ):
-        raise SystemExit(lib.seams_last_error())
-    enter = ctypes.c_double()
-    leave = ctypes.c_double()
-    thick = ctypes.c_double()
-    found = ctypes.c_int()
-    if (
-        lib.seams_brine_fronts(
-            front,
-            ctypes.byref(enter),
-            ctypes.byref(leave),
-            ctypes.byref(thick),
-            ctypes.byref(found),
-        )
-        != 0
-    ):
-        raise SystemExit("fronts")
-    c_ice = ctypes.c_double()
-    c_liquid = ctypes.c_double()
-    coeff = ctypes.c_double()
-    defined = ctypes.c_int()
-    if (
-        lib.seams_brine_rejection(
-            front,
-            ctypes.byref(c_ice),
-            ctypes.byref(c_liquid),
-            ctypes.byref(coeff),
-            ctypes.byref(defined),
-        )
-        != 0
-    ):
-        raise SystemExit("rejection")
-    lib.seams_brine_destroy(front)
-    lib.seams_system_destroy(system)
+    brine = frame._brine(ice, 1, 3, 20, 2)
     return {
         "agree": agree,
         "oxygen": len(oxygen),
         "histogram": histogram,
-        "found": int(found.value),
-        "thickness": float(thick.value),
-        "c_ice": float(c_ice.value),
-        "k": float(coeff.value),
-        "defined": int(defined.value),
+        "found": int(bool(brine["found"])),
+        "thickness": float(brine["thickness"]),
+        "c_ice": float(brine["c_ice"]),
+        "k": float(brine["k"]),
+        "defined": int(bool(brine["defined"])),
     }
 
 
@@ -529,7 +400,59 @@ def render_interface_v12(root: Path, pos, chill, box, figures: Path) -> bool:
     return rendered
 
 
-def render_hosts(root: Path, lib, figures: Path) -> dict[str, bool]:
+def _render_host_native(render, dump: Path, path: Path, kinds, width: int = 1700):
+    import render_scenes as scenes
+
+    frame_obj = dseams.Frame()
+    frame_obj._read(os.fsencode(dump), 1, -1)
+    cycles = [
+        tuple(int(atom) for atom in cycle)
+        for cycle in frame_obj._ring_cycles(3.5, 0, dseams.CUTOFF, 6)
+    ]
+    positions = scenes._positions(dump)
+    groups = []
+    expected = []
+    legend = []
+    seen = set()
+    for _name, need, color, limit in kinds:
+        facesets = scenes.find_cages(cycles, need, limit)
+        expected.append(len(facesets))
+        for faces in facesets:
+            groups.append((faces, color))
+        if color not in seen and color in scenes.CAGE_LEGEND:
+            seen.add(color)
+            legend.append(scenes.CAGE_LEGEND[color])
+    origin, vectors = scenes._box_cell(dump)
+    meshes, stats, edge_sets = scenes.cage_meshes(cycles, groups, positions, vectors)
+    scenes.assert_drawn_faces(stats)
+    scenes.assert_cage_edges(edge_sets)
+    corners = np.vstack([vertices for vertices, _faces, _color in meshes])
+    colors = np.tile(np.array((0.96, 0.96, 0.96)), (len(corners), 1))
+    radii = np.full(len(corners), 0.22)
+    forward = np.array([0.55, 0.35, 0.76])
+    up = np.array([0.0, 0.0, 1.0])
+    frame = scenes.screen_frame(corners, forward, up, 2.0)
+    scenes.tachyon_scene(
+        render, path, corners, colors, radii, meshes, forward, up, width, frame=frame
+    )
+    title = {"sii": "sII", "sh": "sH"}.get(path.stem, path.stem)
+    scenes.present_cage(
+        render,
+        path,
+        origin,
+        vectors,
+        legend,
+        title,
+        forward,
+        up,
+        frame,
+        corners,
+        pad_radius=2.0,
+    )
+    return expected
+
+
+def render_hosts(root: Path, figures: Path) -> dict[str, bool]:
     hosts = {
         "sii": (
             root / "input" / "traj" / "genice_sII.lammpstrj",
@@ -554,10 +477,8 @@ def render_hosts(root: Path, lib, figures: Path) -> dict[str, bool]:
         png = figures / f"{stem}.png"
 
         def draw(dump=dump, kinds=kinds, png=png):
-            from render_scenes import render_host
-
             render = _load_science_render(root)
-            return tuple(render_host(render, lib, dump, png, kinds))
+            return tuple(_render_host_native(render, dump, png, kinds))
 
         available, got = _raster_or_fail(png, draw)
         rendered[png.name] = available
@@ -781,7 +702,7 @@ def main():
 
 def tutorials(root: Path, build: Path):
     libdir = Path(os.environ.get("SEAMS_LIBDIR", str(build / "src")))
-    lib = _lib(libdir)
+    _init_threads()
     traj = root / "input" / "traj"
     figures = Path(
         os.environ.get(
@@ -792,7 +713,7 @@ def tutorials(root: Path, build: Path):
 
     interface = traj / "interface_f0.lammpstrj"
     pos = read_dump(interface)
-    _labels, counts = chill_file(lib, interface)
+    _labels, counts = chill_file(interface)
     kinds = layer_kinds(pos, _labels, np.array([0.0, 0.0, 1.0]))
     stacking = "".join("C" if kind == 0 else "H" for kind in kinds)
     expect(
@@ -804,13 +725,16 @@ def tutorials(root: Path, build: Path):
     print("interface hexagonal 352 water 434 interfacial 49 cubic 1")
     print("interface layers", stacking, "cubicity", f"{cubicity(kinds):.6f}")
     sys.path.insert(0, str(root / "docs"))
+    examples_dir = str(root / "docs" / "examples")
+    if examples_dir not in sys.path:
+        sys.path.insert(0, examples_dir)
     from check_interface_layers import check_layers
 
     check_layers(pos, _labels)
 
     nucleus = traj / "nucleation_f1.lammpstrj"
     npos = read_dump(nucleus)
-    nlabels, ncounts = chill_file(lib, nucleus)
+    nlabels, ncounts = chill_file(nucleus)
     axis_name, axis = strongest_axis(npos, nlabels)
     nkinds = layer_kinds(npos, nlabels, axis)
     nstack = "".join("C" if kind == 0 else "H" for kind in nkinds)
@@ -847,11 +771,11 @@ def tutorials(root: Path, build: Path):
         )
     }
 
-    sii = signature(lib, traj / "genice_sII.lammpstrj", "512")
-    sii_large = signature(lib, traj / "genice_sII.lammpstrj", "51264")
-    sh_small = signature(lib, traj / "genice_sH.lammpstrj", "512")
-    sh_medium = signature(lib, traj / "genice_sH.lammpstrj", "sh")
-    sh_large = signature(lib, traj / "genice_sH.lammpstrj", "51268")
+    sii = signature(traj / "genice_sII.lammpstrj", "512")
+    sii_large = signature(traj / "genice_sII.lammpstrj", "51264")
+    sh_small = signature(traj / "genice_sH.lammpstrj", "512")
+    sh_medium = signature(traj / "genice_sH.lammpstrj", "sh")
+    sh_large = signature(traj / "genice_sH.lammpstrj", "51268")
     expect(
         (sii, sii_large, sh_small, sh_medium, sh_large) == (16, 8, 12, 8, 4), "cages"
     )
@@ -860,7 +784,7 @@ def tutorials(root: Path, build: Path):
     print("cages sH 512 12")
     print("cages sH sh 8")
     print("cages sH 51268 4")
-    raster_results.update(render_hosts(root, lib, figures))
+    raster_results.update(render_hosts(root, figures))
 
     cache = root / "docs" / ".cache" / "brine-front-230K" / BRINE_REV
     frames = fetch_brine(cache)
@@ -873,8 +797,8 @@ def tutorials(root: Path, build: Path):
         raster_results["brine.png"] = False
         print(SKIP)
     else:
-        early = brine_frame(lib, frames[0])
-        late = brine_frame(lib, frames[1])
+        early = brine_frame(frames[0])
+        late = brine_frame(frames[1])
         expect(early["agree"] == early["oxygen"] == 1496, early)
         expect(late["agree"] == 1496, late)
         expect(
