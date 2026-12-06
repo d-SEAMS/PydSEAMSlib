@@ -45,6 +45,7 @@
 #include <rdf.hpp>
 #include <rdf2d.hpp>
 #include <ring.hpp>
+#include <seams_c_api.h>
 #include <seams_input.hpp>
 #include <seams_output.hpp>
 #include <selection.hpp>
@@ -1875,4 +1876,150 @@ NB_MODULE(_yoda, m) {
         "One COM vertex per ion molID from a type-to-Kind map.",
         nb::arg("src"),
         nb::arg("typeToKind"));
+
+    // Internal local-symmetry helpers exposed directly from yodaLib so _core
+    // links strictly against SEAMS_API symbols exported by libseams.
+    m.def("_symmetry_backend", []() {
+        char buf[32] = {};
+        if (seams_symmetry_backend(buf, static_cast<int>(sizeof(buf))) != 0) {
+            throw std::runtime_error("symmetry backend query failed");
+        }
+        return std::string(buf);
+    });
+    m.def("_symmetry_template", [](int ident) {
+        int count = 0;
+        if (seams_symmetry_template(ident, nullptr, 0, &count) != 0) {
+            throw std::runtime_error("unknown template");
+        }
+        auto *buf = new double[static_cast<std::size_t>(count) * 3];
+        if (seams_symmetry_template(ident, buf, count, &count) != 0) {
+            delete[] buf;
+            throw std::runtime_error("template copy failed");
+        }
+        nb::capsule owner(buf, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        return nb::ndarray<nb::numpy, double>(buf, {static_cast<std::size_t>(count), 3}, owner);
+    });
+    m.def("_symmetry_match", [](const Array<const double, 2> &points) {
+        if (points.shape(1) != 3) {
+            throw std::invalid_argument("points must be n x 3");
+        }
+        const int n = static_cast<int>(points.shape(0));
+        int ident = -1;
+        double rmsd = 0.0;
+        double haus = 0.0;
+        auto *rot = new double[9];
+        auto *trans = new double[3];
+        auto *perm = new int[static_cast<std::size_t>(n > 0 ? n : 1)];
+        const int code
+            = seams_symmetry_match(points.data(), n, &ident, &rmsd, &haus, rot, trans, perm);
+        if (code != 0) {
+            delete[] rot;
+            delete[] trans;
+            delete[] perm;
+            throw std::runtime_error("symmetry match failed");
+        }
+        nb::capsule orot(rot, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        nb::capsule otrans(trans, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        nb::capsule operm(perm, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+        return nb::make_tuple(
+            ident,
+            rmsd,
+            haus,
+            nb::ndarray<nb::numpy, double>(rot, {3, 3}, orot),
+            nb::ndarray<nb::numpy, double>(trans, {3}, otrans),
+            nb::ndarray<nb::numpy, int>(perm, {static_cast<std::size_t>(n)}, operm));
+    });
+    m.def(
+        "_symmetry_point_group",
+        [](const Array<const double, 2> &points, double sym_thr) -> nb::object {
+            if (points.shape(1) != 3) {
+                throw std::invalid_argument("points must be n x 3");
+            }
+            char symbol[16] = {};
+            int nops = 0;
+            const int code = seams_symmetry_point_group(points.data(),
+                                                        static_cast<int>(points.shape(0)),
+                                                        sym_thr,
+                                                        symbol,
+                                                        static_cast<int>(sizeof(symbol)),
+                                                        &nops);
+            if (code == 2) {
+                return nb::none();
+            }
+            if (code != 0) {
+                throw std::runtime_error("point group failed");
+            }
+            return nb::make_tuple(std::string(symbol), nops);
+        },
+        nb::arg("points"),
+        nb::arg("sym_thr") = 0.05);
+    m.def(
+        "_symmetry_space_group",
+        [](const Array<const double, 2> &lattice,
+           const Array<const double, 2> &cartesian,
+           double symprec) -> nb::object {
+            if (lattice.shape(0) != 3 || lattice.shape(1) != 3 || cartesian.shape(1) != 3) {
+                throw std::invalid_argument("lattice must be 3 x 3 and cartesian n x 3");
+            }
+            int number = 0;
+            char symbol[16] = {};
+            const int code = seams_symmetry_space_group(lattice.data(),
+                                                        cartesian.data(),
+                                                        static_cast<int>(cartesian.shape(0)),
+                                                        symprec,
+                                                        &number,
+                                                        symbol,
+                                                        static_cast<int>(sizeof(symbol)));
+            if (code == 2) {
+                return nb::none();
+            }
+            if (code != 0) {
+                throw std::runtime_error("space group failed");
+            }
+            return nb::make_tuple(number, std::string(symbol));
+        },
+        nb::arg("lattice"),
+        nb::arg("cartesian"),
+        nb::arg("symprec") = 1e-3);
+    m.def("_symmetry_crystal", [](int which) {
+        auto *lattice = new double[9];
+        int count = 0;
+        if (seams_symmetry_crystal(which, lattice, nullptr, 0, &count) != 0) {
+            delete[] lattice;
+            throw std::runtime_error("crystal query failed");
+        }
+        auto *xyz = new double[static_cast<std::size_t>(count) * 3];
+        if (seams_symmetry_crystal(which, lattice, xyz, count, &count) != 0) {
+            delete[] lattice;
+            delete[] xyz;
+            throw std::runtime_error("crystal copy failed");
+        }
+        nb::capsule olat(lattice, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        nb::capsule oxyz(xyz, [](void *p) noexcept { delete[] static_cast<double *>(p); });
+        return nb::make_tuple(
+            nb::ndarray<nb::numpy, double>(lattice, {3, 3}, olat),
+            nb::ndarray<nb::numpy, double>(xyz, {static_cast<std::size_t>(count), 3}, oxyz));
+    });
+    m.def(
+        "_symmetry_classify",
+        [](const Array<const double, 2> &cartesian,
+           const Array<const double, 2> &lattice,
+           double shell_rmsd) {
+            if (lattice.shape(0) != 3 || lattice.shape(1) != 3 || cartesian.shape(1) != 3) {
+                throw std::invalid_argument("lattice must be 3 x 3 and cartesian n x 3");
+            }
+            const int n = static_cast<int>(cartesian.shape(0));
+            auto *labels = new int[static_cast<std::size_t>(n > 0 ? n : 1)];
+            if (seams_symmetry_classify_tol(
+                    cartesian.data(), n, lattice.data(), shell_rmsd, labels)
+                != 0) {
+                delete[] labels;
+                throw std::runtime_error("classify failed");
+            }
+            nb::capsule owner(labels, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+            return nb::ndarray<nb::numpy, int>(labels, {static_cast<std::size_t>(n)}, owner);
+        },
+        nb::arg("cartesian"),
+        nb::arg("lattice"),
+        nb::arg("shell_rmsd") = 0.12);
 }
