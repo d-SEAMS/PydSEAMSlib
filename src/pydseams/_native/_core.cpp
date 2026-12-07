@@ -516,8 +516,8 @@ NB_MODULE(_core, m) {
                 seams_status ring_st;
                 {
                     nb::gil_scoped_release release;
-                    ring_st = seams_rings_find(
-                        frame.sys, cutoff, atom_type, graph, max_depth, &rings);
+                    ring_st
+                        = seams_rings_find(frame.sys, cutoff, atom_type, graph, max_depth, &rings);
                 }
                 check(ring_st);
                 const int nr = seams_rings_count(rings);
