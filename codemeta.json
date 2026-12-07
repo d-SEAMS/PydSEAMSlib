@@ -1,0 +1,67 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "PydSEAMSlib",
+  "identifier": "https://pypi.org/project/pydseamslib/",
+  "description": "Python bindings for the d-SEAMS molecular simulation trajectory analysis engine: CHILL and CHILL+ ice classification, topological cages, primitive rings, Steinhardt order parameters, hydrogen-bond lifetimes, periodic Voronoi geometry, radial distribution functions, and brine rejection analysis.",
+  "version": "2.16.3",
+  "license": "https://spdx.org/licenses/MIT",
+  "codeRepository": "https://github.com/d-SEAMS/PydSEAMSlib",
+  "issueTracker": "https://github.com/d-SEAMS/PydSEAMSlib/issues",
+  "url": "https://python.dseams.info/",
+  "programmingLanguage": [
+    {
+      "@type": "ComputerLanguage",
+      "name": "Python"
+    },
+    {
+      "@type": "ComputerLanguage",
+      "name": "C++"
+    }
+  ],
+  "operatingSystem": [
+    "Linux",
+    "macOS"
+  ],
+  "applicationCategory": "Scientific Computing",
+  "keywords": [
+    "molecular dynamics",
+    "ice nucleation",
+    "clathrate hydrates",
+    "ring statistics",
+    "hydrogen-bond lifetimes",
+    "Steinhardt order parameters",
+    "Voronoi tessellation",
+    "Python"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0000-0002-5443-9356",
+      "givenName": "Ruhila",
+      "familyName": "S"
+    },
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0000-0001-8706-2383",
+      "givenName": "Amrita",
+      "familyName": "Goswami"
+    },
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0000-0002-2393-8056",
+      "givenName": "Rohit",
+      "familyName": "Goswami"
+    }
+  ],
+  "referencePublication": {
+    "@type": "ScholarlyArticle",
+    "name": "d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations",
+    "identifier": "https://doi.org/10.1021/acs.jcim.0c00031",
+    "isPartOf": {
+      "@type": "Periodical",
+      "name": "Journal of Chemical Information and Modeling"
+    },
+    "datePublished": "2020"
+  }
+}

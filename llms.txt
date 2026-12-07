@@ -51,6 +51,7 @@ Install with `pip install pydseamslib`; extras are `[ase]`, `[mdanalysis]` and `
 ## Repository
 
 - [README](https://github.com/d-SEAMS/PydSEAMSlib/blob/main/README.md): Install and import `pydseams`, migrate older Python calls, develop against seams-core, and follow the release path.
+- [Full documentation bundle](https://python.dseams.info/llms-full.txt): Single-file concatenation of this index, README, and all documentation sources for offline reading and single-context ingestion.
 - [CHANGELOG](https://github.com/d-SEAMS/PydSEAMSlib/blob/main/CHANGELOG.md): Released changes; unreleased fragments are in `changelog.d/`.
 
 ## Engine

@@ -180,5 +180,30 @@ def _org_file_links_to_html(app, doctree, docname):
         ref["refuri"] = f"{new}#{anchor}" if anchor else new
 
 
+def _write_llms_full(app, exception):
+    if exception is not None or app.builder.name != "html":
+        return
+    repo_root = Path(__file__).resolve().parents[2]
+    sections = []
+    for rel in ("llms.txt", "README.md"):
+        src = repo_root / rel
+        if src.is_file():
+            sections.append(
+                f"<!-- source: {rel} -->\n\n{src.read_text(encoding='utf-8').strip()}"
+            )
+    srcdir = Path(app.srcdir).resolve()
+    for page in sorted(
+        p for p in srcdir.rglob("*") if p.is_file() and p.suffix in {".rst", ".md"}
+    ):
+        rel = page.relative_to(repo_root).as_posix()
+        sections.append(
+            f"<!-- source: {rel} -->\n\n{page.read_text(encoding='utf-8').strip()}"
+        )
+    (Path(app.outdir) / "llms-full.txt").write_text(
+        "\n\n---\n\n".join(sections) + "\n", encoding="utf-8"
+    )
+
+
 def setup(app):
     app.connect("doctree-resolved", _org_file_links_to_html)
+    app.connect("build-finished", _write_llms_full)
