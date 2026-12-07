@@ -30,4 +30,3 @@ def test_lifetime_fit():
     )
     assert np.isfinite(fit.tau_c_int) and fit.tau_c_int > 0.0
     assert np.isfinite(fit.tau_s_int) and fit.tau_s_int > 0.0
-
