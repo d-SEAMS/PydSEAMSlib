@@ -369,6 +369,76 @@ def hbond_lifetime(edge_sets, *, dt, max_lag=0, origin_stride=1, directed=True):
 
 
 @dataclass(frozen=True)
+class HbondLifetimeFit:
+    """Relaxation times fitted to hydrogen-bond correlation curves.
+
+    Attributes
+    ----------
+    tau_c_int : float
+        Trapezoidal integral of the intermittent correlation ``C_HB(t)``.
+    tau_c_exp : float
+        Single-exponential decay constant fitted to ``C_HB(t)``.
+    tau_s_int : float
+        Trapezoidal integral of the continuous survival ``S_HB(t)``.
+    tau_s_exp : float
+        Single-exponential decay constant fitted to ``S_HB(t)``.
+    """
+
+    tau_c_int: float
+    tau_c_exp: float
+    tau_s_int: float
+    tau_s_exp: float
+
+
+def hbond_lifetime_fit(
+    edge_sets,
+    *,
+    dt,
+    max_lag=0,
+    origin_stride=1,
+    directed=True,
+    t_start=0.0,
+    t_end=0.0,
+):
+    """Fit integrated and exponential relaxation times from frame edge sets.
+
+    Parameters
+    ----------
+    edge_sets : iterable of iterable of tuple of int
+        One collection of ``(donor, acceptor)`` IDs per saved frame.
+    dt : float
+        Positive, uniform time spacing between saved frames.
+    max_lag : int, default=0
+        Maximum lag in frames. Zero includes all lags.
+    origin_stride : int, default=1
+        Spacing between time origins in frames.
+    directed : bool, default=True
+        Preserve donor and acceptor roles.
+    t_start : float, default=0.0
+        Lower bound of the fit window (same units as ``dt``).
+    t_end : float, default=0.0
+        Upper bound of the fit window; ``0.0`` fits through the last lag.
+
+    Returns
+    -------
+    HbondLifetimeFit
+        Integrated and single-exponential relaxation times for ``C_HB`` and ``S_HB``.
+    """
+    accumulator = _core.HbondLifetimeAccumulator(max_lag, origin_stride, dt, directed)
+    for edges in edge_sets:
+        accumulator.push(list(edges))
+    tau_c_int, tau_c_exp, tau_s_int, tau_s_exp = accumulator.fit(
+        float(t_start), float(t_end)
+    )
+    return HbondLifetimeFit(
+        float(tau_c_int),
+        float(tau_c_exp),
+        float(tau_s_int),
+        float(tau_s_exp),
+    )
+
+
+@dataclass(frozen=True)
 class UnwrappedCentres:
     """Unwrapped periodic molecule centres.
 

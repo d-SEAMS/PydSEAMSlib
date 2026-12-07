@@ -138,6 +138,16 @@ At a lag of 1 ps the bond has reformed, while its continuous survival is
 zero. A break and reunion between consecutive saved frames is invisible
 to both curves.
 
+To extract integrated and single-exponential relaxation times directly
+from the accumulated curves, call ``ds.hbond_lifetime_fit`` with the
+same frame edge sequence and optional fit window ``t_start`` and
+``t_end``:
+
+.. code:: python
+
+    fit = ds.hbond_lifetime_fit([pairs, pairs, set()], dt=0.5, max_lag=2, directed=False)
+    assert fit.tau_c_int > 0.0 and fit.tau_s_int > 0.0
+
 Write both lifetime curves for your trajectory
 ----------------------------------------------
 

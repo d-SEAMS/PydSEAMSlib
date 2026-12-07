@@ -12,7 +12,7 @@ version: "2.16.3"
 date-released: "2026-11-25"
 license: MIT
 repository-code: "https://github.com/d-SEAMS/PydSEAMSlib"
-url: https://dseams.info
+url: https://python.dseams.info
 authors:
   - family-names: S
     given-names: Ruhila

@@ -32,9 +32,11 @@ ASE ``Atoms`` work the same way::
 from . import config
 from ._native import (
     HbondLifetime,
+    HbondLifetimeFit,
     UnwrappedCentres,
     VoronoiCells,
     hbond_lifetime,
+    hbond_lifetime_fit,
     num_threads,
     set_num_threads,
     unwrap_centres,
@@ -303,6 +305,7 @@ __all__ = [
     "DomainStats",
     "Frame",
     "HbondLifetime",
+    "HbondLifetimeFit",
     "IceCounts",
     "SiteFamily",
     "SiteKind",
@@ -321,6 +324,7 @@ __all__ = [
     "has_chemfiles",
     "has_readcon",
     "hbond_lifetime",
+    "hbond_lifetime_fit",
     "iter_trajectory",
     "num_threads",
     "parse_site_spec",

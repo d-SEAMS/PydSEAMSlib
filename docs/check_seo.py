@@ -101,6 +101,17 @@ def check_tree(root: Path) -> list[str]:
     problems = []
     for page in pages:
         problems.extend(page_problems(page, root))
+    for asset in ("llms.txt", "llms-full.txt", "sitemap.xml", "robots.txt"):
+        target = root / asset
+        if not target.is_file() or target.stat().st_size == 0:
+            problems.append(f"{asset}: missing or empty")
+    robots = root / "robots.txt"
+    if robots.is_file():
+        rtext = robots.read_text(encoding="utf-8", errors="replace")
+        if "Content-Signal:" not in rtext:
+            problems.append("robots.txt: missing Content-Signal directive")
+        if f"Sitemap: {BASE_URL}sitemap.xml" not in rtext:
+            problems.append("robots.txt: missing custom-domain Sitemap directive")
     return problems
 
 

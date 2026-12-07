@@ -22,3 +22,12 @@ def test_direction_reversal():
     undirected = dseams.hbond_lifetime(frames, dt=1.0, directed=False)
     np.testing.assert_array_equal(directed.intermittent, [1.0, 0.0])
     np.testing.assert_array_equal(undirected.intermittent, [1.0, 1.0])
+
+
+def test_lifetime_fit():
+    fit = dseams.hbond_lifetime_fit(
+        [[(1, 2)], [(1, 2)], []], dt=0.5, max_lag=2, directed=True
+    )
+    assert np.isfinite(fit.tau_c_int) and fit.tau_c_int > 0.0
+    assert np.isfinite(fit.tau_s_int) and fit.tau_s_int > 0.0
+
