@@ -1,0 +1,26 @@
+{
+  "projectTitle": "PydSEAMSlib",
+  "description": "Python bindings for d-SEAMS (Deferred Structural Elucidation Analysis for Molecular Simulations), providing ring, cage, and ice-structure analysis.",
+  "folders": [
+    "docs",
+    "src",
+    "examples"
+  ],
+  "excludeFolders": [
+    ".git",
+    ".pixi",
+    "build",
+    "dist",
+    "tests",
+    "subprojects",
+    "__pycache__"
+  ],
+  "excludeFiles": [
+    "pixi.lock",
+    "uv.lock"
+  ],
+  "rules": [
+    "Prefer documented high-level PydSEAMSlib Python APIs over internal C++ binding symbols.",
+    "Keep unit conventions consistent with d-SEAMS (Angstroms for coordinates, zero-based indices in Python)."
+  ]
+}
