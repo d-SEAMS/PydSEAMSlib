@@ -2,7 +2,7 @@
 ;; Usage (cwd = docs/): emacs --batch --load export.el
 ;; Org under orgmode/ is the source. RST under source/ is generated and committed.
 ;; Pages CI builds the committed RST; it does not run this file.
-;; Exclude reference/api.org -- the autodoc landing page is source/api.md (Myst).
+;; Exclude reference/api.org -- the autodoc landing page is orgmode/api.org.
 (require 'package)
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
 (package-initialize)

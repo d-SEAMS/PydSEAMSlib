@@ -11,7 +11,7 @@ from pathlib import Path
 from pydseams import _yoda as yoda
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = ROOT / "docs" / "source" / "api.md"
+PAGE = ROOT / "docs" / "orgmode" / "api.org"
 
 
 def _public_names(*, features=None):
@@ -26,13 +26,13 @@ def _public_names(*, features=None):
 
 
 def _table_names(text: str) -> set[str]:
-    section = text.split("## Compiled module", 1)[1]
+    section = text.split("* Compiled module", 1)[1]
     names: set[str] = set()
     for line in section.splitlines():
-        if not line.startswith("| `"):
+        if not line.startswith("| ~"):
             continue
         cell = line.split("|", 2)[1]
-        names.update(re.findall(r"`([^`]+)`", cell))
+        names.update(re.findall(r"~([^~]+)~", cell))
     return names
 
 
@@ -57,7 +57,7 @@ def test_compiled_module_page_lists_every_registered_name():
     text = PAGE.read_text(encoding="utf-8")
     assert _table_names(text) == set(names.registered)
     assert len(names.exposed) == 154
-    assert "{{ yoda_names }}" in text
-    assert "{{ yoda_functions }}" in text
-    assert "{{ yoda_types }}" in text
+    assert "|yoda_names|" in text
+    assert "|yoda_functions|" in text
+    assert "|yoda_types|" in text
     assert "134 names" not in text

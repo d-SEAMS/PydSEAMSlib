@@ -4,5 +4,5 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 
 Sitemap: https://python.dseams.info/sitemap.xml
 
-# Markdown index: https://python.dseams.info/llms.txt
+# Documentation index: https://python.dseams.info/llms.txt
 # Full documentation: https://python.dseams.info/llms-full.txt
