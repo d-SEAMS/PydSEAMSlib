@@ -10,6 +10,14 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.4] - 2026-12-08
+
+### Changed
+
+- Migrated Sphinx documentation to Org-mode only and synchronized seams-core engine pin to `v2.16.4`.
+- Removed the duplicate source-only `src/seams` and `examples/ctypes` ctypes front ends and migrated the ABI, symmetry, empty-frame, trajectory, and tutorial checks to the compiled `pydseams` and `pydseams._native` extensions.
+
+
 ## [2.16.3] - 2026-12-05
 
 ### Added

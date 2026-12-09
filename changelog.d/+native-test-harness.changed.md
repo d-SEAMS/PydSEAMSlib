@@ -1,1 +1,0 @@
-Removed the duplicate source-only `src/seams` and `examples/ctypes` ctypes front ends and migrated the ABI, symmetry, empty-frame, trajectory, and tutorial checks to the compiled `pydseams` and `pydseams._native` extensions.
