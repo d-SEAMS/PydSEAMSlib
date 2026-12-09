@@ -52,7 +52,7 @@ jobs:
           done
       - name: Generate Docs
         run: |
-          pip install numpy sphinx shibuya myst-parser sphinx-copybutton \
+          pip install numpy sphinx shibuya sphinx-copybutton \
             sphinx-design sphinxcontrib-bibtex sphinx-contributors \
             sphinxcontrib-mermaid sphinx-sitemap
           sphinx-build -b html docs/source html

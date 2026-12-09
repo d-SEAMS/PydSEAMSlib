@@ -1,8 +1,8 @@
 # Copyright (c) d-SEAMS developers
 """The dseams reference page matches the live call signatures.
 
-``docs/source/reference/dseams.md`` is the hand-written symbol reference
-(it is not an Org export). Each ``###`` heading inside the symbol block
+``docs/orgmode/reference/dseams.org`` is the Org-mode symbol reference.
+Each ``**`` heading inside the symbol block
 is resolved on the imported ``dseams`` module. Parameter names, kinds,
 defaults, and annotations are compared with that object.
 
@@ -28,22 +28,22 @@ from pydseams import _native as dseams
 from pydseams._native import userframe
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = ROOT / "docs" / "source" / "reference" / "dseams.md"
+PAGE = ROOT / "docs" / "orgmode" / "reference" / "dseams.org"
 BLOCK = re.compile(
-    r"<!-- API_SYMBOLS_BEGIN -->(.*)<!-- API_SYMBOLS_END -->",
+    r"# API_SYMBOLS_BEGIN(.*)# API_SYMBOLS_END",
     re.DOTALL,
 )
-HEADING = re.compile(r"^###\s+(.+)$", re.MULTILINE)
-PARAM = re.compile(r"\*\*Parameters\*\*:\s*(.+)")
-RETURNS = re.compile(r"\*\*Returns\*\*:\s*(.+)")
+HEADING = re.compile(r"^\*\*\s+(.+)$", re.MULTILINE)
+PARAM = re.compile(r"\*Parameters\*:\s*(.+)")
+RETURNS = re.compile(r"\*Returns\*:\s*(.+)")
 TOKEN = re.compile(
-    r"`(?P<token>[^`]+)`"
-    r"(?:\s*\((?:`)?(?P<type>int|float|str|bool|tuple|None)(?:`)?\))?"
+    r"~(?P<token>[^~]+)~"
+    r"(?:\s*\((?:~)?(?P<type>int|float|str|bool|tuple|None)(?:~)?\))?"
 )
 PARAM_NAME = re.compile(
     r"^(?P<stars>\*{0,2})(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?:\s*=\s*(?P<default>.+))?$"
 )
-PURPOSE_CODE = re.compile(r"\(`(-?\d+)`\)")
+PURPOSE_CODE = re.compile(r"\(~(-?\d+)~\)")
 ANN = {
     "int": int,
     "float": float,
@@ -241,7 +241,7 @@ def _live_parameters(sig):
 
 
 def resolve_heading(text):
-    names = re.findall(r"`([^`]+)`", text)
+    names = re.findall(r"~([^~]+)~", text)
     if not names:
         raise AssertionError(f"heading has no symbol: {text}")
     objects = []
@@ -365,7 +365,7 @@ class ReferenceSignatureTest(unittest.TestCase):
                     and ret is not type(None)
                     and returns_match is not None
                 ):
-                    token = f"`{ret.__name__}`"
+                    token = f"~{ret.__name__}~"
                     if token not in returns_match.group(1):
                         failures.append(
                             f"{name}: return annotation {ret.__name__} missing from {returns_match.group(1)!r}"

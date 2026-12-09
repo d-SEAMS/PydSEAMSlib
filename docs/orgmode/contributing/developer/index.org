@@ -54,7 +54,6 @@ meson setup bbdir --force-fallback-for=eigen3 \
 
 Org under =docs/orgmode/= is the source for the reader site.
 =docs/export.el= writes reStructuredText under =docs/source/=.
-=docs/source/api.md= and =docs/source/history.md= are written by hand.
 Build the site with Sphinx from =docs/source/=. Pages CI does not run
 the Emacs export; it builds the committed reStructuredText.
 
