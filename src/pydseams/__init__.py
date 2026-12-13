@@ -30,6 +30,13 @@ ASE ``Atoms`` work the same way::
 """
 
 from . import config
+from ._citations import (
+    enable_atexit_citations as _enable_atexit_citations,
+    format_bibtex as citation_bibtex,
+    please_cite as _please_cite,
+)
+
+_enable_atexit_citations()
 from ._native import (
     HbondLifetime,
     HbondLifetimeFit,

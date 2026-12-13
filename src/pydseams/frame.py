@@ -949,6 +949,9 @@ class Frame:
         Computed by :class:`pydseams._yoda.RingUpdater` and cached.
         """
         if self._rings is None:
+            from ._citations import please_cite
+
+            please_cite("franzblau_rings")
             self._rings = self._ring_updater.update(self.bonds_by_index)
         return self._rings
 
@@ -993,6 +996,9 @@ class Frame:
         """
         if rule not in ("published", "ovito"):
             raise ValueError('rule must be "published" or "ovito"')
+        from ._citations import please_cite
+
+        please_cite("chill_plus")
         if graph == "cutoff":
             return IceCounts(
                 yoda._chill_plus(self.cloud, self.neighbor_list, rule == "ovito")
