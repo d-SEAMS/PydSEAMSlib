@@ -17,7 +17,7 @@ snapshot (including longitudinal history): [[https://d-seams.github.io/PydSEAMSl
    .. grid-item-card:: Total Downloads
       :text-align: center
 
-      **6,358**
+      **6,821**
 
       PyPI + GitHub + Zenodo
 
@@ -64,7 +64,7 @@ snapshot (including longitudinal history): [[https://d-seams.github.io/PydSEAMSl
 | d-SEAMS (2020) | [[https://doi.org/10.1021/acs.jcim.0c00031][doi:10.1021/acs.jcim.0c00031]] | 9 (Crossref) / 12 (OpenAlex) | paper |
 | Confined Topology (2020) | [[https://doi.org/10.1039/C9CP04902A][doi:10.1039/C9CP04902A]] | 7 (Crossref) / 7 (OpenAlex) | paper |
 | Topological Unit Matching (2021) | [[https://doi.org/10.1063/5.0046419][doi:10.1063/5.0046419]] | 2 (Crossref) / 2 (OpenAlex) | paper |
-| d-SEAMS 2.0 Reproducibility Archive | [[https://doi.org/10.5281/zenodo.21967327][doi:10.5281/zenodo.21967327]] | 0 unique downloads | 0 unique views (2026) |
+| d-SEAMS 2.0 Reproducibility Archive | [[https://doi.org/10.5281/zenodo.21967327][doi:10.5281/zenodo.21967327]] | 463 unique downloads | 2,843 unique views (2026) |
 
 * Documentation Traffic
 
@@ -74,4 +74,4 @@ Documentation pages on =d-seams.github.io/PydSEAMSlib= use cookieless, privacy-r
 
 This page and =docs/source/_static/stats.json= are regenerated automatically
 each week by =.github/workflows/update_stats.yml= using =TurtleTech-ehf/meerkat=.
-Last updated: *2026-12-13T15:44:57Z*.
+Last updated: *2026-12-13T17:02:50Z*.
