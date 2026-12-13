@@ -2,45 +2,33 @@
 #+TITLE: Usage & Adoption Statistics
 #+AUTHOR: d-SEAMS Core Team
 
-Public, aggregate adoption and distribution metrics for ~pydseams~ refreshed
-automatically each week from public registry and scholarly APIs. Machine-readable
-snapshot (including longitudinal history): [[https://d-seams.github.io/PydSEAMSlib/_static/stats.json][stats.json]].
+Public, aggregate adoption and distribution metrics for ~pydseams~ are refreshed automatically each week from public registry and scholarly APIs.
+Machine-readable snapshot (including longitudinal history): [[https://d-seams.github.io/PydSEAMSlib/_static/stats.json][stats.json]].
 
 #+begin_export rst
 .. note::
 
    **Privacy guarantee**: ``pydseams`` and ``pydseamslib`` contain **zero** runtime telemetry and never phone home. All figures below come exclusively from public package registries (PyPI), GitHub Releases, Zenodo, open bibliographic indexes, and cookieless Antics documentation aggregates.
 
-.. grid:: 1 2 4 4
-   :gutter: 2
+.. list-table:: Adoption Summary
+   :header-rows: 1
+   :widths: auto
 
-   .. grid-item-card:: Total Downloads
-      :text-align: center
-
-      **6,821**
-
-      PyPI + GitHub + Zenodo
-
-   .. grid-item-card:: GitHub Community
-      :text-align: center
-
-      **2 stars | 2 forks**
-
-      19 releases (v2.16.4)
-
-   .. grid-item-card:: Scholarly Citations
-      :text-align: center
-
-      **21**
-
-      3 tracked DOI(s)
-
-   .. grid-item-card:: Distribution Channels
-      :text-align: center
-
-      **2 channels**
-
-      PyPI + GitHub + Zenodo
+   * - Metric
+     - Value
+     - Scope
+   * - **Total Downloads**
+     - **6,821**
+     - PyPI + GitHub + Zenodo
+   * - **GitHub Community**
+     - **2 stars | 2 forks**
+     - 19 releases (v2.16.4)
+   * - **Scholarly Citations**
+     - **21**
+     - 3 tracked DOI(s)
+   * - **Distribution Channels**
+     - **2 channels**
+     - PyPI + GitHub + Zenodo
 
 .. figure:: /_static/adoption_summary.svg
    :alt: Bar chart of pydseams cumulative downloads by distribution channel
@@ -72,6 +60,5 @@ Documentation pages on =d-seams.github.io/PydSEAMSlib= use cookieless, privacy-r
 
 * Updating These Statistics
 
-This page and =docs/source/_static/stats.json= are regenerated automatically
-each week by =.github/workflows/update_stats.yml= using =TurtleTech-ehf/meerkat=.
+This page and =docs/source/_static/stats.json= are regenerated automatically each week by =.github/workflows/update_stats.yml= using =TurtleTech-ehf/meerkat=.
 Last updated: *2026-12-13T17:02:50Z*.
