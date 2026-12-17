@@ -10,6 +10,18 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.4] - 2026-12-17
+
+
+### Changed
+
+- Pin `seams-core` v2.18.4 (with optional `rgsafemath` v0.6.0 backend and `linkcell` v0.8.6) and fix Nix `linkcell` vendor hash and Org API documentation path.
+
+### Fixed
+
+- Update `subprojects/linkcell.wrap` to `v0.8.6` (`6646d701`) and drop the upstreamed `linkcell-omp-test.patch` so bundled sdist and docs builds match `seams-core` v2.18.2.
+
+
 ## [2.18.2] - 2026-12-17
 
 
