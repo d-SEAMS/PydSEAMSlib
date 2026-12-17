@@ -10,6 +10,14 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.2] - 2026-12-17
+
+
+### Changed
+
+- Pin `seams-core` v2.18.2 (optional `rgsafemath` v0.5.3 compensated/Ozaki-II/reproducible backend, `linkcell` v0.8.6), package `pydseams._citations`, and harmonize TurtleTech repository standards.
+
+
 ## [2.16.4] - 2026-12-08
 
 ### Changed
