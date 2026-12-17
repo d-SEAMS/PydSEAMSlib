@@ -1,8 +1,8 @@
 [wrap-git]
 url = https://github.com/d-SEAMS/linkcell.git
-revision = 340a8dd27541aacce452ce89984beb7d07508bd6
+# Annotated tag v0.8.6.
+revision = 6646d701495855f89e3ec793041538b173d69ba3
 depth = 1
-diff_files = linkcell-omp-test.patch
 
 [provide]
 linkcell = linkcell_dep
