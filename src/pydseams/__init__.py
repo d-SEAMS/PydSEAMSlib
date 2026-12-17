@@ -30,11 +30,8 @@ ASE ``Atoms`` work the same way::
 """
 
 from . import config
-from ._citations import (
-    enable_atexit_citations as _enable_atexit_citations,
-    format_bibtex as citation_bibtex,
-    please_cite as _please_cite,
-)
+from ._citations import enable_atexit_citations as _enable_atexit_citations
+from ._citations import format_bibtex as citation_bibtex
 
 _enable_atexit_citations()
 from ._native import (
@@ -322,6 +319,7 @@ __all__ = [
     "VoronoiCells",
     "__version__",
     "available_readers",
+    "citation_bibtex",
     "from_arrays",
     "from_ase",
     "from_chemfiles",

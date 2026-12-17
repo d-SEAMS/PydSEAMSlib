@@ -26,81 +26,81 @@ class CitationEntry:
     trigger: str
 
 
-SOFTWARE = 'pydseams'
-ENV_DISABLE = 'DSEAMS_NO_CITE'
-BIBTEX_FILENAME = 'dseams_citations.bib'
-BANNER_HEADER = 'Please cite the following works for the methods used in this d-SEAMS / pydseams run:'
+SOFTWARE = "pydseams"
+ENV_DISABLE = "DSEAMS_NO_CITE"
+BIBTEX_FILENAME = "dseams_citations.bib"
+BANNER_HEADER = "Please cite the following works for the methods used in this d-SEAMS / pydseams run:"
 
 ENTRIES: tuple[CitationEntry, ...] = (
     CitationEntry(
-        key='dseams_jcim2020',
-        label='d-SEAMS (2020)',
-        doi='10.1021/acs.jcim.0c00031',
-        citation='Goswami, Goswami & Singh, J. Chem. Inf. Model. 60(4), 2169-2177 (2020)',
-        bibtex='@article{goswamiDSEAMSDeferredStructural2020,\n  author  = {Goswami, Rohit and Goswami, Amrita and Singh, Jayant K.},\n  title   = {{d-SEAMS}: Deferred Structural Elucidation Analysis for Molecular Simulations},\n  journal = {Journal of Chemical Information and Modeling},\n  year    = {2020},\n  volume  = {60},\n  number  = {4},\n  pages   = {2169--2177},\n  doi     = {10.1021/acs.jcim.0c00031}\n}',
+        key="dseams_jcim2020",
+        label="d-SEAMS (2020)",
+        doi="10.1021/acs.jcim.0c00031",
+        citation="Goswami, Goswami & Singh, J. Chem. Inf. Model. 60(4), 2169-2177 (2020)",
+        bibtex="@article{goswamiDSEAMSDeferredStructural2020,\n  author  = {Goswami, Rohit and Goswami, Amrita and Singh, Jayant K.},\n  title   = {{d-SEAMS}: Deferred Structural Elucidation Analysis for Molecular Simulations},\n  journal = {Journal of Chemical Information and Modeling},\n  year    = {2020},\n  volume  = {60},\n  number  = {4},\n  pages   = {2169--2177},\n  doi     = {10.1021/acs.jcim.0c00031}\n}",
         own=True,
         always=True,
-        trigger='Base d-SEAMS Python package (always included)',
+        trigger="Base d-SEAMS Python package (always included)",
     ),
     CitationEntry(
-        key='dseams_confined2020',
-        label='Confined Topology (2020)',
-        doi='10.1039/C9CP04902A',
-        citation='Goswami & Singh, Phys. Chem. Chem. Phys. 22, 3800-3808 (2020)',
-        bibtex='@article{goswamiConfinedTopology2020,\n  author  = {Goswami, Amrita and Singh, Jayant K.},\n  title   = {A General Topological Network Criterion for Exploring the Structure of Icy Nanoribbons and Monolayers},\n  journal = {Physical Chemistry Chemical Physics},\n  year    = {2020},\n  volume  = {22},\n  pages   = {3800--3808},\n  doi     = {10.1039/C9CP04902A}\n}',
+        key="dseams_confined2020",
+        label="Confined Topology (2020)",
+        doi="10.1039/C9CP04902A",
+        citation="Goswami & Singh, Phys. Chem. Chem. Phys. 22, 3800-3808 (2020)",
+        bibtex="@article{goswamiConfinedTopology2020,\n  author  = {Goswami, Amrita and Singh, Jayant K.},\n  title   = {A General Topological Network Criterion for Exploring the Structure of Icy Nanoribbons and Monolayers},\n  journal = {Physical Chemistry Chemical Physics},\n  year    = {2020},\n  volume  = {22},\n  pages   = {3800--3808},\n  doi     = {10.1039/C9CP04902A}\n}",
         own=True,
         always=False,
-        trigger='Confined monolayer/nanotube ring and prism criteria',
+        trigger="Confined monolayer/nanotube ring and prism criteria",
     ),
     CitationEntry(
-        key='dseams_tum2021',
-        label='Topological Unit Matching (2021)',
-        doi='10.1063/5.0046419',
-        citation='Goswami & Singh, J. Chem. Phys. 154, 154502 (2021)',
-        bibtex='@article{goswamiTopologicalUnitMatching2021,\n  author  = {Goswami, Amrita and Singh, Jayant K.},\n  title   = {A Hybrid Topological and Shape-Matching Approach for Structure Analysis},\n  journal = {The Journal of Chemical Physics},\n  year    = {2021},\n  volume  = {154},\n  pages   = {154502},\n  doi     = {10.1063/5.0046419}\n}',
+        key="dseams_tum2021",
+        label="Topological Unit Matching (2021)",
+        doi="10.1063/5.0046419",
+        citation="Goswami & Singh, J. Chem. Phys. 154, 154502 (2021)",
+        bibtex="@article{goswamiTopologicalUnitMatching2021,\n  author  = {Goswami, Amrita and Singh, Jayant K.},\n  title   = {A Hybrid Topological and Shape-Matching Approach for Structure Analysis},\n  journal = {The Journal of Chemical Physics},\n  year    = {2021},\n  volume  = {154},\n  pages   = {154502},\n  doi     = {10.1063/5.0046419}\n}",
         own=True,
         always=False,
-        trigger='Topological Unit Matching (TUM) / topological fingerprinting',
+        trigger="Topological Unit Matching (TUM) / topological fingerprinting",
     ),
     CitationEntry(
-        key='chill_plus',
-        label='CHILL+ (2015)',
-        doi='10.1021/jp510289t',
-        citation='Nguyen & Molinero, J. Phys. Chem. B 119, 9369-9376 (2015)',
-        bibtex='@article{Nguyen2015,\n  author  = {Nguyen, Andrew H. and Molinero, Valeria},\n  title   = {Identification of Clathrate Hydrates, Hexagonal Ice, Cubic Ice, and Liquid Water in Simulations: The {CHILL+} Algorithm},\n  journal = {The Journal of Physical Chemistry B},\n  year    = {2015},\n  volume  = {119},\n  pages   = {9369--9376},\n  doi     = {10.1021/jp510289t}\n}',
+        key="chill_plus",
+        label="CHILL+ (2015)",
+        doi="10.1021/jp510289t",
+        citation="Nguyen & Molinero, J. Phys. Chem. B 119, 9369-9376 (2015)",
+        bibtex="@article{Nguyen2015,\n  author  = {Nguyen, Andrew H. and Molinero, Valeria},\n  title   = {Identification of Clathrate Hydrates, Hexagonal Ice, Cubic Ice, and Liquid Water in Simulations: The {CHILL+} Algorithm},\n  journal = {The Journal of Physical Chemistry B},\n  year    = {2015},\n  volume  = {119},\n  pages   = {9369--9376},\n  doi     = {10.1021/jp510289t}\n}",
         own=False,
         always=False,
-        trigger='Frame.chill_plus()',
+        trigger="Frame.chill_plus()",
     ),
     CitationEntry(
-        key='franzblau_rings',
-        label='Franzblau Rings (1991)',
-        doi='10.1103/PhysRevB.44.4925',
-        citation='Franzblau, Phys. Rev. B 44, 4925-4930 (1991)',
-        bibtex='@article{franzblauRings1991,\n  author  = {Franzblau, D. S.},\n  title   = {Computation of Ring Statistics for Network Models of Solids},\n  journal = {Physical Review B},\n  year    = {1991},\n  volume  = {44},\n  pages   = {4925--4930},\n  doi     = {10.1103/PhysRevB.44.4925}\n}',
+        key="franzblau_rings",
+        label="Franzblau Rings (1991)",
+        doi="10.1103/PhysRevB.44.4925",
+        citation="Franzblau, Phys. Rev. B 44, 4925-4930 (1991)",
+        bibtex="@article{franzblauRings1991,\n  author  = {Franzblau, D. S.},\n  title   = {Computation of Ring Statistics for Network Models of Solids},\n  journal = {Physical Review B},\n  year    = {1991},\n  volume  = {44},\n  pages   = {4925--4930},\n  doi     = {10.1103/PhysRevB.44.4925}\n}",
         own=False,
         always=False,
-        trigger='Frame.rings() / Frame.cages()',
+        trigger="Frame.rings() / Frame.cages()",
     ),
     CitationEntry(
-        key='luzar_chandler',
-        label='Luzar-Chandler H-bonds (1996)',
-        doi='10.1038/379055a0',
-        citation='Luzar & Chandler, Nature 379, 55-57 (1996)',
-        bibtex='@article{luzarChandler1996,\n  author  = {Luzar, Alenka and Chandler, David},\n  title   = {Hydrogen-Bond Kinetics in Liquid Water},\n  journal = {Nature},\n  year    = {1996},\n  volume  = {379},\n  pages   = {55--57},\n  doi     = {10.1038/379055a0}\n}',
+        key="luzar_chandler",
+        label="Luzar-Chandler H-bonds (1996)",
+        doi="10.1038/379055a0",
+        citation="Luzar & Chandler, Nature 379, 55-57 (1996)",
+        bibtex="@article{luzarChandler1996,\n  author  = {Luzar, Alenka and Chandler, David},\n  title   = {Hydrogen-Bond Kinetics in Liquid Water},\n  journal = {Nature},\n  year    = {1996},\n  volume  = {379},\n  pages   = {55--57},\n  doi     = {10.1038/379055a0}\n}",
         own=False,
         always=False,
-        trigger='Frame.hbonds() / hbond_lifetime()',
+        trigger="Frame.hbonds() / hbond_lifetime()",
     ),
     CitationEntry(
-        key='voropp',
-        label='Voro++ (2009)',
-        doi='10.1063/1.3215722',
-        citation='Rycroft, Chaos 19, 041111 (2009)',
-        bibtex='@article{rycroftVoro2009,\n  author  = {Rycroft, Chris H.},\n  title   = {{VORO++}: A Three-Dimensional Voronoi Cell Library in {C++}},\n  journal = {Chaos},\n  year    = {2009},\n  volume  = {19},\n  pages   = {041111},\n  doi     = {10.1063/1.3215722}\n}',
+        key="voropp",
+        label="Voro++ (2009)",
+        doi="10.1063/1.3215722",
+        citation="Rycroft, Chaos 19, 041111 (2009)",
+        bibtex="@article{rycroftVoro2009,\n  author  = {Rycroft, Chris H.},\n  title   = {{VORO++}: A Three-Dimensional Voronoi Cell Library in {C++}},\n  journal = {Chaos},\n  year    = {2009},\n  volume  = {19},\n  pages   = {041111},\n  doi     = {10.1063/1.3215722}\n}",
         own=False,
         always=False,
-        trigger='Frame.voronoi() / voronoi()',
+        trigger="Frame.voronoi() / voronoi()",
     ),
 )
 
@@ -170,12 +170,17 @@ def format_banner(bib_written_path: str = "", include_always: bool = True) -> st
         )
     else:
         lines.append(f"(suppress with --no-cite or {ENV_DISABLE}=1)")
-    lines.append("------------------------------------------------------------------------")
+    lines.append(
+        "------------------------------------------------------------------------"
+    )
     return "\n".join(lines) + "\n"
 
 
 def format_bibtex(include_always: bool = True) -> str:
-    return "\n\n".join(e.bibtex for e in get_citations(include_always=include_always)) + "\n"
+    return (
+        "\n\n".join(e.bibtex for e in get_citations(include_always=include_always))
+        + "\n"
+    )
 
 
 def write_bibtex(path: str | Path, include_always: bool = True) -> Path:

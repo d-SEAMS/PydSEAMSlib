@@ -332,6 +332,7 @@ py.install_sources(
     [
         'src/pydseams/__init__.py',
         'src/pydseams/__main__.py',
+        'src/pydseams/_citations.py',
         'src/pydseams/band.py',
         'src/pydseams/bond_network.py',
         'src/pydseams/features.py',
