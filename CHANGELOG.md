@@ -10,6 +10,14 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.5] - 2026-12-17
+
+
+### Changed
+
+- Pin `seams-core` v2.18.5 (avoiding `seams_path_nframes` PLT interposition in `bindings/cxx/seams_lang.cpp`).
+
+
 ## [2.18.4] - 2026-12-17
 
 

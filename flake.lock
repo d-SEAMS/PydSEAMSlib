@@ -42,17 +42,17 @@
     "seams-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1797513549,
-        "narHash": "sha256-cRHvopwQw/p1L8C5VJwGlvLDhId2YTv8wQlR7H03SC0=",
+        "lastModified": 1797556244,
+        "narHash": "sha256-4kY/lxDgQnqG6UfvxleNaFfaQKaCxcDZAOIQtbvIhiA=",
         "owner": "d-SEAMS",
         "repo": "seams-core",
-        "rev": "e4b57abea5f58de2cc1b76062717d909f9c5d666",
+        "rev": "affbab30d150ef638ebdda174b0fc19c3ecd7049",
         "type": "github"
       },
       "original": {
         "owner": "d-SEAMS",
         "repo": "seams-core",
-        "rev": "e4b57abea5f58de2cc1b76062717d909f9c5d666",
+        "rev": "affbab30d150ef638ebdda174b0fc19c3ecd7049",
         "type": "github"
       }
     }
