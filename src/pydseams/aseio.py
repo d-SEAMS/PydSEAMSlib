@@ -30,7 +30,9 @@ def _bad_bool(item):
 
 def _token(item):
     if _bad_bool(item):
-        raise TypeError("select does not accept booleans; use a symbol or atomic number")
+        raise TypeError(
+            "select does not accept booleans; use a symbol or atomic number"
+        )
     if isinstance(item, str):
         if not item or item.strip() != item:
             raise ValueError(f"invalid chemical symbol {item!r}")
@@ -41,7 +43,9 @@ def _token(item):
         try:
             as_float = float(item)
         except (TypeError, ValueError, OverflowError) as exc:
-            raise TypeError(f"select entry {item!r} is not a symbol or atomic number") from exc
+            raise TypeError(
+                f"select entry {item!r} is not a symbol or atomic number"
+            ) from exc
         if not math.isfinite(as_float) or as_float != math.trunc(as_float):
             raise ValueError(f"atomic number must be a finite integer, got {item!r}")
         value = int(as_float)
@@ -214,11 +218,17 @@ def _restricted_cell(atoms):
     if np.any(np.diag(restricted) <= 0.0):
         raise ValueError("from_ase cannot convert a singular cell")
     positions = np.asarray(atoms.get_positions(), dtype=float)
-    if positions.ndim != 2 or positions.shape != (len(atoms), 3) or not np.isfinite(positions).all():
+    if (
+        positions.ndim != 2
+        or positions.shape != (len(atoms), 3)
+        or not np.isfinite(positions).all()
+    ):
         raise ValueError("from_ase requires finite positions with shape (N, 3)")
     positions = positions @ rotation.T
     get_disp = getattr(atoms, "get_celldisp", None)
-    raw_origin = get_disp() if get_disp is not None else getattr(atoms, "_celldisp", np.zeros(3))
+    raw_origin = (
+        get_disp() if get_disp is not None else getattr(atoms, "_celldisp", np.zeros(3))
+    )
     origin = np.asarray(raw_origin, dtype=float).reshape(3) @ rotation.T
     if not np.isfinite(origin).all():
         raise ValueError("from_ase requires a finite cell origin")
@@ -230,7 +240,17 @@ def _dump_box(cell, origin):
     lx = float(cell[0, 0])
     xy, ly = float(cell[1, 0]), float(cell[1, 1])
     xz, yz, lz = float(cell[2, 0]), float(cell[2, 1]), float(cell[2, 2])
-    finite_box = (lx, ly, lz, xy, xz, yz, float(origin[0]), float(origin[1]), float(origin[2]))
+    finite_box = (
+        lx,
+        ly,
+        lz,
+        xy,
+        xz,
+        yz,
+        float(origin[0]),
+        float(origin[1]),
+        float(origin[2]),
+    )
     if not all(math.isfinite(v) for v in finite_box):
         raise ValueError("from_ase cannot convert a non-finite cell or origin")
     if min(lx, ly, lz) <= 0.0:
@@ -409,7 +429,9 @@ def frame_to_ase(frame):
     if frame._symbols is not None:
         symbols = list(frame._symbols)
         if len(symbols) != n:
-            raise ValueError(f"frame symbols length {len(symbols)} does not match n_atoms={n}")
+            raise ValueError(
+                f"frame symbols length {len(symbols)} does not match n_atoms={n}"
+            )
     else:
         # LAMMPS type 8 is oxygen in the periodic table; type 1 or 2
         # from a water dump is not. Prefer O for the analysed species.
@@ -430,7 +452,11 @@ def frame_to_ase(frame):
     celldisp = np.asarray(origin, dtype=float).reshape(3) @ rotation
     if positions.shape != (n, 3) or not np.isfinite(positions).all():
         raise ValueError("frame.positions must be finite with shape (n_atoms, 3)")
-    if cell.shape != (3, 3) or not np.isfinite(cell).all() or not np.isfinite(celldisp).all():
+    if (
+        cell.shape != (3, 3)
+        or not np.isfinite(cell).all()
+        or not np.isfinite(celldisp).all()
+    ):
         raise ValueError("frame cell and origin must be finite")
     atoms = Atoms(
         symbols=symbols,

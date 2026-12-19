@@ -42,8 +42,12 @@ def _box_from_dimensions(dimensions):
     return [a, b, c]
 
 
+def _is_bool(value):
+    return isinstance(value, (bool, np.bool_))
+
+
 def _finite_cutoff(cutoff):
-    if isinstance(cutoff, bool):
+    if _is_bool(cutoff):
         raise ValueError("cutoff must be finite and positive")
     try:
         value = float(cutoff)
@@ -55,7 +59,7 @@ def _finite_cutoff(cutoff):
 
 
 def _positive_k(k):
-    if isinstance(k, bool):
+    if _is_bool(k):
         raise ValueError("k must be a positive integer")
     if isinstance(k, (int, np.integer)):
         ik = int(k)
@@ -133,9 +137,9 @@ class IceStates(metaclass=_IceFactory):
             def _xyz(self, group, n, what):
                 pos = np.asarray(group.positions, dtype=np.float64)
                 if pos.shape != (n, 3):
-                    raise ValueError("%s positions must stay shape (%d, 3)" % (what, n))
+                    raise ValueError(f"{what} positions must stay shape ({n}, 3)")
                 if pos.size and not np.isfinite(pos).all():
-                    raise ValueError("%s positions contain NaN or infinity" % what)
+                    raise ValueError(f"{what} positions contain NaN or infinity")
                 return pos
 
             def _frame(self):
@@ -148,7 +152,9 @@ class IceStates(metaclass=_IceFactory):
                 n_ions = 0 if self.ions is None else len(self.ions)
                 pos = self._xyz(self.water, len(self.water), "water")
                 if n_ions:
-                    pos = np.concatenate([pos, self._xyz(self.ions, n_ions, "ions")], axis=0)
+                    pos = np.concatenate(
+                        [pos, self._xyz(self.ions, n_ions, "ions")], axis=0
+                    )
                 box_arr = np.asarray(box, dtype=np.float64)
                 wrapped = np.remainder(pos, box_arr)
                 if wrapped.size and not np.isfinite(wrapped).all():
@@ -200,7 +206,9 @@ class IceStates(metaclass=_IceFactory):
                 self._states.append(np.array(raw[:n_water], dtype=np.int8, copy=True))
                 self._features.append(np.array(x, dtype=np.float64, copy=True))
                 if self._ion_states:
-                    self._ion_states[-1] = np.array(self._ion_states[-1], dtype=np.int8, copy=True)
+                    self._ion_states[-1] = np.array(
+                        self._ion_states[-1], dtype=np.int8, copy=True
+                    )
 
             def _conclude(self):
                 n_frames = len(self._states)
@@ -218,7 +226,9 @@ class IceStates(metaclass=_IceFactory):
                 self.results.features = np.array(features, dtype=np.float64, copy=True)
                 self.results.state_names = tuple(STATE_NAMES)
                 if self._ion_states:
-                    self.results.ion_states = np.array(self._ion_states, dtype=np.int8, copy=True)
+                    self.results.ion_states = np.array(
+                        self._ion_states, dtype=np.int8, copy=True
+                    )
                     self.results.ion_state_names = tuple(ION_STATE_NAMES)
                 else:
                     for key in ("ion_states", "ion_state_names"):

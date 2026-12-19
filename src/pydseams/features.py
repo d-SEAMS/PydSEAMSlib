@@ -91,13 +91,12 @@ def ion_environment(frame, states, ion_types, cutoff=None):
     ions = np.nonzero(np.isin(types, list(ion_types)))[0]
     states = np.asarray(states)
     if states.ndim != 1:
-        raise ValueError("states must be 1-D, got shape %s" % (states.shape,))
+        raise ValueError(f"states must be 1-D, got shape {states.shape}")
     if states.shape[0] != len(pts):
         water_n = int(np.count_nonzero(types == frame.atom_type))
         if states.shape[0] != water_n:
             raise ValueError(
-                "states length %d matches neither cloud %d nor %d waters"
-                % (states.shape[0], len(pts), water_n)
+                f"states length {states.shape[0]} matches neither cloud {len(pts)} nor {water_n} waters"
             )
         full = np.zeros(len(pts), dtype=np.result_type(states, np.int8))
         full[types == frame.atom_type] = states
@@ -287,7 +286,7 @@ class IceFeaturizer:
         hc = np.asarray(score.hc, dtype=bool)
         ddc = np.asarray(score.ddc, dtype=bool)
         if hc.shape != (n,) or ddc.shape != (n,):
-            raise ValueError("hc and ddc length must be n_atoms=%d" % n)
+            raise ValueError(f"hc and ddc length must be n_atoms={n}")
         states = np.zeros(n, dtype=np.int8)
         states[ddc & ~hc] = STATE_IC
         states[hc & ~ddc] = STATE_IH
@@ -320,7 +319,7 @@ class IceFeaturizer:
             pts = list(cloud.pts)
             if len(bonds) != len(pts):
                 raise ValueError(
-                    "bonds_by_index length %d does not match the cloud" % len(bonds)
+                    f"bonds_by_index length {len(bonds)} does not match the cloud"
                 )
             bulk = []
             for pt in pts:
@@ -374,7 +373,11 @@ class IceFeaturizer:
         if frames is None:
             current = getattr(t, "frame", None)
             path = getattr(t, "filename", None)
-            if isinstance(current, bool) or not isinstance(current, (int, np.integer)) or int(current) < 1:
+            if (
+                isinstance(current, bool)
+                or not isinstance(current, (int, np.integer))
+                or int(current) < 1
+            ):
                 raise ValueError("trajectory.frame must be a 1-based index")
             if not path:
                 raise ValueError("transform(None) needs trajectory.filename")
@@ -445,7 +448,11 @@ def to_pyemma_featurizer(featurizer, topology):
             return np.zeros((0, dim), dtype=np.float32)
         time = getattr(traj, "time", None)
         t0 = float(time[0]) if time is not None and len(time) else None
-        start = 1 if t0 is not None and cur["t0"] is not None and t0 < cur["t0"] else cur["next"]
+        start = (
+            1
+            if t0 is not None and cur["t0"] is not None and t0 < cur["t0"]
+            else cur["next"]
+        )
         if cur["n_eng"] is None:
             path = getattr(featurizer.trajectory, "filename", None)
             cur["n_eng"] = count_frames(path) if path else None
@@ -453,10 +460,10 @@ def to_pyemma_featurizer(featurizer, topology):
             start = 1
         end = start + n - 1
         if cur["n_eng"] is not None and end > cur["n_eng"]:
-            raise ValueError("chunk %d..%d exceeds %d frames" % (start, end, cur["n_eng"]))
+            raise ValueError(f"chunk {start}..{end} exceeds {cur['n_eng']} frames")
         X, _ = featurizer.transform(range(start, end + 1))
         if X.shape != (n, dim):
-            raise ValueError("feature shape %s, expected (%d, %d)" % (X.shape, n, dim))
+            raise ValueError(f"feature shape {X.shape}, expected ({n}, {dim})")
         cur["next"], cur["t0"] = end + 1, t0
         return np.asarray(X, dtype=np.float32)
 
@@ -475,7 +482,11 @@ def to_deeptime(X, lagtime, dim=None):
     data = np.asarray(X, dtype=float)
     if data.ndim != 2 or data.shape[0] < 2 or not np.isfinite(data).all():
         raise ValueError("X must be finite with shape (n_frames>=2, n_features)")
-    if isinstance(lagtime, bool) or not isinstance(lagtime, (int, np.integer)) or not 1 <= int(lagtime) < data.shape[0]:
+    if (
+        isinstance(lagtime, bool)
+        or not isinstance(lagtime, (int, np.integer))
+        or not 1 <= int(lagtime) < data.shape[0]
+    ):
         raise ValueError("lagtime must be an integer with 1 <= lagtime < n_frames")
     if dim is not None and (
         isinstance(dim, bool)
@@ -483,4 +494,8 @@ def to_deeptime(X, lagtime, dim=None):
         or not 1 <= int(dim) <= data.shape[1]
     ):
         raise ValueError("dim must be an integer in 1..n_features")
-    return TICA(lagtime=int(lagtime), dim=None if dim is None else int(dim)).fit(data).fetch_model()
+    return (
+        TICA(lagtime=int(lagtime), dim=None if dim is None else int(dim))
+        .fit(data)
+        .fetch_model()
+    )

@@ -156,10 +156,11 @@ NB_MODULE(_lang, m) {
                 std::iota(ids.begin(), ids.end(), 1);
                 int type_fallback = 1;
                 int id_fallback = 0;
-                return adopt_frame(seams_frame_from_arrays(
-                    xyz_data, static_cast<int>(n), box_data,
-                    n > 0 ? types.data() : &type_fallback,
-                    n > 0 ? ids.data() : &id_fallback));
+                return adopt_frame(seams_frame_from_arrays(xyz_data,
+                                                           static_cast<int>(n),
+                                                           box_data,
+                                                           n > 0 ? types.data() : &type_fallback,
+                                                           n > 0 ? ids.data() : &id_fallback));
             },
             nb::rv_policy::take_ownership)
         .def("close", &LanguageFrame::close)
@@ -192,7 +193,7 @@ NB_MODULE(_lang, m) {
             [](const LanguageFrame &frame,
                double cutoff,
                const std::string &graph,
-                const std::string &rule) {
+               const std::string &rule) {
                 require_cutoff(cutoff);
                 std::vector<int> labels(frame.count());
                 std::array<int, 9> counts{};
@@ -275,9 +276,17 @@ NB_MODULE(_lang, m) {
                          auto &cage = vertices[static_cast<size_t>(i)];
                          cage.resize(static_cast<size_t>(count));
                          int written = count;
-                         check(seams_frame_signature_vertices_edge(
-                             frame.get(), cutoff, 0, graph.c_str(), spec.c_str(), edge.c_str(), i,
-                             count > 0 ? cage.data() : nullptr, count, &written));
+                         check(
+                             seams_frame_signature_vertices_edge(frame.get(),
+                                                                 cutoff,
+                                                                 0,
+                                                                 graph.c_str(),
+                                                                 spec.c_str(),
+                                                                 edge.c_str(),
+                                                                 i,
+                                                                 count > 0 ? cage.data() : nullptr,
+                                                                 count,
+                                                                 &written));
                          if (written < 0 || written > count) {
                              throw std::runtime_error(
                                  "d-SEAMS returned a vertex count outside the buffer");
@@ -413,11 +422,16 @@ NB_MODULE(_lang, m) {
                  if (frame.count()) {
                      const int capacity = count;
                      std::vector<seams_prism_row> rows(static_cast<size_t>(capacity));
-                     check(seams_frame_prisms(
-                         frame.get(), cutoff, 0, depth, output.c_str(),
-                         capacity > 0 ? rows.data() : nullptr, &count));
+                     check(seams_frame_prisms(frame.get(),
+                                              cutoff,
+                                              0,
+                                              depth,
+                                              output.c_str(),
+                                              capacity > 0 ? rows.data() : nullptr,
+                                              &count));
                      if (count < 0 || count > capacity) {
-                         throw std::runtime_error("d-SEAMS returned a prism count outside the buffer");
+                         throw std::runtime_error(
+                             "d-SEAMS returned a prism count outside the buffer");
                      }
                      result.reserve(static_cast<size_t>(count));
                      for (int i = 0; i < count; ++i) {

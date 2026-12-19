@@ -33,8 +33,8 @@ void check(seams_status code) {
     if (code == SEAMS_OK) {
         return;
     }
-    throw std::runtime_error(std::string(or_text(seams_status_string(code), "seams error")) + ": " +
-                             or_text(seams_last_error(), ""));
+    throw std::runtime_error(std::string(or_text(seams_status_string(code), "seams error")) + ": "
+                             + or_text(seams_last_error(), ""));
 }
 
 void check_cutoff(double cutoff) {
@@ -101,8 +101,8 @@ struct HbondLifetimeAccumulator {
             throw std::invalid_argument("dt must be finite and > 0");
         }
         seams_hbond_tcf *created = nullptr;
-        const seams_status st =
-            seams_hbond_tcf_create(max_lag, origin_stride, dt, directed, &created);
+        const seams_status st
+            = seams_hbond_tcf_create(max_lag, origin_stride, dt, directed, &created);
         if (st != SEAMS_OK) {
             if (created != nullptr) {
                 seams_hbond_tcf_destroy(created);
@@ -452,8 +452,8 @@ NB_MODULE(_core, m) {
                     }
                     throw;
                 }
-                status = seams_neighbours_copy(
-                    built, off, off_cap, &n_offsets, col, col_cap, &nnz);
+                status
+                    = seams_neighbours_copy(built, off, off_cap, &n_offsets, col, col_cap, &nnz);
                 if (built != nullptr) {
                     seams_neighbours_destroy(built);
                     built = nullptr;
@@ -632,8 +632,8 @@ NB_MODULE(_core, m) {
                     }
                     throw;
                 }
-                status = seams_neighbours_copy(
-                    built, off, off_cap, &n_offsets, col, col_cap, &nnz);
+                status
+                    = seams_neighbours_copy(built, off, off_cap, &n_offsets, col, col_cap, &nnz);
                 if (built != nullptr) {
                     seams_neighbours_destroy(built);
                     built = nullptr;
@@ -857,11 +857,14 @@ NB_MODULE(_core, m) {
                 for (int i = 0; i < 13; ++i) {
                     counts[i] = hist[i];
                 }
-                nb::capsule os(sizes.get(), [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                nb::capsule os(sizes.get(),
+                               [](void *p) noexcept { delete[] static_cast<int *>(p); });
                 int *sizes_ptr = sizes.release();
-                nb::capsule oy(sym.get(), [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                nb::capsule oy(sym.get(),
+                               [](void *p) noexcept { delete[] static_cast<int *>(p); });
                 int *sym_ptr = sym.release();
-                nb::capsule oc(counts.get(), [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                nb::capsule oc(counts.get(),
+                               [](void *p) noexcept { delete[] static_cast<int *>(p); });
                 int *counts_ptr = counts.release();
                 return nb::make_tuple(
                     nb::ndarray<nb::numpy, int>(sizes_ptr, {static_cast<std::size_t>(nr)}, os),

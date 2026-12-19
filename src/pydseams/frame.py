@@ -9,8 +9,6 @@ hydrogens are available, otherwise the cutoff neighbour list).
 from __future__ import annotations
 
 import math
-import operator
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -153,11 +151,17 @@ _NON_LAMMPS_SUFFIXES = frozenset(
 
 
 def _is_bool(value):
-    return isinstance(value, bool) or getattr(getattr(value, "dtype", None), "kind", "") == "b"
+    return (
+        isinstance(value, bool)
+        or getattr(getattr(value, "dtype", None), "kind", "") == "b"
+    )
 
 
 def _is_lammps_path(filename):
-    return filename is not None and Path(filename).suffix.lower() not in _NON_LAMMPS_SUFFIXES
+    return (
+        filename is not None
+        and Path(filename).suffix.lower() not in _NON_LAMMPS_SUFFIXES
+    )
 
 
 def _frame_index(frame):
@@ -169,13 +173,13 @@ def _frame_index(frame):
 
 def _positive_distance(value, label):
     if _is_bool(value):
-        raise ValueError("%s must be a positive finite distance" % (label,))
+        raise ValueError(f"{label} must be a positive finite distance")
     try:
         value = float(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError("%s must be a positive finite distance" % (label,)) from exc
+        raise ValueError(f"{label} must be a positive finite distance") from exc
     if not math.isfinite(value) or value <= 0.0:
-        raise ValueError("%s must be a positive finite distance" % (label,))
+        raise ValueError(f"{label} must be a positive finite distance")
     return value
 
 
@@ -861,7 +865,7 @@ class Frame:
                 if len(types) <= 1:
                     if types and int(self.atom_type) not in types:
                         raise ValueError(
-                            "atom_type %s is not present in the cloud" % (self.atom_type,)
+                            f"atom_type {self.atom_type} is not present in the cloud"
                         )
                     self._nlist = yoda.neighListO(
                         rcutoff=self.cutoff, yCloud=cloud, typeI=self.atom_type
@@ -1804,7 +1808,7 @@ class Frame:
         donors = [int(item) for item in donor_hs]
         limit = int(hydro.nop)
         if any(item < 0 or item >= limit for item in donors):
-            raise IndexError("donor H index outside 0..%s" % (limit - 1,))
+            raise IndexError(f"donor H index outside 0..{limit - 1}")
         dist = _positive_distance(dist, "dist")
         angle = float(angle)
         if not math.isfinite(angle):
@@ -1990,7 +1994,7 @@ class Frame:
             ]
         iatom = int(iatom)
         if iatom < 0 or iatom >= self.n_atoms:
-            raise IndexError("iatom %s outside 0..%s" % (iatom, self.n_atoms - 1))
+            raise IndexError(f"iatom {iatom} outside 0..{self.n_atoms - 1}")
         return list(
             yoda.soapSpectrum(self.cloud, iatom, self.neighbor_list, n_max, l_max, r)
         )

@@ -26,15 +26,22 @@ _NAMED_KEYS = {
 }
 
 
+def _is_bool(value):
+    return (
+        isinstance(value, bool)
+        or getattr(getattr(value, "dtype", None), "kind", "") == "b"
+    )
+
+
 def _site_index(raw, ordinal, n_sites):
-    if isinstance(raw, bool):
-        raise ValueError("residue %s has a non-integer atom index" % ordinal)
+    if _is_bool(raw):
+        raise ValueError(f"residue {ordinal} has a non-integer atom index")
     try:
         index = operator.index(raw)
     except TypeError as exc:
-        raise ValueError("residue %s has a non-integer atom index" % ordinal) from exc
+        raise ValueError(f"residue {ordinal} has a non-integer atom index") from exc
     if not 0 <= index < n_sites:
-        raise ValueError("residue %s atom index %s is outside the frame" % (ordinal, index))
+        raise ValueError(f"residue {ordinal} atom index {index} is outside the frame")
     return index
 
 
@@ -109,7 +116,7 @@ def iter_trajectory(
     from .aseio import _dump_box
 
     bounds = "start and stop must be nonnegative and stride must be positive"
-    if isinstance(start, bool) or isinstance(stride, bool) or isinstance(stop, bool):
+    if _is_bool(start) or _is_bool(stride) or _is_bool(stop):
         raise ValueError(bounds)
     try:
         start, stride = operator.index(start), operator.index(stride)
@@ -129,7 +136,7 @@ def iter_trajectory(
         raise ValueError("hydrogen_names must be non-empty strings")
     hydrogens = set(hydrogen_names)
     if cutoff is not None:
-        if isinstance(cutoff, bool):
+        if _is_bool(cutoff):
             raise ValueError("cutoff must be a positive finite distance")
         try:
             cutoff = float(cutoff)
@@ -159,8 +166,7 @@ def iter_trajectory(
         )
         if len(batch) != len(expected):
             raise RuntimeError(
-                "reader returned %s frames for [%s:%s:%s]; expected %s"
-                % (len(batch), first, stop_index, stride, len(expected))
+                f"reader returned {len(batch)} frames for [{first}:{stop_index}:{stride}]; expected {len(expected)}"
             )
         for index, raw in zip(expected, batch):
             residues = raw.metadata.get("chemfiles_residues", [])
@@ -202,15 +208,19 @@ def iter_trajectory(
                 if len(hydrogens) > 1:
                     counts = dict.fromkeys(hydrogens, 0)
                     for site in selected:
-                        hits = [name for name in hydrogens if name in _site_labels(sites[site])]
+                        hits = [
+                            name
+                            for name in hydrogens
+                            if name in _site_labels(sites[site])
+                        ]
                         if len(hits) != 1:
                             raise ValueError(
-                                "residue %s hydrogen labels are ambiguous" % ordinal
+                                f"residue {ordinal} hydrogen labels are ambiguous"
                             )
                         counts[hits[0]] += 1
                     if any(value != 1 for value in counts.values()):
                         raise ValueError(
-                            "residue %s must contain exactly one of each hydrogen site" % ordinal
+                            f"residue {ordinal} must contain exactly one of each hydrogen site"
                         )
                 donors.extend(selected)
                 donor_ids.extend([ordinal] * len(selected))
@@ -228,22 +238,32 @@ def iter_trajectory(
                     "trajectory analysis needs a three-dimensional periodic cell"
                 )
             raw_lat = np.asarray(raw.metadata["lattice_vectors"], dtype=float)
-            if getattr(raw_lat, "shape", None) != (3, 3) or not np.all(np.isfinite(raw_lat)):
+            if getattr(raw_lat, "shape", None) != (3, 3) or not np.all(
+                np.isfinite(raw_lat)
+            ):
                 raise ValueError("lattice_vectors must be a finite 3x3 matrix")
             lattice = Cell(raw_lat.T)
             restricted, rotation = lattice.standard_form("lower")
             restricted = np.array(restricted, dtype=float, copy=True)
             rotation = np.asarray(rotation, dtype=float)
             if restricted.shape != (3, 3) or rotation.shape != (3, 3):
-                raise ValueError("periodic cell must be a finite right-handed 3x3 lattice")
+                raise ValueError(
+                    "periodic cell must be a finite right-handed 3x3 lattice"
+                )
             if not np.all(np.isfinite(restricted)) or not np.all(np.isfinite(rotation)):
-                raise ValueError("periodic cell must be a finite right-handed 3x3 lattice")
+                raise ValueError(
+                    "periodic cell must be a finite right-handed 3x3 lattice"
+                )
             signs = np.where(np.diag(restricted) < 0.0, -1.0, 1.0)
             if np.any(signs < 0.0):
                 restricted = restricted * signs
                 rotation = rotation * signs[:, None]
-            if np.any(np.diag(restricted) <= 0.0) or not np.all(np.isfinite(restricted)):
-                raise ValueError("periodic cell must be right-handed and non-degenerate")
+            if np.any(np.diag(restricted) <= 0.0) or not np.all(
+                np.isfinite(restricted)
+            ):
+                raise ValueError(
+                    "periodic cell must be right-handed and non-degenerate"
+                )
             xyz = wrap_positions(raw.coords_array(), lattice) @ rotation.T
             box, low = _dump_box(restricted, (0.0, 0.0, 0.0))
             frame = Frame.from_arrays(
@@ -297,7 +317,7 @@ def read(path, frame=1, **kwargs):
     Builds without chemfiles or readcon raise ``RuntimeError`` when
     those suffixes are used.
     """
-    if isinstance(frame, bool):
+    if _is_bool(frame):
         raise ValueError("frame is one-indexed")
     try:
         frame = operator.index(frame)

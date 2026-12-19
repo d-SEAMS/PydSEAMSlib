@@ -320,7 +320,9 @@ else
     )
 endif
 # Stable-ABI wheel builds opt in; source builds use the interpreter ABI.
-if get_option('python.allow_limited_api') and py.language_version().version_compare('>=3.12')
+if get_option('python.allow_limited_api') and py.language_version().version_compare(
+    '>=3.12',
+)
     limited_api = '3.12'
 else
     limited_api = ''
