@@ -34,6 +34,12 @@ if get_option('with_readcon').enabled()
 elif get_option('with_readcon').disabled()
     readcon_choice = 'disabled'
 endif
+rgsafemath_choice = 'auto'
+if get_option('with_rgsafemath').enabled()
+    rgsafemath_choice = 'enabled'
+elif get_option('with_rgsafemath').disabled()
+    rgsafemath_choice = 'disabled'
+endif
 
 # C++ engine. An installed libseams (pkg-config seams, seams-core and
 # seams-lang) is used when it is on the prefix. Otherwise seams-core is
@@ -73,6 +79,7 @@ else
             'with_blas=disabled',
             'with_chemfiles=' + chemfiles_choice,
             'with_readcon=' + readcon_choice,
+            'with_rgsafemath=' + rgsafemath_choice,
             'with_gpulite=disabled',
             'with_openmp_offload=disabled',
             'with_mpi=disabled',
@@ -263,7 +270,9 @@ if nb_names.length() > 0 and nb_names.contains('nb_combined.cpp')
             nb_link += ['-Wl,--gc-sections']
         endif
     endif
-    if py.get_variable('Py_GIL_DISABLED', 0) != 0
+    # sysconfig returns int on CPython 3.13+ and None on older versions;
+    # stringify before comparing so Meson never raises an int-vs-str error.
+    if '@0@'.format(py.get_variable('Py_GIL_DISABLED', 0)) == '1'
         nb_compile += ['-DNB_FREE_THREADED']
     endif
     if not get_option('debug')
@@ -311,7 +320,11 @@ else
     )
 endif
 # Stable-ABI wheel builds opt in; source builds use the interpreter ABI.
-limited_api = py.language_version().version_compare('>=3.12') ? '3.12' : ''
+if get_option('python.allow_limited_api') and py.language_version().version_compare('>=3.12')
+    limited_api = '3.12'
+else
+    limited_api = ''
+endif
 
 _link_args = []
 if host_machine.system() == 'linux'
@@ -527,6 +540,7 @@ if not use_installed_engine
     _lang_tasks_env.set('DSEAMS_BUILD', meson.project_build_root())
     _lang_tasks_env.set('DSEAMS_SRC', meson.project_source_root())
     _lang_tasks_env.set('SEAMS_LIB', _seams_lib_path)
+    _lang_tasks_env.set('SEAMS_LANG_LIB', _seams_lang_path)
     _lang_tasks_env.set('DSEAMS_ROOT', _engine_src)
     test(
         'docs_lang_python',

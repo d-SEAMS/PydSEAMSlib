@@ -129,7 +129,8 @@ def test_frame_rdf_two_type(tmp_path, monkeypatch):
     ]
     frame = from_arrays(positions, [30.0, 30.0, 30.0], numbers=[1, 2, 1, 2])
     r, g = frame.rdf(1, 2)
-    nbin = int(12.0 / 0.05)
+    # 12/0.05 is 239.99999999999997; rdf() snaps that quotient to 240 bins.
+    nbin = 240
     assert len(r) == nbin
     assert len(g) == nbin
     assert any(gi > 0 for gi in g)

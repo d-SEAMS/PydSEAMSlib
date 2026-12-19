@@ -221,8 +221,8 @@ def test_isolated_atoms_have_no_cutoff_neighbours(tmp_path):
     both = frame.guest_occupancy_both("512", [9])
     assert both.radius.occupied == 0 and both.inside.occupied == 0
 
-    with pytest.raises(ValueError, match="Hydrogen-bond"):
-        frame.find_prisms(tmp_path / "prisms")
+    # Cutoff frames use the bonded neighbour list, not a hydrogen-bond read.
+    frame.find_prisms(tmp_path / "prisms")
     monolayer = frame.monolayer_rings(tmp_path / "mono", 100.0, max_depth=4)
     assert monolayer[3]["count"] == 0 and monolayer[3]["coverage_xy"] == 0.0
     assert monolayer[4]["count"] == 0 and monolayer[4]["coverage_xy"] == 0.0

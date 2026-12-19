@@ -84,10 +84,24 @@ def ion_environment(frame, states, ion_types, cutoff=None):
         ``ION_FRONT`` per ion. An ion with an empty shell is liquid.
     """
     cut = float(frame.cutoff if cutoff is None else cutoff)
+    if not np.isfinite(cut) or cut < 0.0:
+        raise ValueError("cutoff must be finite and non-negative")
     pts = frame.cloud.pts
     types = np.array([p.c_type for p in pts])
     ions = np.nonzero(np.isin(types, list(ion_types)))[0]
     states = np.asarray(states)
+    if states.ndim != 1:
+        raise ValueError("states must be 1-D, got shape %s" % (states.shape,))
+    if states.shape[0] != len(pts):
+        water_n = int(np.count_nonzero(types == frame.atom_type))
+        if states.shape[0] != water_n:
+            raise ValueError(
+                "states length %d matches neither cloud %d nor %d waters"
+                % (states.shape[0], len(pts), water_n)
+            )
+        full = np.zeros(len(pts), dtype=np.result_type(states, np.int8))
+        full[types == frame.atom_type] = states
+        states = full
     if hasattr(yoda, "ionEnvironment"):
         env = yoda.ionEnvironment(
             frame.cloud,
@@ -166,11 +180,24 @@ def count_frames(filename):
     return n
 
 
+def _as_index(value, n):
+    if isinstance(value, (bool, np.bool_)) or not isinstance(
+        value, (int, np.integer, float, np.floating)
+    ):
+        return -1
+    if isinstance(value, (float, np.floating)) and (
+        not np.isfinite(value) or not float(value).is_integer()
+    ):
+        return -1
+    k = int(value)
+    return k if 0 <= k < n else -1
+
+
 def _components(flags, rows):
-    """Largest component and component count of flagged atoms over an
-    index graph whose rows lead with the atom itself."""
+    """Largest component and its count. A leading self index is skipped."""
     n = len(flags)
     parent = list(range(n))
+    rank = [0] * n
 
     def root(a):
         while parent[a] != a:
@@ -179,13 +206,22 @@ def _components(flags, rows):
         return a
 
     for i in range(n):
-        if not flags[i] or i >= len(rows):
+        if not flags[i] or i >= len(rows) or rows[i] is None:
             continue
-        for j in rows[i][1:]:
-            if 0 <= j < n and flags[j]:
-                a, b = root(i), root(j)
-                if a != b:
-                    parent[b] = a
+        row = rows[i]
+        start = 1 if len(row) and _as_index(row[0], n) == i else 0
+        for raw in row[start:]:
+            j = _as_index(raw, n)
+            if j < 0 or not flags[j]:
+                continue
+            a, b = root(i), root(j)
+            if a == b:
+                continue
+            if rank[a] < rank[b]:
+                a, b = b, a
+            parent[b] = a
+            if rank[a] == rank[b]:
+                rank[a] += 1
     sizes = {}
     for i in range(n):
         if flags[i]:
@@ -193,7 +229,7 @@ def _components(flags, rows):
             sizes[r] = sizes.get(r, 0) + 1
     if not sizes:
         return 0, 0
-    return max(sizes.values()), len(sizes)
+    return int(max(sizes.values())), len(sizes)
 
 
 class IceFeaturizer:
@@ -250,6 +286,8 @@ class IceFeaturizer:
         six = int(score.n_six) if score.n_six is not None else 0
         hc = np.asarray(score.hc, dtype=bool)
         ddc = np.asarray(score.ddc, dtype=bool)
+        if hc.shape != (n,) or ddc.shape != (n,):
+            raise ValueError("hc and ddc length must be n_atoms=%d" % n)
         states = np.zeros(n, dtype=np.int8)
         states[ddc & ~hc] = STATE_IC
         states[hc & ~ddc] = STATE_IH
@@ -278,11 +316,18 @@ class IceFeaturizer:
             counts = t.chill_plus()
             for key in chill:
                 chill[key] = int(counts.get(key, 0))
-            bulk = [
-                pt.iceType.name in ("cubic", "hexagonal", "reCubic", "reHex")
-                for pt in cloud.pts
-            ]
-            chill_max, _ = _components(bulk, t.bonds_by_index)
+            bonds = t.bonds_by_index
+            pts = list(cloud.pts)
+            if len(bonds) != len(pts):
+                raise ValueError(
+                    "bonds_by_index length %d does not match the cloud" % len(bonds)
+                )
+            bulk = []
+            for pt in pts:
+                label = getattr(pt, "iceType", None)
+                name = getattr(label, "name", label)
+                bulk.append(name in ("cubic", "hexagonal", "reCubic", "reHex"))
+            chill_max, _ = _components(bulk, bonds)
 
         features = np.array(
             [
@@ -327,15 +372,25 @@ class IceFeaturizer:
         """
         t = self.trajectory
         if frames is None:
-            frames = range(t.frame, count_frames(t.filename) + 1)
+            current = getattr(t, "frame", None)
+            path = getattr(t, "filename", None)
+            if isinstance(current, bool) or not isinstance(current, (int, np.integer)) or int(current) < 1:
+                raise ValueError("trajectory.frame must be a 1-based index")
+            if not path:
+                raise ValueError("transform(None) needs trajectory.filename")
+            frames = range(int(current), count_frames(path) + 1)
         X = []
         S = []
         for f in frames:
             if f != t.frame:
                 t.load_frame(f)
             x, s = self.frame_features()
-            X.append(x)
-            S.append(s)
+            X.append(np.asarray(x, dtype=float))
+            S.append(np.asarray(s))
+        if not X:
+            width = len(self.feature_names)
+            n_mol = int(getattr(t, "n_atoms", 0))
+            return np.zeros((0, width)), np.zeros((0, n_mol), dtype=np.int8)
         return np.vstack(X), np.vstack(S)
 
 
@@ -358,9 +413,13 @@ def discretize_nmax(n_max, edges):
         A discrete trajectory for :class:`deeptime.markov.msm.MaximumLikelihoodMSM`
         or ``pyemma.msm.estimate_markov_model``.
     """
-    return np.searchsorted(
-        np.asarray(edges, dtype=float), np.asarray(n_max, dtype=float), side="right"
-    ).astype(int)
+    values = np.asarray(n_max, dtype=float)
+    bins = np.asarray(edges, dtype=float).reshape(-1)
+    if bins.size == 0 or not np.all(np.isfinite(bins)) or np.any(np.diff(bins) <= 0):
+        raise ValueError("edges must be non-empty, finite, and strictly increasing")
+    if values.size and not np.all(np.isfinite(values)):
+        raise ValueError("n_max must be finite")
+    return np.searchsorted(bins, values, side="right").astype(int)
 
 
 def to_pyemma_featurizer(featurizer, topology):
@@ -373,15 +432,35 @@ def to_pyemma_featurizer(featurizer, topology):
     """
     import pyemma
 
+    names = list(featurizer.feature_names)
+    dim = len(names)
     feat = pyemma.coordinates.featurizer(topology)
+    # PyEMMA calls this once per chunk. The cursor assumes ordered chunks
+    # on one thread (n_jobs=1). A backward time origin restarts at frame 1.
+    cur = {"next": 1, "t0": None, "n_eng": None}
 
     def _fn(traj):
-        X, _ = featurizer.transform(range(1, traj.n_frames + 1))
-        return X.astype(np.float32)
+        n = int(traj.n_frames)
+        if n <= 0:
+            return np.zeros((0, dim), dtype=np.float32)
+        time = getattr(traj, "time", None)
+        t0 = float(time[0]) if time is not None and len(time) else None
+        start = 1 if t0 is not None and cur["t0"] is not None and t0 < cur["t0"] else cur["next"]
+        if cur["n_eng"] is None:
+            path = getattr(featurizer.trajectory, "filename", None)
+            cur["n_eng"] = count_frames(path) if path else None
+        if cur["n_eng"] is not None and start > cur["n_eng"]:
+            start = 1
+        end = start + n - 1
+        if cur["n_eng"] is not None and end > cur["n_eng"]:
+            raise ValueError("chunk %d..%d exceeds %d frames" % (start, end, cur["n_eng"]))
+        X, _ = featurizer.transform(range(start, end + 1))
+        if X.shape != (n, dim):
+            raise ValueError("feature shape %s, expected (%d, %d)" % (X.shape, n, dim))
+        cur["next"], cur["t0"] = end + 1, t0
+        return np.asarray(X, dtype=np.float32)
 
-    feat.add_custom_func(
-        _fn, dim=len(FEATURE_NAMES), description=",".join(FEATURE_NAMES)
-    )
+    feat.add_custom_func(_fn, dim=dim, description=",".join(names))
     return feat
 
 
@@ -393,4 +472,15 @@ def to_deeptime(X, lagtime, dim=None):
     """
     from deeptime.decomposition import TICA
 
-    return TICA(lagtime=lagtime, dim=dim).fit(np.asarray(X, dtype=float)).fetch_model()
+    data = np.asarray(X, dtype=float)
+    if data.ndim != 2 or data.shape[0] < 2 or not np.isfinite(data).all():
+        raise ValueError("X must be finite with shape (n_frames>=2, n_features)")
+    if isinstance(lagtime, bool) or not isinstance(lagtime, (int, np.integer)) or not 1 <= int(lagtime) < data.shape[0]:
+        raise ValueError("lagtime must be an integer with 1 <= lagtime < n_frames")
+    if dim is not None and (
+        isinstance(dim, bool)
+        or not isinstance(dim, (int, np.integer))
+        or not 1 <= int(dim) <= data.shape[1]
+    ):
+        raise ValueError("dim must be an integer in 1..n_features")
+    return TICA(lagtime=int(lagtime), dim=None if dim is None else int(dim)).fit(data).fetch_model()

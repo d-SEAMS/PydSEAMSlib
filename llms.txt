@@ -57,7 +57,7 @@ Install with `pip install pydseamslib`; extras are `[ase]`, `[mdanalysis]` and `
 ## Engine
 
 - [d-SEAMS/seams-core](https://github.com/d-SEAMS/seams-core): The C++ engine, the libseams C API, the language-front ABI and the CLI.
-- [seams.h](https://github.com/d-SEAMS/seams-core/blob/09e497046a2c4f9012d97862d177a52272889c37/include/seams.h): The C API header from the seams-core revision in `subprojects/seams-core.wrap`, included by `pydseams._native`.
+- [seams.h](https://github.com/d-SEAMS/seams-core/blob/3ef078d2ad95fdd2aa9eb58104bf139945cc4096/include/seams.h): The C API header from the seams-core revision in `subprojects/seams-core.wrap`, included by `pydseams._native`.
 - [docs.dseams.info](https://docs.dseams.info): d-SEAMS documentation: analyses, C API reference and every language front.
 
 ## Other language bindings

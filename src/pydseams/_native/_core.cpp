@@ -2,7 +2,9 @@
 // Nanobind front. Arrays are the caller's buffers; the C API reads them in place.
 
 #include <array>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <seams.h>
 #include <stdexcept>
@@ -23,11 +25,29 @@ namespace {
 template <typename T, size_t Rank>
 using Array = nb::ndarray<nb::numpy, T, nb::ndim<Rank>, nb::c_contig>;
 
+const char *or_text(const char *text, const char *fallback) {
+    return text != nullptr ? text : fallback;
+}
+
 void check(seams_status code) {
     if (code == SEAMS_OK) {
         return;
     }
-    throw std::runtime_error(std::string(seams_status_string(code)) + ": " + seams_last_error());
+    throw std::runtime_error(std::string(or_text(seams_status_string(code), "seams error")) + ": " +
+                             or_text(seams_last_error(), ""));
+}
+
+void check_cutoff(double cutoff) {
+    if (!std::isfinite(cutoff) || cutoff < 0.0) {
+        throw std::invalid_argument("cutoff must be finite and >= 0");
+    }
+}
+
+int require_count(int n) {
+    if (n < 0) {
+        throw std::runtime_error("negative atom count");
+    }
+    return n;
 }
 
 template <typename BoxArray>
@@ -55,10 +75,15 @@ struct Frame {
     Frame() {
         sys = seams_system_create();
         if (sys == nullptr) {
-            throw std::runtime_error(seams_last_error());
+            const char *detail = seams_last_error();
+            throw std::runtime_error(detail != nullptr ? detail : "seams_system_create failed");
         }
     }
-    ~Frame() { seams_system_destroy(sys); }
+    ~Frame() {
+        if (sys != nullptr) {
+            seams_system_destroy(sys);
+        }
+    }
     Frame(const Frame &) = delete;
     Frame &operator=(const Frame &) = delete;
 };
@@ -69,9 +94,28 @@ struct HbondLifetimeAccumulator {
     std::vector<int> acceptors_;
 
     HbondLifetimeAccumulator(size_t max_lag, size_t origin_stride, double dt, bool directed) {
-        check(seams_hbond_tcf_create(max_lag, origin_stride, dt, directed, &handle));
+        if (origin_stride == 0) {
+            throw std::invalid_argument("origin_stride must be > 0");
+        }
+        if (!std::isfinite(dt) || !(dt > 0.0)) {
+            throw std::invalid_argument("dt must be finite and > 0");
+        }
+        seams_hbond_tcf *created = nullptr;
+        const seams_status st =
+            seams_hbond_tcf_create(max_lag, origin_stride, dt, directed, &created);
+        if (st != SEAMS_OK) {
+            if (created != nullptr) {
+                seams_hbond_tcf_destroy(created);
+            }
+            check(st);
+        }
+        handle = created;
     }
-    ~HbondLifetimeAccumulator() { seams_hbond_tcf_destroy(handle); }
+    ~HbondLifetimeAccumulator() {
+        if (handle != nullptr) {
+            seams_hbond_tcf_destroy(handle);
+        }
+    }
     HbondLifetimeAccumulator(const HbondLifetimeAccumulator &) = delete;
     HbondLifetimeAccumulator &operator=(const HbondLifetimeAccumulator &) = delete;
 
@@ -105,6 +149,9 @@ struct HbondLifetimeAccumulator {
     }
 
     nb::tuple fit(double t_start = 0.0, double t_end = 0.0) const {
+        if (!std::isfinite(t_start) || !std::isfinite(t_end)) {
+            throw std::invalid_argument("fit window must be finite");
+        }
         double tau_c_int = 0.0;
         double tau_c_exp = 0.0;
         double tau_s_int = 0.0;
@@ -124,7 +171,10 @@ NB_MODULE(_core, m) {
     m.attr("OVITO") = static_cast<int>(SEAMS_CHILL_OVITO);
     m.attr("CUTOFF") = static_cast<int>(SEAMS_GRAPH_CUTOFF);
     m.attr("MUTUAL") = static_cast<int>(SEAMS_GRAPH_MUTUAL);
-    m.def("version", []() { return std::string(seams_version_string()); });
+    m.def("version", []() {
+        const char *text = seams_version_string();
+        return std::string(text != nullptr ? text : "");
+    });
     m.def("set_num_threads", [](int n) { check(seams_set_num_threads(n)); });
     m.def("num_threads", []() { return seams_get_num_threads(); });
     m.def("_abi", []() { return seams_abi(); });
@@ -188,6 +238,12 @@ NB_MODULE(_core, m) {
                 || output.shape(2) != 3) {
                 throw std::invalid_argument("invalid trajectory or output shape");
             }
+            if (molecule_ids.shape(0) != positions.shape(1)) {
+                throw std::invalid_argument("molecule_ids length must equal the atom count");
+            }
+            if (masses.shape(0) != 0 && masses.shape(0) != positions.shape(1)) {
+                throw std::invalid_argument("masses must be empty or one per atom");
+            }
             size_t count = 0;
             check(seams_traj_unwrap_centres(positions.data(),
                                             positions.shape(0),
@@ -223,6 +279,9 @@ NB_MODULE(_core, m) {
                  if (pos.shape(1) != 3) {
                      throw std::invalid_argument("positions are N by 3");
                  }
+                 if (pos.shape(0) > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+                     throw std::invalid_argument("too many atoms");
+                 }
                  double box9[9];
                  box_of(box, box9);
                  check(seams_system_set_frame(frame.sys,
@@ -237,7 +296,8 @@ NB_MODULE(_core, m) {
             [](const Frame &frame,
                nb::ndarray<nb::numpy, double, nb::ndim<2>, nb::c_contig> positions,
                nb::ndarray<nb::numpy, double, nb::ndim<1>, nb::c_contig> box) {
-                const auto n = static_cast<std::size_t>(seams_system_count(frame.sys));
+                const int n_atoms = require_count(seams_system_count(frame.sys));
+                const auto n = static_cast<std::size_t>(n_atoms);
                 if (positions.shape(0) != n || positions.shape(1) != 3 || box.shape(0) != 9) {
                     throw std::invalid_argument(
                         "geometry buffers require N by 3 positions and 9 cell entries");
@@ -251,13 +311,21 @@ NB_MODULE(_core, m) {
         .def(
             "_voronoi",
             [](Frame &frame, double seed_radius) {
+                if (!std::isfinite(seed_radius) || seed_radius < 0.0) {
+                    throw std::invalid_argument("seed_radius must be finite and >= 0");
+                }
                 seams_voronoi *raw = nullptr;
+                seams_status st;
                 {
                     nb::gil_scoped_release release;
-                    check(seams_voronoi_find(frame.sys, seed_radius, &raw));
+                    st = seams_voronoi_find(frame.sys, seed_radius, &raw);
                 }
                 std::unique_ptr<seams_voronoi, decltype(&seams_voronoi_destroy)> result(
                     raw, seams_voronoi_destroy);
+                check(st);
+                if (result.get() == nullptr) {
+                    throw std::runtime_error("voronoi handle is null");
+                }
                 seams_voronoi_view view{};
                 check(seams_voronoi_get_view(result.get(), &view));
                 nb::capsule owner(result.get(), [](void *ptr) noexcept {
@@ -278,9 +346,10 @@ NB_MODULE(_core, m) {
         .def(
             "chill_plus",
             [](Frame &frame, double cutoff, int graph, int rule) {
-                const int n = seams_system_count(frame.sys);
-                int *labels = new int[static_cast<std::size_t>(n)];
-                int counts[9];
+                check_cutoff(cutoff);
+                const int n = require_count(seams_system_count(frame.sys));
+                int *labels = new int[static_cast<std::size_t>(n > 0 ? n : 1)]();
+                int counts[9] = {};
                 seams_status st;
                 {
                     nb::gil_scoped_release release;
@@ -312,9 +381,17 @@ NB_MODULE(_core, m) {
         .def(
             "q4q6",
             [](Frame &frame, double cutoff) {
-                const int n = seams_system_count(frame.sys);
-                double *q4 = new double[static_cast<std::size_t>(n)];
-                double *q6 = new double[static_cast<std::size_t>(n)];
+                check_cutoff(cutoff);
+                const int n = require_count(seams_system_count(frame.sys));
+                const std::size_t n_alloc = static_cast<std::size_t>(n > 0 ? n : 1);
+                double *q4 = new double[n_alloc]();
+                double *q6 = nullptr;
+                try {
+                    q6 = new double[n_alloc]();
+                } catch (...) {
+                    delete[] q4;
+                    throw;
+                }
                 seams_status st;
                 {
                     nb::gil_scoped_release release;
@@ -337,25 +414,55 @@ NB_MODULE(_core, m) {
         .def(
             "neighbours",
             [](Frame &frame, double cutoff, int graph) {
-                seams_neighbours *nb = nullptr;
+                check_cutoff(cutoff);
+                seams_neighbours *built = nullptr;
                 seams_status build_st;
                 {
                     nb::gil_scoped_release release;
-                    build_st = seams_neighbours_build(frame.sys, cutoff, 0, graph, &nb);
+                    build_st = seams_neighbours_build(frame.sys, cutoff, 0, graph, &built);
                 }
-                check(build_st);
+                if (build_st != SEAMS_OK) {
+                    if (built != nullptr) {
+                        seams_neighbours_destroy(built);
+                    }
+                    check(build_st);
+                }
                 std::size_t n_offsets = 0;
                 std::size_t nnz = 0;
                 seams_status status
-                    = seams_neighbours_copy(nb, nullptr, 0, &n_offsets, nullptr, 0, &nnz);
+                    = seams_neighbours_copy(built, nullptr, 0, &n_offsets, nullptr, 0, &nnz);
                 if (status != SEAMS_OK) {
-                    seams_neighbours_destroy(nb);
+                    if (built != nullptr) {
+                        seams_neighbours_destroy(built);
+                    }
                     check(status);
                 }
-                auto *off = new int[n_offsets];
-                auto *col = new int[nnz > 0 ? nnz : 1];
-                status = seams_neighbours_copy(nb, off, n_offsets, &n_offsets, col, nnz, &nnz);
-                seams_neighbours_destroy(nb);
+                const std::size_t off_cap = n_offsets;
+                const std::size_t col_cap = nnz;
+                int *off = nullptr;
+                int *col = nullptr;
+                try {
+                    off = new int[off_cap > 0 ? off_cap : 1]();
+                    col = new int[col_cap > 0 ? col_cap : 1]();
+                } catch (...) {
+                    delete[] off;
+                    delete[] col;
+                    if (built != nullptr) {
+                        seams_neighbours_destroy(built);
+                    }
+                    throw;
+                }
+                status = seams_neighbours_copy(
+                    built, off, off_cap, &n_offsets, col, col_cap, &nnz);
+                if (built != nullptr) {
+                    seams_neighbours_destroy(built);
+                    built = nullptr;
+                }
+                if (n_offsets > off_cap || nnz > col_cap) {
+                    delete[] off;
+                    delete[] col;
+                    throw std::runtime_error("neighbour copy overran its buffer");
+                }
                 if (status != SEAMS_OK) {
                     delete[] off;
                     delete[] col;
@@ -379,6 +486,9 @@ NB_MODULE(_core, m) {
                 }
                 if (types.shape(0) != pos.shape(0)) {
                     throw std::invalid_argument("types must match positions");
+                }
+                if (pos.shape(0) > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+                    throw std::invalid_argument("too many atoms");
                 }
                 double box9[9];
                 box_of(box, box9);
@@ -404,9 +514,10 @@ NB_MODULE(_core, m) {
         .def(
             "_chill_plus_type",
             [](Frame &frame, double cutoff, int atom_type, int graph, int rule) {
-                const int n = seams_system_count(frame.sys);
-                auto *labels = new int[static_cast<std::size_t>(n > 0 ? n : 1)];
-                int counts[9];
+                check_cutoff(cutoff);
+                const int n = require_count(seams_system_count(frame.sys));
+                auto *labels = new int[static_cast<std::size_t>(n > 0 ? n : 1)]();
+                int counts[9] = {};
                 seams_status st;
                 {
                     nb::gil_scoped_release release;
@@ -437,8 +548,12 @@ NB_MODULE(_core, m) {
         .def(
             "_q6bar",
             [](Frame &frame, double cutoff, int atom_type, double ice_cut) {
-                const int n = seams_system_count(frame.sys);
-                auto *values = new double[static_cast<std::size_t>(n > 0 ? n : 1)];
+                check_cutoff(cutoff);
+                if (!std::isfinite(ice_cut)) {
+                    throw std::invalid_argument("ice_cut must be finite");
+                }
+                const int n = require_count(seams_system_count(frame.sys));
+                auto *values = new double[static_cast<std::size_t>(n > 0 ? n : 1)]();
                 double mean = 0.0;
                 double median = 0.0;
                 int n_ice = 0;
@@ -475,26 +590,59 @@ NB_MODULE(_core, m) {
         .def(
             "_knn",
             [](Frame &frame, int k, double cutoff, int atom_type, bool mutual) {
-                seams_neighbours *nb = nullptr;
+                check_cutoff(cutoff);
+                if (k < 1) {
+                    throw std::invalid_argument("k must be >= 1");
+                }
+                seams_neighbours *built = nullptr;
                 seams_status knn_st;
                 {
                     nb::gil_scoped_release release;
                     knn_st = seams_neighbours_knn(
-                        frame.sys, k, cutoff, atom_type, mutual ? 1 : 0, &nb);
+                        frame.sys, k, cutoff, atom_type, mutual ? 1 : 0, &built);
                 }
-                check(knn_st);
+                if (knn_st != SEAMS_OK) {
+                    if (built != nullptr) {
+                        seams_neighbours_destroy(built);
+                    }
+                    check(knn_st);
+                }
                 std::size_t n_offsets = 0;
                 std::size_t nnz = 0;
                 seams_status status
-                    = seams_neighbours_copy(nb, nullptr, 0, &n_offsets, nullptr, 0, &nnz);
+                    = seams_neighbours_copy(built, nullptr, 0, &n_offsets, nullptr, 0, &nnz);
                 if (status != SEAMS_OK) {
-                    seams_neighbours_destroy(nb);
+                    if (built != nullptr) {
+                        seams_neighbours_destroy(built);
+                    }
                     check(status);
                 }
-                auto *off = new int[n_offsets];
-                auto *col = new int[nnz > 0 ? nnz : 1];
-                status = seams_neighbours_copy(nb, off, n_offsets, &n_offsets, col, nnz, &nnz);
-                seams_neighbours_destroy(nb);
+                const std::size_t off_cap = n_offsets;
+                const std::size_t col_cap = nnz;
+                int *off = nullptr;
+                int *col = nullptr;
+                try {
+                    off = new int[off_cap > 0 ? off_cap : 1]();
+                    col = new int[col_cap > 0 ? col_cap : 1]();
+                } catch (...) {
+                    delete[] off;
+                    delete[] col;
+                    if (built != nullptr) {
+                        seams_neighbours_destroy(built);
+                    }
+                    throw;
+                }
+                status = seams_neighbours_copy(
+                    built, off, off_cap, &n_offsets, col, col_cap, &nnz);
+                if (built != nullptr) {
+                    seams_neighbours_destroy(built);
+                    built = nullptr;
+                }
+                if (n_offsets > off_cap || nnz > col_cap) {
+                    delete[] off;
+                    delete[] col;
+                    throw std::runtime_error("neighbour copy overran its buffer");
+                }
                 if (status != SEAMS_OK) {
                     delete[] off;
                     delete[] col;
@@ -512,6 +660,10 @@ NB_MODULE(_core, m) {
         .def(
             "_ring_cycles",
             [](Frame &frame, double cutoff, int atom_type, int graph, int max_depth) {
+                check_cutoff(cutoff);
+                if (max_depth < 0) {
+                    throw std::invalid_argument("max_depth must be >= 0");
+                }
                 seams_rings *rings = nullptr;
                 seams_status ring_st;
                 {
@@ -519,8 +671,17 @@ NB_MODULE(_core, m) {
                     ring_st
                         = seams_rings_find(frame.sys, cutoff, atom_type, graph, max_depth, &rings);
                 }
-                check(ring_st);
+                if (ring_st != SEAMS_OK) {
+                    if (rings != nullptr) {
+                        seams_rings_destroy(rings);
+                    }
+                    check(ring_st);
+                }
                 const int nr = seams_rings_count(rings);
+                if (nr < 0) {
+                    seams_rings_destroy(rings);
+                    throw std::runtime_error("negative ring count");
+                }
                 std::vector<std::vector<int>> cycles;
                 cycles.reserve(static_cast<std::size_t>(nr > 0 ? nr : 0));
                 try {
@@ -547,6 +708,7 @@ NB_MODULE(_core, m) {
         .def(
             "_signature",
             [](Frame &frame, const std::string &spec, double cutoff, int atom_type, int graph) {
+                check_cutoff(cutoff);
                 std::size_t n_cages = 0;
                 std::size_t n_atoms = 0;
                 seams_status sig_st;
@@ -570,6 +732,12 @@ NB_MODULE(_core, m) {
                int ion_type,
                int n_bins,
                int axis) {
+                if (n_bins < 0) {
+                    throw std::invalid_argument("n_bins must be >= 0");
+                }
+                if (axis < 0 || axis > 2) {
+                    throw std::invalid_argument("axis must be 0, 1, or 2");
+                }
                 seams_brine *raw = nullptr;
                 const int *ice_ptr = ice.data();
                 const size_t ice_n = ice.shape(0);
@@ -579,9 +747,12 @@ NB_MODULE(_core, m) {
                     brine_st = seams_brine_analyse(
                         frame.sys, ice_ptr, ice_n, water_type, ion_type, n_bins, axis, &raw);
                 }
-                check(brine_st);
                 std::unique_ptr<seams_brine, decltype(&seams_brine_destroy)> front(
                     raw, seams_brine_destroy);
+                check(brine_st);
+                if (front.get() == nullptr) {
+                    throw std::runtime_error("brine handle is null");
+                }
                 double z_enter = 0.0;
                 double z_exit = 0.0;
                 double thickness = 0.0;
@@ -643,6 +814,10 @@ NB_MODULE(_core, m) {
         .def(
             "rings",
             [](Frame &frame, double cutoff, int max_depth) {
+                check_cutoff(cutoff);
+                if (max_depth < 0) {
+                    throw std::invalid_argument("max_depth must be >= 0");
+                }
                 seams_rings *rings = nullptr;
                 seams_status find_st;
                 {
@@ -650,29 +825,48 @@ NB_MODULE(_core, m) {
                     find_st = seams_rings_find(
                         frame.sys, cutoff, 0, SEAMS_GRAPH_CUTOFF, max_depth, &rings);
                 }
+                struct RingsExit {
+                    seams_rings *p;
+                    ~RingsExit() {
+                        if (p != nullptr) {
+                            seams_rings_destroy(p);
+                        }
+                    }
+                } rings_exit{rings};
                 check(find_st);
+                if (rings == nullptr) {
+                    throw std::runtime_error("rings handle is null");
+                }
                 const int nr = seams_rings_count(rings);
+                if (nr < 0) {
+                    throw std::runtime_error("negative ring count");
+                }
                 int hist[13] = {};
                 check(seams_rings_histogram(rings, hist, 13));
-                auto *sizes = new int[static_cast<std::size_t>(nr > 0 ? nr : 1)];
-                auto *sym = new int[static_cast<std::size_t>(nr > 0 ? nr : 1)];
+                const std::size_t n_alloc = static_cast<std::size_t>(nr > 0 ? nr : 1);
+                std::unique_ptr<int[]> sizes(new int[n_alloc]());
+                std::unique_ptr<int[]> sym(new int[n_alloc]());
                 if (nr > 0) {
-                    check(seams_rings_labels(rings, sizes, sym));
+                    check(seams_rings_labels(rings, sizes.get(), sym.get()));
                 }
                 double fraction = 0.0;
                 check(seams_rings_fraction(rings, 6, &fraction));
                 seams_rings_destroy(rings);
-                auto *counts = new int[13];
+                rings_exit.p = nullptr;
+                std::unique_ptr<int[]> counts(new int[13]());
                 for (int i = 0; i < 13; ++i) {
                     counts[i] = hist[i];
                 }
-                nb::capsule os(sizes, [](void *p) noexcept { delete[] static_cast<int *>(p); });
-                nb::capsule oy(sym, [](void *p) noexcept { delete[] static_cast<int *>(p); });
-                nb::capsule oc(counts, [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                nb::capsule os(sizes.get(), [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                int *sizes_ptr = sizes.release();
+                nb::capsule oy(sym.get(), [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                int *sym_ptr = sym.release();
+                nb::capsule oc(counts.get(), [](void *p) noexcept { delete[] static_cast<int *>(p); });
+                int *counts_ptr = counts.release();
                 return nb::make_tuple(
-                    nb::ndarray<nb::numpy, int>(sizes, {static_cast<std::size_t>(nr)}, os),
-                    nb::ndarray<nb::numpy, int>(sym, {static_cast<std::size_t>(nr)}, oy),
-                    nb::ndarray<nb::numpy, int>(counts, {13}, oc),
+                    nb::ndarray<nb::numpy, int>(sizes_ptr, {static_cast<std::size_t>(nr)}, os),
+                    nb::ndarray<nb::numpy, int>(sym_ptr, {static_cast<std::size_t>(nr)}, oy),
+                    nb::ndarray<nb::numpy, int>(counts_ptr, {13}, oc),
                     fraction);
             },
             nb::arg("cutoff") = 3.5,

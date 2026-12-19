@@ -10,3 +10,9 @@ option(
     value: 'auto',
     description: 'eOn .con reader via readcon-core, detected as seams-core detects it',
 )
+option(
+    'with_rgsafemath',
+    type: 'feature',
+    value: 'auto',
+    description: 'Certified compensated summation via rgsafemath, detected as seams-core detects it',
+)

@@ -6,6 +6,8 @@ without MDAnalysis installed is fine.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from pydseams.features import (
@@ -22,7 +24,16 @@ from pydseams.frame import Frame
 
 
 def _box_from_dimensions(dimensions):
-    a, b, c, alpha, beta, gamma = (float(x) for x in dimensions)
+    if dimensions is None:
+        raise ValueError("trajectory frame has no box dimensions")
+    try:
+        a, b, c, alpha, beta, gamma = (float(x) for x in dimensions)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("box dimensions must be six numbers") from exc
+    if not all(math.isfinite(x) for x in (a, b, c, alpha, beta, gamma)):
+        raise ValueError("box lengths and angles must be finite")
+    if min(a, b, c) <= 0.0:
+        raise ValueError("box lengths must be positive")
     if abs(alpha - 90.0) > 1e-6 or abs(beta - 90.0) > 1e-6 or abs(gamma - 90.0) > 1e-6:
         raise ValueError(
             "IceStates reads orthorhombic boxes; write the frame through "
@@ -31,13 +42,46 @@ def _box_from_dimensions(dimensions):
     return [a, b, c]
 
 
+def _finite_cutoff(cutoff):
+    if isinstance(cutoff, bool):
+        raise ValueError("cutoff must be finite and positive")
+    try:
+        value = float(cutoff)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("cutoff must be finite and positive") from exc
+    if not math.isfinite(value) or value <= 0.0:
+        raise ValueError("cutoff must be finite and positive")
+    return value
+
+
+def _positive_k(k):
+    if isinstance(k, bool):
+        raise ValueError("k must be a positive integer")
+    if isinstance(k, (int, np.integer)):
+        ik = int(k)
+    else:
+        fk = float(k)
+        if not math.isfinite(fk) or fk != math.trunc(fk):
+            raise ValueError("k must be a positive integer")
+        ik = int(fk)
+    if ik < 1 or ik > 2147483647:
+        raise ValueError("k must fit in a positive int32")
+    return ik
+
+
+class _IceFactory(type):
+    def __instancecheck__(cls, instance):
+        mark = getattr(instance, "_is_pydseams_ice_states", False)
+        return bool(mark) or type.__instancecheck__(cls, instance)
+
+
 def _analysis_base():
     from MDAnalysis.analysis.base import AnalysisBase
 
     return AnalysisBase
 
 
-class IceStates:
+class IceStates(metaclass=_IceFactory):
     """Per-molecule ice state of an oxygen AtomGroup over a trajectory.
 
     Parameters
@@ -65,13 +109,16 @@ class IceStates:
 
         class _IceStates(base):
             def __init__(self, water, ions, cutoff, k, ring_adjacent, chill, **kw):
+                if not hasattr(water, "universe"):
+                    raise TypeError("water must be an MDAnalysis AtomGroup")
                 super().__init__(water.universe.trajectory, **kw)
                 self.water = water
                 self.ions = ions
-                self.cutoff = float(cutoff)
-                self.k = int(k)
+                self.cutoff = _finite_cutoff(cutoff)
+                self.k = _positive_k(k)
                 self.ring_adjacent = bool(ring_adjacent)
                 self.chill = bool(chill)
+                self._is_pydseams_ice_states = True
 
             def _prepare(self):
                 n_water = len(self.water)
@@ -83,18 +130,35 @@ class IceStates:
                 self._ion_states = []
                 self.results.names = None
 
+            def _xyz(self, group, n, what):
+                pos = np.asarray(group.positions, dtype=np.float64)
+                if pos.shape != (n, 3):
+                    raise ValueError("%s positions must stay shape (%d, 3)" % (what, n))
+                if pos.size and not np.isfinite(pos).all():
+                    raise ValueError("%s positions contain NaN or infinity" % what)
+                return pos
+
             def _frame(self):
                 ts = self.water.universe.trajectory.ts
-                box = _box_from_dimensions(ts.dimensions)
-                pos = np.asarray(self.water.positions, dtype=float)
-                if self.ions is not None and len(self.ions):
-                    pos = np.concatenate(
-                        [pos, np.asarray(self.ions.positions, dtype=float)], axis=0
+                box = _box_from_dimensions(None if ts is None else ts.dimensions)
+                if not (0.0 < self.cutoff < 0.5 * min(box)):
+                    raise ValueError(
+                        "cutoff must be finite and smaller than half the shortest edge"
                     )
-                box_arr = np.asarray(box, dtype=float)
+                n_ions = 0 if self.ions is None else len(self.ions)
+                pos = self._xyz(self.water, len(self.water), "water")
+                if n_ions:
+                    pos = np.concatenate([pos, self._xyz(self.ions, n_ions, "ions")], axis=0)
+                box_arr = np.asarray(box, dtype=np.float64)
                 wrapped = np.remainder(pos, box_arr)
+                if wrapped.size and not np.isfinite(wrapped).all():
+                    raise ValueError("wrapped coordinates are not finite")
+                wrapped = np.where(wrapped >= box_arr, 0.0, wrapped)
                 return Frame.from_arrays(
-                    wrapped, box, numbers=self._numbers, cutoff=self.cutoff
+                    np.ascontiguousarray(wrapped, dtype=np.float64),
+                    list(box),
+                    numbers=list(self._numbers),
+                    cutoff=self.cutoff,
                 )
 
             def _single_frame(self):
@@ -130,15 +194,35 @@ class IceStates:
                 if self.results.names is None:
                     self.results.names = names
                 n_water = len(self.water)
-                self._states.append(np.asarray(states[:n_water], dtype=np.int8))
-                self._features.append(x)
+                raw = np.asarray(states)
+                if raw.ndim != 1 or raw.shape[0] < n_water:
+                    raise ValueError("ice state length is shorter than the water group")
+                self._states.append(np.array(raw[:n_water], dtype=np.int8, copy=True))
+                self._features.append(np.array(x, dtype=np.float64, copy=True))
+                if self._ion_states:
+                    self._ion_states[-1] = np.array(self._ion_states[-1], dtype=np.int8, copy=True)
 
             def _conclude(self):
-                self.results.states = np.array(self._states, dtype=np.int8)
-                self.results.features = np.array(self._features, dtype=float)
-                self.results.state_names = STATE_NAMES
+                n_frames = len(self._states)
+                if len(self._features) != n_frames:
+                    raise RuntimeError("per-frame result lists diverged")
+                if n_frames:
+                    states = np.stack(self._states)
+                    features = np.stack(self._features)
+                else:
+                    n_water = len(self.water)
+                    width = 0 if self.results.names is None else len(self.results.names)
+                    states = np.zeros((0, n_water), dtype=np.int8)
+                    features = np.zeros((0, width), dtype=np.float64)
+                self.results.states = np.array(states, dtype=np.int8, copy=True)
+                self.results.features = np.array(features, dtype=np.float64, copy=True)
+                self.results.state_names = tuple(STATE_NAMES)
                 if self._ion_states:
-                    self.results.ion_states = np.array(self._ion_states, dtype=np.int8)
-                    self.results.ion_state_names = ION_STATE_NAMES
+                    self.results.ion_states = np.array(self._ion_states, dtype=np.int8, copy=True)
+                    self.results.ion_state_names = tuple(ION_STATE_NAMES)
+                else:
+                    for key in ("ion_states", "ion_state_names"):
+                        if key in self.results:
+                            del self.results[key]
 
         return _IceStates(water, ions, cutoff, k, ring_adjacent, chill, **kwargs)

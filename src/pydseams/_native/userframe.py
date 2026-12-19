@@ -204,7 +204,13 @@ class Frame:
                 size: {"count": int(counts[size]), "coverage_xy": 0.0}
                 for size in range(3, depth + 1)
             }
-        fields = report.read_text(encoding="utf-8").splitlines()[-1].split()[1:]
+        text = report.read_text(encoding="utf-8").splitlines()
+        if not text or not text[-1].split():
+            return {
+                size: {"count": int(counts[size]), "coverage_xy": 0.0}
+                for size in range(3, depth + 1)
+            }
+        fields = text[-1].split()[1:]
         found = {}
         for size, number, area in zip(fields[::3], fields[1::3], fields[2::3]):
             found[int(size)] = {"count": int(number), "coverage_xy": float(area)}
@@ -217,7 +223,10 @@ class Frame:
         3 through ``max_depth``. The engine reads the first point while
         removing axial drift, so this method does not call it.
         """
-        del shape_matching
+        if shape_matching:
+            raise NotImplementedError(
+                "shape_matching is not implemented; the census would ignore it"
+            )
         rows = self._native.prisms(self.cutoff, int(max_depth), os.fsencode(output_dir))
         return [
             {"size": size, "perfect": perfect, "imperfect": imperfect}
@@ -298,7 +307,12 @@ def _select_mask(atoms, select):
 
 def from_ase(atoms, select="O", cutoff=None, bonded="auto"):
     """Frame for one ASE species. The coordinates go through seams_frame_from_arrays."""
-    del bonded
+    if bonded not in ("auto", "cutoff", "hbond"):
+        raise ValueError("bonded is auto, hbond, or cutoff")
+    if bonded == "hbond":
+        raise ValueError(
+            "bonded='hbond' needs hydrogen coordinates this frame does not store"
+        )
     if not hasattr(atoms, "get_positions"):
         raise TypeError("from_ase expects an ASE Atoms object")
     keep = _select_mask(atoms, select)
@@ -306,6 +320,9 @@ def from_ase(atoms, select="O", cutoff=None, bonded="auto"):
         raise ValueError(f"no atoms matched select={select!r}")
     from pydseams import _native as dseams
 
+    pbc = np.asarray(getattr(atoms, "pbc", (True, True, True)), dtype=bool).reshape(-1)
+    if pbc.size < 3 or not bool(np.all(pbc[:3])):
+        raise ValueError("cell is not fully periodic")
     box, rot = dseams._reduced_cell(atoms.cell.array)
     positions = np.ascontiguousarray(
         np.asarray(atoms.get_positions(), dtype=np.float64) @ rot.T, dtype=np.float64

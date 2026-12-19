@@ -12,19 +12,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = "https://github.com/d-SEAMS/seams-core.git"
 REVISION = re.compile(r"[0-9a-f]{40}")
-WRAP_PIN = re.compile(r"(?m)^(revision\s*=\s*)([0-9a-f]{40})$")
+WRAP_PIN = re.compile(r"(?m)^(revision\s*=\s*)([0-9a-f]{40})[ \t]*$")
 FLAKE_PIN = re.compile(r"(github:d-SEAMS/seams-core/)([0-9a-f]{40})")
 
 
-def tag_revision(version: str) -> str:
-    tag = f"refs/tags/v{version}"
-    refs = dict(
-        line.split("\t")[::-1]
-        for line in subprocess.check_output(
-            ["git", "ls-remote", "--tags", ENGINE, tag, f"{tag}^{{}}"],
-            text=True,
-        ).splitlines()
+def _ls_remote(*patterns: str) -> dict[str, str]:
+    output = subprocess.check_output(
+        ["git", "ls-remote", "--tags", ENGINE, *patterns],
+        text=True,
     )
+    found: dict[str, str] = {}
+    for line in output.splitlines():
+        if not line.strip():
+            continue
+        sha, sep, ref = line.partition("\t")
+        if sep and REVISION.fullmatch(sha):
+            found[ref] = sha
+    return found
+
+
+def tag_revision(version: str) -> str:
+    version = version.removeprefix("v")
+    if not version or any(ch in version for ch in "*?[]^{} \t"):
+        raise ValueError(f"version is not a single tag: {version!r}")
+    tag = f"refs/tags/v{version}"
+    refs = _ls_remote(tag, f"{tag}^{{}}")
     revision = refs.get(f"{tag}^{{}}", refs.get(tag, ""))
     if not REVISION.fullmatch(revision):
         raise RuntimeError(f"seams-core v{version} is not published")
@@ -37,11 +49,17 @@ def pins(root: Path) -> tuple[str, str, str, str]:
     lock = json.loads((root / "flake.lock").read_text())["nodes"]["seams-core"]
     if wrap is None or flake is None:
         raise ValueError("the engine source pins must be full commit revisions")
+    original = lock.get("original", {})
+    original_rev = str(original.get("rev", ""))
+    if not REVISION.fullmatch(original_rev):
+        ref = str(original.get("ref", ""))
+        if REVISION.fullmatch(ref):
+            original_rev = ref
     return (
         wrap[2],
         flake[2],
         lock["locked"]["rev"],
-        lock["original"].get("rev", ""),
+        original_rev,
     )
 
 
@@ -67,16 +85,30 @@ def replace_pin(path: Path, pattern: re.Pattern[str], revision: str) -> None:
 def synchronize(root: Path, version: str) -> str:
     revision = tag_revision(version)
     prior = pins(root)
-    replace_pin(root / "subprojects/seams-core.wrap", WRAP_PIN, revision)
-    replace_pin(root / "flake.nix", FLAKE_PIN, revision)
-    if prior[2:] != (revision, revision):
-        subprocess.run(
-            ["nix", "flake", "lock", "--update-input", "seams-core"],
-            cwd=root,
-            check=True,
-        )
-    if check(root) != revision:
-        raise ValueError("engine pins do not match the released core")
+    targets = (
+        (root / "subprojects/seams-core.wrap", WRAP_PIN),
+        (root / "flake.nix", FLAKE_PIN),
+    )
+    backups = [(path, path.read_text()) for path, _pattern in targets]
+    lock_path = root / "flake.lock"
+    lock_backup = lock_path.read_text() if lock_path.is_file() else None
+    try:
+        for path, pattern in targets:
+            replace_pin(path, pattern, revision)
+        if prior[2:] != (revision, revision):
+            subprocess.run(
+                ["nix", "flake", "lock", "--update-input", "seams-core"],
+                cwd=root,
+                check=True,
+            )
+        if check(root) != revision:
+            raise ValueError("engine pins do not match the released core")
+    except BaseException:
+        for path, text in backups:
+            path.write_text(text)
+        if lock_backup is not None:
+            lock_path.write_text(lock_backup)
+        raise
     return revision
 
 

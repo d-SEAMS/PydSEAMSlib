@@ -7,12 +7,46 @@ chemfiles, or readcon from the path suffix and returns a
 
 from __future__ import annotations
 
+import math
+import operator
+import os
 from pathlib import Path
 
 from .frame import Frame
 
 _CHEMFILES = {".pdb", ".gro", ".dcd", ".xtc", ".trr"}
 _LAMMPS = {".lammpstrj", ".dump", ".lammps"}
+_NAMED_KEYS = {
+    "atom_name",
+    "topology",
+    "residue_name",
+    "hydrogen_names",
+    "cutoff",
+    "bonded",
+}
+
+
+def _site_index(raw, ordinal, n_sites):
+    if isinstance(raw, bool):
+        raise ValueError("residue %s has a non-integer atom index" % ordinal)
+    try:
+        index = operator.index(raw)
+    except TypeError as exc:
+        raise ValueError("residue %s has a non-integer atom index" % ordinal) from exc
+    if not 0 <= index < n_sites:
+        raise ValueError("residue %s atom index %s is outside the frame" % (ordinal, index))
+    return index
+
+
+def _site_labels(site):
+    found = []
+    for attr in ("symbol", "name", "atom_name"):
+        value = getattr(site, attr, None)
+        if isinstance(value, str):
+            for item in (value, value.strip()):
+                if item and item not in found:
+                    found.append(item)
+    return found
 
 
 def iter_trajectory(
@@ -62,35 +96,73 @@ def iter_trajectory(
         Selected centres and their hydrogens in angstroms. Each frame
         retains the periodic cell and the one-based trajectory frame number.
     """
-    import numpy as np
-    import readcon
-    from ase.cell import Cell
-    from ase.geometry import wrap_positions
+    try:
+        import numpy as np
+        import readcon
+        from ase.cell import Cell
+        from ase.geometry import wrap_positions
+    except ImportError as exc:
+        raise RuntimeError(
+            "named-site trajectories need numpy, ase, and the readcon extra"
+        ) from exc
 
     from .aseio import _dump_box
 
+    bounds = "start and stop must be nonnegative and stride must be positive"
+    if isinstance(start, bool) or isinstance(stride, bool) or isinstance(stop, bool):
+        raise ValueError(bounds)
+    try:
+        start, stride = operator.index(start), operator.index(stride)
+        stop = None if stop is None else operator.index(stop)
+    except TypeError as exc:
+        raise ValueError(bounds) from exc
     if start < 0 or stride < 1 or (stop is not None and stop < 0):
-        raise ValueError(
-            "start and stop must be nonnegative and stride must be positive"
-        )
+        raise ValueError(bounds)
     if isinstance(hydrogen_names, str):
         hydrogen_names = (hydrogen_names,)
+    else:
+        try:
+            hydrogen_names = tuple(hydrogen_names)
+        except TypeError as exc:
+            raise ValueError("hydrogen_names must be strings") from exc
+    if any(not isinstance(item, str) or not item for item in hydrogen_names):
+        raise ValueError("hydrogen_names must be non-empty strings")
     hydrogens = set(hydrogen_names)
+    if cutoff is not None:
+        if isinstance(cutoff, bool):
+            raise ValueError("cutoff must be a positive finite distance")
+        try:
+            cutoff = float(cutoff)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("cutoff must be a positive finite distance") from exc
+        if not math.isfinite(cutoff) or cutoff <= 0.0:
+            raise ValueError("cutoff must be a positive finite distance")
+    if bonded not in {"auto", "hbond", "cutoff"}:
+        raise ValueError('bonded must be "auto", "hbond", or "cutoff"')
     if atom_name in hydrogens:
         raise ValueError("centre and hydrogen names must be distinct")
-    filename = str(path)
+    filename = os.fsdecode(os.fspath(path))
     total = readcon.read_chemfiles_nsteps(filename)
     limit = total if stop is None else min(stop, total)
-    source = None if topology is None else str(topology)
+    source = None if topology is None else os.fsdecode(os.fspath(topology))
     for first in range(start, limit, stride * 32):
-        batch = readcon.read_chemfiles(
-            filename,
-            topology=source,
-            skip=first,
-            step=stride,
-            stop=min(first + stride * 32, limit),
+        stop_index = min(first + stride * 32, limit)
+        expected = range(first, stop_index, stride)
+        batch = list(
+            readcon.read_chemfiles(
+                filename,
+                topology=source,
+                skip=first,
+                step=stride,
+                stop=stop_index,
+            )
         )
-        for offset, raw in enumerate(batch):
+        if len(batch) != len(expected):
+            raise RuntimeError(
+                "reader returned %s frames for [%s:%s:%s]; expected %s"
+                % (len(batch), first, stop_index, stride, len(expected))
+            )
+        for index, raw in zip(expected, batch):
             residues = raw.metadata.get("chemfiles_residues", [])
             sites = raw.atoms
             centres, donors, centre_ids, donor_ids = [], [], [], []
@@ -98,36 +170,80 @@ def iter_trajectory(
                 if residue_name is not None and residue["name"] != residue_name:
                     continue
                 members = residue["atoms"]
-                found = [i for i in members if sites[i].symbol == atom_name]
+                found = []
+                selected = []
+                for raw_index in members:
+                    site = _site_index(raw_index, ordinal, len(sites))
+                    labels = _site_labels(sites[site])
+                    if atom_name in labels:
+                        found.append(site)
+                    elif any(name in labels for name in hydrogens):
+                        selected.append(site)
                 if not found:
-                    continue
+                    if residue_name is None:
+                        continue
+                    raise ValueError(
+                        "selected atom name must identify one centre per residue"
+                    )
                 if len(found) != 1:
                     raise ValueError(
                         "selected atom name must identify one centre per residue"
                     )
                 centres.append(found[0])
                 centre_ids.append(ordinal)
-                selected = [i for i in members if sites[i].symbol in hydrogens]
-                missing = hydrogens.difference(sites[i].symbol for i in selected)
+                missing = hydrogens.difference(
+                    label for site in selected for label in _site_labels(sites[site])
+                )
                 if missing:
                     names = ", ".join(sorted(missing))
                     raise ValueError(
                         f"residue {ordinal} lacks requested hydrogen sites: {names}"
                     )
+                if len(hydrogens) > 1:
+                    counts = dict.fromkeys(hydrogens, 0)
+                    for site in selected:
+                        hits = [name for name in hydrogens if name in _site_labels(sites[site])]
+                        if len(hits) != 1:
+                            raise ValueError(
+                                "residue %s hydrogen labels are ambiguous" % ordinal
+                            )
+                        counts[hits[0]] += 1
+                    if any(value != 1 for value in counts.values()):
+                        raise ValueError(
+                            "residue %s must contain exactly one of each hydrogen site" % ordinal
+                        )
                 donors.extend(selected)
                 donor_ids.extend([ordinal] * len(selected))
             if not centres or (hydrogens and not donors):
                 raise ValueError(
                     "no matching sites; check the atom names and the labelled topology"
                 )
-            if not all(raw.metadata.get("pbc", (False, False, False))):
+            pbc = raw.metadata.get("pbc", (False, False, False))
+            try:
+                flags = tuple(bool(flag) for flag in pbc)
+            except TypeError as exc:
+                raise ValueError("pbc must be three booleans") from exc
+            if len(flags) != 3 or not all(flags):
                 raise ValueError(
                     "trajectory analysis needs a three-dimensional periodic cell"
                 )
-            lattice = Cell(np.asarray(raw.metadata["lattice_vectors"]).T)
+            raw_lat = np.asarray(raw.metadata["lattice_vectors"], dtype=float)
+            if getattr(raw_lat, "shape", None) != (3, 3) or not np.all(np.isfinite(raw_lat)):
+                raise ValueError("lattice_vectors must be a finite 3x3 matrix")
+            lattice = Cell(raw_lat.T)
             restricted, rotation = lattice.standard_form("lower")
-            if np.any(np.diag(restricted) < 0):
-                restricted, rotation = -restricted, -rotation
+            restricted = np.array(restricted, dtype=float, copy=True)
+            rotation = np.asarray(rotation, dtype=float)
+            if restricted.shape != (3, 3) or rotation.shape != (3, 3):
+                raise ValueError("periodic cell must be a finite right-handed 3x3 lattice")
+            if not np.all(np.isfinite(restricted)) or not np.all(np.isfinite(rotation)):
+                raise ValueError("periodic cell must be a finite right-handed 3x3 lattice")
+            signs = np.where(np.diag(restricted) < 0.0, -1.0, 1.0)
+            if np.any(signs < 0.0):
+                restricted = restricted * signs
+                rotation = rotation * signs[:, None]
+            if np.any(np.diag(restricted) <= 0.0) or not np.all(np.isfinite(restricted)):
+                raise ValueError("periodic cell must be right-handed and non-degenerate")
             xyz = wrap_positions(raw.coords_array(), lattice) @ rotation.T
             box, low = _dump_box(restricted, (0.0, 0.0, 0.0))
             frame = Frame.from_arrays(
@@ -140,7 +256,7 @@ def iter_trajectory(
                 cutoff=cutoff,
                 bonded=bonded,
             )
-            frame.frame = first + offset * stride + 1
+            frame.frame = index + 1
             frame.cloud.currentFrame = frame.frame
             frame._cell_rotation = rotation
             yield frame
@@ -181,9 +297,18 @@ def read(path, frame=1, **kwargs):
     Builds without chemfiles or readcon raise ``RuntimeError`` when
     those suffixes are used.
     """
+    if isinstance(frame, bool):
+        raise ValueError("frame is one-indexed")
+    try:
+        frame = operator.index(frame)
+    except TypeError as exc:
+        raise ValueError("frame is one-indexed") from exc
+    if frame < 1:
+        raise ValueError("frame is one-indexed")
     if "atom_name" in kwargs:
-        if frame < 1:
-            raise ValueError("frame is one-indexed")
+        extra = sorted(set(kwargs) - _NAMED_KEYS)
+        if extra:
+            raise TypeError("named-site read does not accept: " + ", ".join(extra))
         result = next(
             iter_trajectory(path, start=frame - 1, stop=frame, **kwargs), None
         )

@@ -160,6 +160,12 @@ class VoronoiCells:
     face_offsets: np.ndarray
     vertex_offsets: np.ndarray
 
+    def __post_init__(self) -> None:
+        for name in self.__dataclass_fields__:
+            array = np.asarray(getattr(self, name))
+            array.setflags(write=False)
+            object.__setattr__(self, name, array)
+
     def cell_faces(self, site):
         """Return the face-row slice for a zero-based site index."""
         return _row(self.site_offsets, site)
@@ -183,6 +189,8 @@ class Frame(_core.Frame):
             Three edge lengths or nine LAMMPS cell numbers.
         """
         pos = np.ascontiguousarray(positions, dtype=np.float64)
+        if pos.ndim != 2 or pos.shape[1] != 3:
+            raise ValueError("positions need shape (n, 3)")
         super().set_frame(pos, _as_box(box))
 
     def _order_geometry(self):
@@ -542,6 +550,8 @@ def unwrap_centres(positions, cell, *, mol_ids, masses=None):
 def _reduced_cell(vectors):
     """LAMMPS lower-triangular cell and the rotation that puts coordinates in it."""
     cell = np.asarray(vectors, dtype=np.float64).reshape(3, 3)
+    if not np.all(np.isfinite(cell)):
+        raise ValueError("cell vectors must be finite")
     a, b, c = cell
     lx = float(np.linalg.norm(a))
     if lx <= 0.0:
@@ -554,13 +564,16 @@ def _reduced_cell(vectors):
         raise ValueError("cell vector b has zero height")
     bx = by / ly
     cx = np.cross(ax, bx)
-    if np.dot(cx, c) < 0.0:
-        bx = -bx
-        xy = -xy
-        cx = np.cross(ax, bx)
     xz = float(np.dot(c, ax))
     yz = float(np.dot(c, bx))
     lz = float(np.dot(c, cx))
+    # Flip the normal, not b. Positions use the same rot, so a left-handed
+    # cell stays aligned with the stored LAMMPS tilt.
+    if lz < 0.0:
+        cx = -cx
+        lz = -lz
+    if lz <= 1e-12 * max(lx, ly):
+        raise ValueError("cell volume is not positive")
     rot = np.vstack((ax, bx, cx))
     box = np.array([0.0, 0.0, 0.0, lx, ly, lz, xy, xz, yz], dtype=np.float64)
     return box, rot
@@ -568,6 +581,9 @@ def _reduced_cell(vectors):
 
 def from_ase(atoms):
     """Positions and a LAMMPS cell from an ASE ``Atoms`` object."""
+    pbc = np.asarray(getattr(atoms, "pbc", (True, True, True)), dtype=bool).reshape(-1)
+    if pbc.size < 3 or not bool(np.all(pbc[:3])):
+        raise ValueError("cell is not fully periodic")
     box, rot = _reduced_cell(atoms.cell.array)
     pos = np.asarray(atoms.get_positions(), dtype=np.float64) @ rot.T
     return np.ascontiguousarray(pos), box
@@ -607,5 +623,5 @@ def from_mdanalysis(universe, select="all"):
     box = np.array(
         [0.0, 0.0, 0.0, a, ly, float(np.sqrt(lz2)), xy, xz, yz], dtype=np.float64
     )
-    pos = np.ascontiguousarray(group.positions, dtype=np.float64)
+    pos = np.array(group.positions, dtype=np.float64, copy=True, order="C")
     return pos, box

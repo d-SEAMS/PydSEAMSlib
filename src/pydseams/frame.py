@@ -8,6 +8,9 @@ hydrogens are available, otherwise the cutoff neighbour list).
 
 from __future__ import annotations
 
+import math
+import operator
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -85,8 +88,12 @@ class CageScore:
     """
 
     def __init__(self, hc, ddc, union=None, n_six=None):
-        self.hc = list(hc)
-        self.ddc = list(ddc)
+        hc = list(hc)
+        ddc = list(ddc)
+        if len(hc) != len(ddc):
+            raise ValueError("hc and ddc must have the same length")
+        self.hc = hc
+        self.ddc = ddc
         self.union = union
         self.n_six = n_six
 
@@ -140,6 +147,72 @@ class DomainStats:
     percolation: float
 
 
+_NON_LAMMPS_SUFFIXES = frozenset(
+    {".xyz", ".con", ".pdb", ".gro", ".dcd", ".xtc", ".trr"}
+)
+
+
+def _is_bool(value):
+    return isinstance(value, bool) or getattr(getattr(value, "dtype", None), "kind", "") == "b"
+
+
+def _is_lammps_path(filename):
+    return filename is not None and Path(filename).suffix.lower() not in _NON_LAMMPS_SUFFIXES
+
+
+def _frame_index(frame):
+    """Use the project default when the caller omitted the frame."""
+    if frame is None:
+        return config.frame()
+    return frame
+
+
+def _positive_distance(value, label):
+    if _is_bool(value):
+        raise ValueError("%s must be a positive finite distance" % (label,))
+    try:
+        value = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("%s must be a positive finite distance" % (label,)) from exc
+    if not math.isfinite(value) or value <= 0.0:
+        raise ValueError("%s must be a positive finite distance" % (label,))
+    return value
+
+
+def _histogram_bins(cutoff, binwidth):
+    """Bin count for ``cutoff``.
+
+    ``int(cutoff / binwidth)`` truncates quotients that land just below
+    an integer (``12/0.05`` is ``239.99999999999997``). Only those
+    near-integers are snapped; other quotients keep the truncated count.
+    """
+    cutoff = _positive_distance(cutoff, "cutoff")
+    binwidth = _positive_distance(binwidth, "binwidth")
+    ratio = cutoff / binwidth
+    if not math.isfinite(ratio):
+        raise ValueError("cutoff / binwidth is not finite")
+    nearest = round(ratio)
+    if abs(ratio - nearest) <= 1e-8 * max(1.0, abs(nearest)):
+        ratio = nearest
+    return max(1, int(ratio))
+
+
+def _region_corners(region):
+    if region is None:
+        return [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    try:
+        low, high = region
+        low = [float(value) for value in low]
+        high = [float(value) for value in high]
+    except (TypeError, ValueError) as exc:
+        raise ValueError("region must be two 3-vectors") from exc
+    if len(low) != 3 or len(high) != 3:
+        raise ValueError("region must be two 3-vectors")
+    if any(not math.isfinite(value) for value in low + high):
+        raise ValueError("region must be finite")
+    return low, high
+
+
 def _dump_geometry(box, box_low):
     """Return restricted-triclinic cell rows and the true cell origin."""
     if len(box) not in (3, 6):
@@ -147,6 +220,8 @@ def _dump_geometry(box, box_low):
             "cell must be three box lengths or six LAMMPS bound spans and tilts"
         )
     xspan, yspan, zspan = (float(value) for value in box[:3])
+    if len(box_low) < 3:
+        raise ValueError("box origin must contain three coordinates")
     xlo_b, ylo_b, zlo_b = (float(value) for value in box_low[:3])
     xy, xz, yz = (
         (float(value) for value in box[3:6]) if len(box) == 6 else (0.0, 0.0, 0.0)
@@ -191,7 +266,11 @@ def _open_box(cloud):
         [pt.y for pt in cloud.pts],
         [pt.z for pt in cloud.pts],
     )
-    spans = [max(axis) - min(axis) for axis in coords]
+    spans = []
+    for axis in coords:
+        if any(not math.isfinite(value) for value in axis):
+            raise ValueError("coordinates must be finite to open a non-periodic box")
+        spans.append(max(axis) - min(axis))
     return [max(2.0 * span + 1.0, 10.0) for span in spans]
 
 
@@ -213,7 +292,8 @@ def _merge_neighbour_lists(parts):
 
 
 def _guess_lammps_type(filename, frame, region):
-    low, high = region if region is not None else ([0, 0, 0], [0, 0, 0])
+    frame = _frame_index(frame)
+    low, high = _region_corners(region)
     sliced = region is not None
     for type_i in (2, 1):
         cloud = yoda.readLammpsTrjreduced(
@@ -330,18 +410,27 @@ class Frame:
                 self.cloud = self._read(frame)
                 if self.cloud.nop == 0:
                     raise ValueError(f"{self.filename} frame {frame} has no atoms")
-                self.atom_type = (
-                    int(atom_type)
-                    if atom_type is not None
-                    else int(self.cloud.pts[0].c_type)
-                )
+                if atom_type is not None:
+                    self.atom_type = int(atom_type)
+                else:
+                    present = {int(pt.c_type) for pt in self.cloud.pts}
+                    if 2 in present:
+                        self.atom_type = 2
+                    elif 1 in present:
+                        self.atom_type = 1
+                    else:
+                        self.atom_type = int(self.cloud.pts[0].c_type)
             elif atom_type is None:
                 self.cloud, self.atom_type = _guess_lammps_type(
                     self.filename, frame, region
                 )
             else:
-                self.atom_type = atom_type
+                self.atom_type = int(atom_type)
                 self.cloud = self._read(frame)
+                if self.cloud.nop == 0:
+                    raise ValueError(
+                        f"{self.filename} frame {frame} has no atoms of type {self.atom_type}"
+                    )
         else:
             raise TypeError("Frame needs a filename, cloud=, from_ase, or from_arrays")
 
@@ -353,7 +442,7 @@ class Frame:
     def _can_hbond(self):
         if self._h_cloud is not None:
             return self._h_cloud.nop > 0
-        return self.filename is not None and self.atom_type == 2
+        return _is_lammps_path(self.filename) and self.atom_type == 2
 
     def _read(self, frame):
         if self.all_atoms:
@@ -364,7 +453,7 @@ class Frame:
                 coordLow=[0.0, 0.0, 0.0],
                 coordHigh=[0.0, 0.0, 0.0],
             )
-        low, high = self.region if self.region is not None else ([0, 0, 0], [0, 0, 0])
+        low, high = _region_corners(self.region)
         return yoda.readLammpsTrjreduced(
             filename=self.filename,
             targetFrame=frame,
@@ -435,6 +524,7 @@ class Frame:
 
     @classmethod
     def _from_file_guess(cls, filename, frame, cutoff, bonded, region):
+        frame = _frame_index(frame)
         path = str(Path(filename).resolve())
         cloud, type_i = _guess_lammps_type(path, frame, region)
         return cls(
@@ -557,7 +647,7 @@ class Frame:
             typ = int(cloud.pts[0].c_type)
         return cls(
             filename=str(Path(filename).resolve()),
-            atom_type=typ or 1,
+            atom_type=1 if typ is None else int(typ),
             cutoff=cutoff,
             bonded=bonded,
             cloud=cloud,
@@ -612,7 +702,7 @@ class Frame:
         return cls(
             filename=str(Path(filename).resolve()),
             frame=frame,
-            atom_type=typ or 1,
+            atom_type=1 if typ is None else int(typ),
             cutoff=cutoff,
             bonded=bonded,
             cloud=cloud,
@@ -658,7 +748,7 @@ class Frame:
         return cls(
             filename=str(Path(filename).resolve()),
             frame=frame,
-            atom_type=typ or 1,
+            atom_type=1 if typ is None else int(typ),
             cutoff=cutoff,
             bonded=bonded,
             cloud=cloud,
@@ -761,20 +851,25 @@ class Frame:
         restores the span.
         """
         if self._nlist is None:
+            cloud = self.cloud
             saved_box = None
             if not self.periodic:
-                saved_box = list(self.cloud.box)
-                self.cloud.box = _open_box(self.cloud)
+                saved_box = list(cloud.box)
+                cloud.box = _open_box(cloud)
             try:
-                types = sorted({int(pt.c_type) for pt in self.cloud.pts})
+                types = sorted({int(pt.c_type) for pt in cloud.pts})
                 if len(types) <= 1:
+                    if types and int(self.atom_type) not in types:
+                        raise ValueError(
+                            "atom_type %s is not present in the cloud" % (self.atom_type,)
+                        )
                     self._nlist = yoda.neighListO(
-                        rcutoff=self.cutoff, yCloud=self.cloud, typeI=self.atom_type
+                        rcutoff=self.cutoff, yCloud=cloud, typeI=self.atom_type
                     )
                 else:
                     parts = [
                         yoda.neighList(
-                            rcutoff=self.cutoff, yCloud=self.cloud, typeI=ti, typeJ=tj
+                            rcutoff=self.cutoff, yCloud=cloud, typeI=ti, typeJ=tj
                         )
                         for i, ti in enumerate(types)
                         for tj in types[i:]
@@ -782,7 +877,7 @@ class Frame:
                     self._nlist = _merge_neighbour_lists(parts)
             finally:
                 if saved_box is not None:
-                    self.cloud.box = saved_box
+                    cloud.box = saved_box
         return self._nlist
 
     @property
@@ -802,7 +897,7 @@ class Frame:
         if self._hbonds is None:
             if self._h_cloud is not None:
                 self._hbonds = self.hbonds_from_donors(range(self._h_cloud.nop))
-            elif self.filename is not None:
+            elif _is_lammps_path(self.filename):
                 self._hbonds = yoda.populateHbonds(
                     filename=self.filename,
                     yCloud=self.cloud,
@@ -873,33 +968,38 @@ class Frame:
             raise ValueError("select heavy atoms only for directed hydrogen bonds")
         hydro = self._h_cloud
         if hydro is None:
-            if self.filename is None or Path(self.filename).suffix.lower() not in {
-                ".lammpstrj",
-                ".dump",
-                ".lammps",
-            }:
+            if not _is_lammps_path(self.filename):
                 raise ValueError("directed hydrogen bonds require hydrogen coordinates")
             if not self.all_atoms:
-                if self.atom_type == hydrogen_type:
+                if int(self.atom_type) == int(hydrogen_type):
                     raise ValueError(
                         "select heavy atoms only for directed hydrogen bonds"
                     )
                 hydro = yoda.readLammpsTrjreduced(
                     filename=self.filename,
                     targetFrame=self.frame,
-                    typeI=hydrogen_type,
+                    typeI=int(hydrogen_type),
                     isSlice=False,
                     coordLow=[0.0, 0.0, 0.0],
                     coordHigh=[0.0, 0.0, 0.0],
                 )
+                if hydro.nop <= 0:
+                    raise ValueError(
+                        "directed hydrogen bonds require hydrogen coordinates"
+                    )
+        elif hydro.nop <= 0:
+            raise ValueError("directed hydrogen bonds require hydrogen coordinates")
+        angle = float(angle)
+        if not math.isfinite(angle):
+            raise ValueError("angle cutoff must be finite")
         return yoda._directed_hbond_pairs(
             self.cloud,
             hydro,
             [self.atom_type] if donor_types is None else list(donor_types),
             [self.atom_type] if acceptor_types is None else list(acceptor_types),
             hydrogen_type,
-            self.cutoff if cutoff is None else cutoff,
-            dist,
+            _positive_distance(self.cutoff if cutoff is None else cutoff, "cutoff"),
+            _positive_distance(dist, "dist"),
             angle,
             exclude_same_mol,
         )
@@ -924,8 +1024,14 @@ class Frame:
         """
         if self.filename is None:
             raise ValueError("load_frame needs a trajectory file")
+        if self._h_cloud is not None:
+            raise ValueError("load_frame cannot refresh an attached hydrogen cloud")
+        frame = _frame_index(frame)
+        cloud = self._read(frame)
+        if cloud.nop == 0:
+            raise ValueError(f"{self.filename} frame {frame} has no atoms")
         self.frame = frame
-        self.cloud = self._read(frame)
+        self.cloud = cloud
         self._nlist = None
         self._hbonds = None
         self._rings = None
@@ -1121,6 +1227,12 @@ class Frame:
         """
         if edge is None:
             graph = self.bonds_by_index
+        elif edge == "none":
+            if not self.periodic:
+                raise ValueError(
+                    "an edge window requires a three-dimensional periodic cell"
+                )
+            graph = yoda.neighbourListByIndex(self.cloud, self.neighbor_list)
         else:
             if not self.periodic:
                 raise ValueError(
@@ -1434,13 +1546,20 @@ class Frame:
         This path writes files. :meth:`chill_plus` and :meth:`cages`
         do not.
         """
-        hbonds_idx = yoda.neighbourListByIndex(yCloud=self.cloud, nList=self.hbonds)
+        depth = int(max_depth)
+        if depth < 3:
+            raise ValueError("max_depth must be at least 3")
+        indexed = self.bonds_by_index
+        rings = self.rings if depth == 6 else yoda.ringNetwork(indexed, depth)
+        out = str(output_dir)
+        if out and not out.endswith("/"):
+            out += "/"
         yoda.prismAnalysis(
-            path=output_dir,
-            rings=self.rings,
-            nList=hbonds_idx,
+            path=out,
+            rings=rings,
+            nList=indexed,
             yCloud=self.cloud,
-            maxDepth=max_depth,
+            maxDepth=depth,
             atomID=0,
             firstFrame=self.frame,
             currentFrame=self.frame,
@@ -1494,7 +1613,7 @@ class Frame:
             Bin centres and ``g_IJ(r)`` from
             :func:`pydseams._yoda.partialRdf`.
         """
-        nbin = int(cutoff / binwidth)
+        nbin = _histogram_bins(cutoff, binwidth)
         return yoda.partialRdf(
             yCloud=self.cloud,
             typeI=type_i,
@@ -1510,7 +1629,7 @@ class Frame:
         :func:`pydseams._yoda.coordinationNumber` with
         ``rho_J = nJ / dumpVolume``.
         """
-        nbin = max(1, int(cutoff / binwidth))
+        nbin = _histogram_bins(cutoff, binwidth)
         hist = yoda.partialRdfHist(
             yCloud=self.cloud,
             typeI=type_i,
@@ -1542,7 +1661,7 @@ class Frame:
             :func:`pydseams._yoda.runningCN` with
             ``rho_J = nJ / dumpVolume``.
         """
-        nbin = max(1, int(cutoff / binwidth))
+        nbin = _histogram_bins(cutoff, binwidth)
         hist = yoda.partialRdfHist(
             yCloud=self.cloud,
             typeI=type_i,
@@ -1682,11 +1801,19 @@ class Frame:
                 "hbonds_from_donors needs a hydrogen cloud. Pass h_cloud "
                 "or build the Frame from ASE Atoms that include H."
             )
+        donors = [int(item) for item in donor_hs]
+        limit = int(hydro.nop)
+        if any(item < 0 or item >= limit for item in donors):
+            raise IndexError("donor H index outside 0..%s" % (limit - 1,))
+        dist = _positive_distance(dist, "dist")
+        angle = float(angle)
+        if not math.isfinite(angle):
+            raise ValueError("angle cutoff must be finite")
         return yoda.populateHbondsFromDonors(
             yCloud=self.cloud,
             hCloud=hydro,
             nList=self.neighbor_list,
-            donorHs=list(donor_hs),
+            donorHs=donors,
             distCutoff=dist,
             angleCutoff=angle,
         )
@@ -1849,7 +1976,11 @@ class Frame:
         list of float or list of list of float
             One spectrum, or one spectrum per particle.
         """
-        r = self.cutoff if rcut is None else rcut
+        r = _positive_distance(self.cutoff if rcut is None else rcut, "rcut")
+        n_max = int(n_max)
+        l_max = int(l_max)
+        if n_max < 1 or l_max < 0:
+            raise ValueError("n_max must be >= 1 and l_max must be >= 0")
         if iatom is None:
             return [
                 list(spec)
@@ -1857,6 +1988,9 @@ class Frame:
                     self.cloud, self.neighbor_list, n_max, l_max, r
                 )
             ]
+        iatom = int(iatom)
+        if iatom < 0 or iatom >= self.n_atoms:
+            raise IndexError("iatom %s outside 0..%s" % (iatom, self.n_atoms - 1))
         return list(
             yoda.soapSpectrum(self.cloud, iatom, self.neighbor_list, n_max, l_max, r)
         )

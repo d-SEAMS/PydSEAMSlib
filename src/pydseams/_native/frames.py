@@ -20,9 +20,10 @@ def _box9(box):
 def _frame(positions, box):
     from . import _lang
 
-    return _lang.Frame.from_arrays(
-        np.ascontiguousarray(positions, dtype=np.float64), _box9(box)
-    )
+    pos = np.ascontiguousarray(positions, dtype=np.float64)
+    if pos.ndim != 2 or pos.shape[1] != 3:
+        raise ValueError("positions need shape (n, 3)")
+    return _lang.Frame.from_arrays(pos, _box9(box))
 
 
 def rings(positions, box, cutoff=3.5, max_depth=6, graph="cutoff"):
