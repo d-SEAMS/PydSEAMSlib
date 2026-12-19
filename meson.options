@@ -13,6 +13,6 @@ option(
 option(
     'with_rgsafemath',
     type: 'feature',
-    value: 'auto',
-    description: 'Certified compensated summation via rgsafemath, detected as seams-core detects it',
+    value: 'enabled',
+    description: 'Require rgsafemath in the installed or bundled engine. auto follows the engine.',
 )
