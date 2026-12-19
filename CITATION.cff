@@ -9,7 +9,16 @@ type: software
 # ]]]
 version: "2.18.5"
 # [[[end]]]
+# [[[cog
+# import os
+# import re
+# from pathlib import Path
+# current = re.search(r'^date-released: "(\d{4}-\d{2}-\d{2})"$',
+#                     Path("CITATION.cff").read_text(), re.M)[1]
+# cog.outl('date-released: "' + os.environ.get("DSEAMS_RELEASE_DATE", current) + '"')
+# ]]]
 date-released: "2026-11-25"
+# [[[end]]]
 license: MIT
 repository-code: "https://github.com/d-SEAMS/PydSEAMSlib"
 url: https://python.dseams.info
@@ -34,7 +43,12 @@ preferred-citation:
       given-names: Amrita
       orcid: "https://orcid.org/0000-0001-8706-2383"
     - family-names: Singh
-      given-names: Jayant Kumar
+      given-names: Jayant K.
+      orcid: "https://orcid.org/0000-0001-8056-2115"
   journal: "Journal of Chemical Information and Modeling"
   year: 2020
+  volume: 60
+  issue: 4
+  start: 2169
+  end: 2177
   doi: "10.1021/acs.jcim.0c00031"
