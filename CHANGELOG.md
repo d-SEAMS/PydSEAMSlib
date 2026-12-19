@@ -10,6 +10,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.8] - 2026-12-19
+
+### Changed
+
+- Pin `seams-core` `v2.18.8` (`956ab51a837ccff52414569596966d8d3b2acb18`) with `linkcell` `v0.8.7`, expose the `-Dwith_rgsafemath=auto|enabled|disabled` Meson feature option and bump `subprojects/rgsafemath.wrap` to `v0.8.0`, and harden the native C++, ASE, and MDAnalysis adapters while satisfying `ruff 0.17.5`, `clang-format`, and `meson format` checks.
+
+
 ## [2.18.7] - 2026-12-19
 
 ### Changed
