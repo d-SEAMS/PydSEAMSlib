@@ -1,5 +1,10 @@
 """Basic sanity checks for pydseams bindings."""
 
+import json
+import os
+import subprocess
+import sys
+
 import pydseams
 from pydseams import _yoda as yoda
 
@@ -92,3 +97,74 @@ def test_lookup_table_q4_matches_vec():
     for m in range(9):
         single = yoda.lookupTableQ4(m=m, angles=angles)
         assert single == vec[m]
+
+
+def test_chill_plus_ozaki_ii_repro_parity():
+    """Verify SEAMS_PRODUCT=ozaki-ii + SEAMS_SUM=repro matches fp64/left CHILL+."""
+    script = """
+import json
+import math
+import pydseams
+
+oo = 2.75
+a = oo * 4.0 / math.sqrt(3.0)
+nrep = 2
+basis = ((0, 0, 0), (0.25, 0.25, 0.25))
+fcc = ((0, 0, 0), (0.5, 0.5, 0), (0.5, 0, 0.5), (0, 0.5, 0.5))
+pts = [
+    [(i + s[0] + b[0]) * a, (j + s[1] + b[1]) * a, (k + s[2] + b[2]) * a]
+    for i in range(nrep)
+    for j in range(nrep)
+    for k in range(nrep)
+    for s in fcc
+    for b in basis
+]
+box = [nrep * a, nrep * a, nrep * a]
+
+diamond = pydseams.Frame.from_arrays(pts, box)
+diamond_counts = dict(diamond.chill_plus())
+diamond_labels = diamond.ice_labels.tolist()
+
+perturbed_pts = [list(p) for p in pts]
+perturbed_pts[0] = [
+    perturbed_pts[0][0] + 0.55,
+    perturbed_pts[0][1] + 0.35,
+    perturbed_pts[0][2] + 0.25,
+]
+perturbed = pydseams.Frame.from_arrays(perturbed_pts, box)
+perturbed_counts = dict(perturbed.chill_plus())
+perturbed_labels = perturbed.ice_labels.tolist()
+
+print(
+    json.dumps(
+        {
+            "diamond": {"counts": diamond_counts, "labels": diamond_labels},
+            "perturbed": {"counts": perturbed_counts, "labels": perturbed_labels},
+        }
+    )
+)
+"""
+
+    def run_mode(product: str, summation: str) -> dict:
+        env = os.environ.copy()
+        env["SEAMS_PRODUCT"] = product
+        env["SEAMS_SUM"] = summation
+        env["DSEAMS_NO_CITE"] = "1"
+        proc = subprocess.run(
+            [sys.executable, "-c", script],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return json.loads(proc.stdout)
+
+    baseline = run_mode("fp64", "left")
+    ozaki = run_mode("ozaki-ii", "repro")
+
+    assert ozaki["diamond"]["counts"] == baseline["diamond"]["counts"]
+    assert ozaki["diamond"]["labels"] == baseline["diamond"]["labels"]
+    assert ozaki["diamond"]["counts"]["cubic"] == 64
+    assert ozaki["perturbed"]["counts"] == baseline["perturbed"]["counts"]
+    assert ozaki["perturbed"]["labels"] == baseline["perturbed"]["labels"]
+    assert sum(ozaki["perturbed"]["counts"].values()) == 64
