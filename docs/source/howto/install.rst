@@ -18,7 +18,7 @@ Requirements
 - Python 3.11 or later
 
 - pip, pixi, or a source build toolchain (C++20 compiler, Meson, and
-  Rust 1.88+ with ``cargo``)
+  Rust 1.89+ with ``cargo`` for the bundled engine)
 
 Prebuilt wheels bundle the d-SEAMS C++ engine so no local compilation
 is needed for standard installation.
@@ -95,6 +95,28 @@ With Nix:
 
 ``nix build`` builds the package and ``nix develop`` opens a development
 shell with ``pytest`` and ``hypothesis``.
+
+Choose the arithmetic
+---------------------
+
+A source build requires rgsafemath by default. Meson checks the selected
+engine and reports ``rgsafemath in seams-core: YES``. The bundled engine
+uses rgsafemath 0.9.0. With a separate engine installation, check its
+version with ``pkg-config --variable=rgsafemath_version seams-core``.
+Older packages may omit that field.
+
+The engine reads the product and sum modes once per process. For example,
+start a script that calls CHILL+ with compensated products and sums using
+
+.. code:: bash
+
+    SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier python classify.py
+
+Here ``classify.py`` is your analysis script. Use a new process for each
+comparison, including a fresh kernel in a notebook. The defaults are
+``fp64`` and ``left``. For order-independent dot products and sums in the
+pinned build use ``SEAMS_PRODUCT=repro SEAMS_SUM=repro``. A reproducible
+dot product needs rgsafemath 0.7.0 or newer.
 
 Next steps
 ----------
