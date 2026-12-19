@@ -65,7 +65,10 @@ use_installed_engine = (
 if use_installed_engine
     # Probe the selected engine. Installing a second math library cannot
     # change the arithmetic of an existing libyodaLib.
-    math_version = seams_core_dep.get_variable(pkgconfig: 'rgsafemath_version', default_value: '')
+    math_version = seams_core_dep.get_variable(
+        pkgconfig: 'rgsafemath_version',
+        default_value: '',
+    )
     if math_version == ''
         has_math = meson.get_compiler('cpp').get_define(
             'SEAMS_HAS_RGSAFEMATH',
@@ -123,9 +126,13 @@ else
 endif
 
 if get_option('with_rgsafemath').enabled() and not has_math
-    error('This engine lacks rgsafemath. Build seams-core with -Dwith_rgsafemath=enabled.')
+    error(
+        'This engine lacks rgsafemath. Build seams-core with -Dwith_rgsafemath=enabled.',
+    )
 elif get_option('with_rgsafemath').disabled() and has_math
-    error('The selected engine has rgsafemath. Use a matching engine or -Dwith_rgsafemath=auto.')
+    error(
+        'The selected engine has rgsafemath. Use a matching engine or -Dwith_rgsafemath=auto.',
+    )
 endif
 summary('rgsafemath in seams-core', has_math, bool_yn: true)
 
