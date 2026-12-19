@@ -158,18 +158,31 @@ let
   linkcellSrc = fetchFromGitHub {
     owner = "d-SEAMS";
     repo = "linkcell";
-    rev = "v0.8.6";
-    hash = "sha256-n1PfQW/IyH3YmoIkevhFicVlLxMHIlb1PguflLt75dI=";
+    rev = "v0.8.7";
+    hash = "sha256-vT0fCMndMRZj/RwEWgkX5Eeb+e9MRiYapciEyNmD8Yg=";
+  };
+  rgsafemathSrc = fetchFromGitHub {
+    owner = "OmniPotentRPC";
+    repo = "rgsafemath";
+    rev = "v0.9.0";
+    hash = "sha256-i/MYLdFMgS4vn1N7NrMw1nTnXVr0AoJmIvm/A9aFxl4=";
+  };
+  rgsafemathCargoVendor = rustPlatform.fetchCargoVendor {
+    src = rgsafemathSrc;
+    hash = "sha256-gPZdOsMzJAOO1SckD0EsNDaJkhBfdLQJ5Qg/Nc3LkkE=";
   };
   linkcellCargoVendor = rustPlatform.fetchCargoVendor {
     src = linkcellSrc;
-    hash = "sha256-XwFqoj5n6BskNXYMQQC+61zBxWRq4KhX3LA/R5b5hBo=";
+    hash = "sha256-7XxjflQNv6uS779A3aoAVzBUDpPeINEy3725VzewOWU=";
   };
   cargoHome = runCommand "pydseams-cargo-home" { } ''
-    mkdir -p "$out"
+    mkdir -p "$out/source-registry-0"
+    cp -R ${linkcellCargoVendor}/source-registry-0/. "$out/source-registry-0/"
+    chmod -R u+w "$out/source-registry-0"
+    cp -R --no-clobber ${rgsafemathCargoVendor}/source-registry-0/. "$out/source-registry-0/"
     cat > "$out/config.toml" <<EOF
     [source.vendored-source-registry-0]
-    directory = "${linkcellCargoVendor}/source-registry-0"
+    directory = "$out/source-registry-0"
 
     [source.crates-io]
     replace-with = "vendored-source-registry-0"
@@ -347,6 +360,7 @@ python3.pkgs.buildPythonPackage {
   pypaBuildFlags = [
     "--config-setting=setup-args=--force-fallback-for="
     "--config-setting=setup-args=--wrap-mode=nodownload"
+    "--config-setting=setup-args=-Dwith_rgsafemath=enabled"
   ];
 
   postPatch = ''
@@ -356,8 +370,11 @@ python3.pkgs.buildPythonPackage {
 
     # Meson builds Linkcell's Rust archive and its shared exception library.
     cp -R ${linkcellSrc} subprojects/linkcell
+    cp -R ${rgsafemathSrc} subprojects/rgsafemath
+    chmod -R u+w subprojects/rgsafemath
     chmod -R u+w subprojects/linkcell
     cp subprojects/seams-core/subprojects/linkcell.wrap subprojects/linkcell.wrap
+    cp subprojects/seams-core/subprojects/rgsafemath.wrap subprojects/rgsafemath.wrap
 
     cp -r ${nanobindSrc} subprojects/nanobind-2.14.0
     chmod -R u+w subprojects/nanobind-2.14.0
