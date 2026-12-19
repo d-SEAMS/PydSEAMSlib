@@ -168,3 +168,9 @@ print(
     assert ozaki["perturbed"]["counts"] == baseline["perturbed"]["counts"]
     assert ozaki["perturbed"]["labels"] == baseline["perturbed"]["labels"]
     assert sum(ozaki["perturbed"]["counts"].values()) == 64
+
+    for product, reduction in (("dot2", "neumaier"), ("repro", "repro")):
+        result = run_mode(product, reduction)
+        for fixture in ("diamond", "perturbed"):
+            assert result[fixture]["counts"] == baseline[fixture]["counts"]
+            assert result[fixture]["labels"] == baseline[fixture]["labels"]
