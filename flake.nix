@@ -35,7 +35,14 @@
         system:
         let
           pkgs = pkgsFor system;
+          # Rust 1.95 and LLVM 21 agree on the x86 VNNI intrinsic in rgsafemath.
+          rustTools =
+            if system == "x86_64-linux" then
+              nixpkgsIntelDarwin.legacyPackages.${system}.rustPackages_1_95
+            else
+              pkgs;
           pydseams = pkgs.callPackage ./nix/package.nix {
+            inherit (rustTools) cargo rustc;
             python3 = pkgs.python312;
             seams-core-src = seams-core;
           };
