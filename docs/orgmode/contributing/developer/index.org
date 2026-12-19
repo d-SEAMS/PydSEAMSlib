@@ -15,7 +15,7 @@ into the reader site.
 ** Environment
 
 A C++20 compiler, Python 3.11 or newer, Meson 1.3 or newer, Ninja,
-pkg-config, and cargo with Rust 1.88 or newer. Eigen comes from its
+pkg-config, and cargo with Rust 1.89 or newer. Eigen comes from its
 wrap (=--force-fallback-for=eigen3=). =environment.yml= is the conda
 set used by CI.
 

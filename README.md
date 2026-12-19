@@ -134,16 +134,19 @@ worked examples, including periodic Voronoi cells and hydrogen-bond lifetimes.
 ## Development
 
 The engine is [seams-core](https://github.com/d-SEAMS/seams-core), a
-Meson subproject here. `subprojects/seams-core.wrap` pins tag `v2.15.0`,
-and the other wraps carry the revisions that tag pins. Engine changes
-go to d-SEAMS/seams-core, not to this repository.
+Meson subproject pinned by `subprojects/seams-core.wrap`. When
+pkg-config finds a compatible installed engine, the build checks
+that it provides rgsafemath. Engine changes go to d-SEAMS/seams-core.
 The contributing guide at the repository root has the layout, the test
 commands and the commit conventions.
 
-The build needs a C++20 compiler and `cargo` with Rust 1.88 or newer
-(linkcell, minimage and readcon are Rust crates; readcon-core and
-readcon-db declare `rust-version = "1.88"`). Installing the sdist
-builds the same tree, so it needs them too:
+Building the bundled engine from a checkout or sdist needs a C++20
+compiler and Cargo with Rust 1.89 or newer for rgsafemath 0.9.0.
+Prebuilt wheels include the engine. Set `SEAMS_PRODUCT` and `SEAMS_SUM`
+before starting Python. For instance, `SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier`
+selects compensated products and sums. The defaults are `fp64` and `left`.
+
+To build and test from source
 
 ```bash
 meson setup bbdir --force-fallback-for=eigen3
