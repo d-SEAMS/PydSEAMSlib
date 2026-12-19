@@ -10,6 +10,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.7] - 2026-12-19
+
+### Changed
+
+- Pin `seams-core` v2.18.7 (with `rgsafemath` v0.7.0 and cross-arch double-double ring sums), add top-level `subprojects/rgsafemath.wrap` so sdist and wheel builds bundle `rgsafemath` offline, add a fresh-subprocess CHILL+ parity test for `SEAMS_PRODUCT=ozaki-ii` and `SEAMS_SUM=repro`, and sync `codemeta.json` version via cogapp.
+
+
 ## [2.18.5] - 2026-12-17
 
 
