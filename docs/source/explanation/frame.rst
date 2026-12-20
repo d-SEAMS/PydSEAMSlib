@@ -16,8 +16,8 @@ use vesin when linked, whereas seeded hysteresis cages
 neighbour backends serve distinct graph definitions and are not
 interchangeable.
 
-Changing ``frame.cutoff`` clears the cached neighbour list, hydrogen
-bonds, rings and cages. The coordinates stay in memory. Call
+In 2.19.1, changing ``frame.cutoff`` clears the cached neighbour list,
+hydrogen bonds, rings and cages. The coordinates stay in memory. Call
 ``frame.chill_plus()`` for each radius to refresh ``frame.ice_labels``.
 For the 2.19.0 wheel, pass each radius to ``read(path, cutoff=radius)``
 to get a separate graph for each measurement.
