@@ -1,2 +1,2 @@
-Meson and Nix use seams-core `8e52906d01d3395b87fe2b1f563521b771dabb9e` for
+Meson and Nix use seams-core `bdb4223e9639a2067e8688e9e66d5bb597ae20bd` for
 compensated and reproducible bond correlations.
