@@ -113,6 +113,15 @@ Keys are the ~AtomStateType~ names (~cubic~, ~hexagonal~, ~water~,
 so ~counts.cubic~ and ~counts["cubic"]~ are equivalent. ~repr~ omits
 zero-count labels.
 
+~frame.ice_labels~ holds the integer labels in atom order. Call
+~frame.chill_plus()~ or ~frame.chill()~ to populate them. Cubic ice is
+0, hexagonal ice is 1 and water is 2. The array is an independent copy.
+
+#+begin_export rst
+The :doc:`cubic ice example </lang/task-python>` checks 64 individual
+labels with reproducible products and sums.
+#+end_export
+
 * CageScore
 
 ~pydseams.frame.CageScore~ is the per-atom score returned by ~cages~.
