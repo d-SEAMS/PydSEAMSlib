@@ -10,6 +10,19 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.19.0] - 2026-12-19
+
+### Changed
+
+- Builds require rgsafemath by default and check the selected engine when
+  linking an installed libseams. The bundled dependency is pinned to 0.9.0.
+  Use the Meson option `-Dwith_rgsafemath=auto` to follow a system engine.
+- Meson and Nix use seams-core `bdb4223e9639a2067e8688e9e66d5bb597ae20bd` for
+  compensated and reproducible bond correlations.
+- Nix supplies rgsafemath 0.9.0 and LinkCell 0.8.7 with their locked Cargo
+  dependencies and enables the arithmetic backend in offline builds.
+
+
 ## [2.18.8] - 2026-12-19
 
 ### Changed

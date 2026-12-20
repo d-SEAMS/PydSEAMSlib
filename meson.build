@@ -6,7 +6,7 @@ project(
     # version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
     # cog.outl(f"    version: '{version}',")
     # ]]]
-    version: '2.18.8',
+    version: '2.19.0',
     # [[[end]]]
     default_options: [
         'warning_level=1',
