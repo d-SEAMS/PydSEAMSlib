@@ -248,8 +248,7 @@ nb::dict prismCounts(Cloud &cloud,
         std::vector<ring::strucType> types(basal.size());
         int perfect = 0, imperfect = 0;
         if (!basal.empty()) {
-            ring::findPrisms(
-                basal, types, perfect, imperfect, graph, cloud, rmsd, shapeMatching);
+            ring::findPrisms(basal, types, perfect, imperfect, graph, cloud, rmsd, shapeMatching);
         }
         counts[nb::int_(size)] = nb::make_tuple(perfect, imperfect);
     }
