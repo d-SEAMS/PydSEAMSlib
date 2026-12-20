@@ -31,6 +31,13 @@ Run confined-water analyses
 write a copy under ``output/topoMonolayer``. ``prism_counts`` returns a pair
 of perfect and imperfect prism counts for each basal ring size.
 
+The default counts use the frame's bond graph. To compare with
+``seams prisms``, use ``frame.prism_counts(graph="mutual")`` in a source
+build with the graph option. A mutual edge exists when both endpoints
+include each other among their four nearest neighbours. At the ends of
+a nanotube this can change which rings close a prism. The 2.19.0 wheel
+uses only the frame's bond graph for ``prism_counts``.
+
 .. code:: python
 
     import pydseams as ds
