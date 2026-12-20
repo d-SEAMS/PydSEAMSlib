@@ -388,16 +388,13 @@ class Frame:
         self.region = region
         self.filename = str(Path(filename).resolve()) if filename is not None else None
         self.frame = frame
-        self.cutoff = cutoff
+        self._cutoff = _positive_distance(cutoff, "cutoff")
         self.all_atoms = bool(all_atoms)
         self.periodic = bool(periodic)
         self._h_cloud = h_cloud
         self._symbols = symbols
         self._cell_rotation = cell_rotation
-        self._nlist = None
-        self._hbonds = None
-        self._rings = None
-        self._cages = None
+        self._clear_graph_cache()
         self._classifier = None
         self._ring_updater = yoda.RingUpdater(6)
         self._affiliation_updater = None
@@ -844,6 +841,18 @@ class Frame:
         return [(pt.x, pt.y, pt.z) for pt in self.cloud.pts]
 
     @property
+    def cutoff(self):
+        """Neighbour radius in angstroms. Changing it clears cached graphs."""
+        return self._cutoff
+
+    @cutoff.setter
+    def cutoff(self, value):
+        radius = _positive_distance(value, "cutoff")
+        if radius != self._cutoff:
+            self._cutoff = radius
+            self._clear_graph_cache()
+
+    @property
     def neighbor_list(self):
         """Cutoff neighbour list.
 
@@ -1036,6 +1045,9 @@ class Frame:
             raise ValueError(f"{self.filename} frame {frame} has no atoms")
         self.frame = frame
         self.cloud = cloud
+        self._clear_graph_cache()
+
+    def _clear_graph_cache(self):
         self._nlist = None
         self._hbonds = None
         self._rings = None

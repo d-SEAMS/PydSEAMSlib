@@ -56,6 +56,34 @@ def test_chill_plus_no_tempdir(tmp_path, monkeypatch):
     assert leftover == []
 
 
+def test_cutoff_sweep_rebuilds_the_graph_on_one_frame():
+    frame = read(TRAJ, cutoff=3.5, bonded="cutoff")
+    assert frame.chill_plus().interClathrate == 9
+    neighbours = frame.neighbor_list
+    rings = list(frame.rings)
+    assert rings
+    frame.cutoff = 3.5
+    assert frame.neighbor_list is neighbours
+
+    frame.cutoff = 1.0
+    assert frame.chill_plus().water == 250
+    assert list(frame.rings) == []
+    frame.cutoff = 3.5
+    assert frame.chill_plus().interClathrate == 9
+    assert frame.neighbor_list == neighbours
+    assert sorted(frame.rings) == sorted(rings)
+
+
+@pytest.mark.parametrize("radius", [0, -1, True, float("nan"), float("inf")])
+def test_invalid_cutoff_preserves_the_cached_graph(radius):
+    frame = read(TRAJ, cutoff=3.5)
+    neighbours = frame.neighbor_list
+    with pytest.raises(ValueError, match="cutoff"):
+        frame.cutoff = radius
+    assert frame.cutoff == 3.5
+    assert frame.neighbor_list is neighbours
+
+
 def test_chill_plus_replaces_chill_classification():
     frame = read(TRAJ)
     frame.chill()
