@@ -1533,13 +1533,20 @@ class Frame:
             ),
         )
 
-    def prism_counts(self, max_depth=6, shape_matching=False):
+    def prism_counts(self, max_depth=6, shape_matching=False, *, graph=None):
         """Return (perfect, imperfect) prism counts by basal ring size.
 
-        Uses the frame's bonded graph and enumerates primitive rings through
-        max_depth. Shape matching enables recognition of deformed prisms.
-        Results stay in memory.
+        The default uses the frame's bonded graph. Pass ``graph="mutual"``
+        for the mutual four-nearest-neighbour graph used by the CLI.
+        Both graphs enumerate primitive rings through max_depth. Shape
+        matching enables recognition of deformed prisms. Results stay in memory.
         """
+        if graph == "mutual":
+            return yoda._mutualPrismCounts(
+                self.cloud, self.cutoff, self.atom_type, max_depth, shape_matching
+            )
+        if graph is not None:
+            raise ValueError('graph must be None or "mutual"')
         return yoda._prismCounts(
             self.cloud, self.bonds_by_index, max_depth, shape_matching
         )

@@ -221,6 +221,41 @@ nb::dict iceCounts(const Cloud &cloud) {
     return result;
 }
 
+auto mutualNeighbours(Cloud &cloud, double cutoff, int type) {
+    return nneigh::kNearestNeighbourList(
+        cloud, chill::chillPlusNeighbours, cutoff + chill::chillPlusMutualPadding, type, true);
+}
+
+nb::dict prismCounts(Cloud &cloud,
+                     const std::vector<std::vector<int>> &graph,
+                     int depth,
+                     bool shapeMatching) {
+    if (depth < 3 || graph.size() != cloud.pts.size()) {
+        throw std::invalid_argument("prism counts need max_depth >= 3 and a row per atom");
+    }
+    for (const auto &row : graph) {
+        for (const int atom : row) {
+            if (atom < 0 || static_cast<std::size_t>(atom) >= graph.size()) {
+                throw std::invalid_argument("prism graph has an invalid atom index");
+            }
+        }
+    }
+    const auto rings = primitive::ringNetwork(graph, depth);
+    std::vector<double> rmsd(cloud.pts.size(), -1.0);
+    nb::dict counts;
+    for (int size = 3; size <= depth; ++size) {
+        const auto basal = ring::getSingleRingSize(rings, size);
+        std::vector<ring::strucType> types(basal.size());
+        int perfect = 0, imperfect = 0;
+        if (!basal.empty()) {
+            ring::findPrisms(
+                basal, types, perfect, imperfect, graph, cloud, rmsd, shapeMatching);
+        }
+        counts[nb::int_(size)] = nb::make_tuple(perfect, imperfect);
+    }
+    return counts;
+}
+
 nb::dict classifyIce(Cloud &cloud, const std::vector<std::vector<int>> &neighbours, bool ovito) {
     const auto rule = ovito ? chill::ChillPlusRule::Ovito : chill::ChillPlusRule::Published;
     chill::applyChillPlus(cloud, neighbours, rule);
@@ -383,9 +418,7 @@ NB_MODULE(_yoda, m) {
     });
     m.def("_chill_plus", &classifyIce);
     m.def("_chill_plus_mutual", [](Cloud &cloud, double cutoff, int type, bool ovito) {
-        const auto neighbours = nneigh::kNearestNeighbourList(
-            cloud, chill::chillPlusNeighbours, cutoff + chill::chillPlusMutualPadding, type);
-        return classifyIce(cloud, neighbours, ovito);
+        return classifyIce(cloud, mutualNeighbours(cloud, cutoff, type), ovito);
     });
 
     nb::class_<chill::SteinhardtQl>(
@@ -985,41 +1018,18 @@ NB_MODULE(_yoda, m) {
           nb::arg("yCloud"),
           nb::arg("maxDepth"),
           nb::arg("firstFrame"));
-    m.def(
-        "_prismCounts",
-        [](Cloud &cloud,
-           const std::vector<std::vector<int>> &graph,
-           int depth,
-           bool shapeMatching) {
-            if (depth < 3 || graph.size() != cloud.pts.size()) {
-                throw std::invalid_argument("prism counts need max_depth >= 3 and a row per atom");
-            }
-            for (const auto &row : graph) {
-                for (const int atom : row) {
-                    if (atom < 0 || static_cast<std::size_t>(atom) >= graph.size()) {
-                        throw std::invalid_argument("prism graph has an invalid atom index");
-                    }
-                }
-            }
-            const auto rings = primitive::ringNetwork(graph, depth);
-            std::vector<double> rmsd(cloud.pts.size(), -1.0);
-            nb::dict counts;
-            for (int size = 3; size <= depth; ++size) {
-                const auto basal = ring::getSingleRingSize(rings, size);
-                std::vector<ring::strucType> types(basal.size());
-                int perfect = 0, imperfect = 0;
-                if (!basal.empty()) {
-                    ring::findPrisms(
-                        basal, types, perfect, imperfect, graph, cloud, rmsd, shapeMatching);
-                }
-                counts[nb::int_(size)] = nb::make_tuple(perfect, imperfect);
-            }
-            return counts;
-        },
-        nb::arg("cloud"),
-        nb::arg("graph"),
-        nb::arg("depth"),
-        nb::arg("shape_matching"));
+    m.def("_prismCounts",
+          &prismCounts,
+          nb::arg("cloud"),
+          nb::arg("graph"),
+          nb::arg("depth"),
+          nb::arg("shape_matching"));
+    m.def("_mutualPrismCounts",
+          [](Cloud &cloud, double cutoff, int type, int depth, bool shapeMatching) {
+              const auto ids = mutualNeighbours(cloud, cutoff, type);
+              return prismCounts(
+                  cloud, nneigh::neighbourListByIndex(cloud, ids), depth, shapeMatching);
+          });
     m.def("prismAnalysis",
           &ring::prismAnalysis,
           "Run prism identification on rings up to maxDepth and write output.",

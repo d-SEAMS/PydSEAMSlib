@@ -56,6 +56,18 @@ def test_chill_plus_no_tempdir(tmp_path, monkeypatch):
     assert leftover == []
 
 
+def test_nanotube_prisms_distinguish_cutoff_and_mutual_graphs():
+    square = [(5, 5), (7.75, 5), (7.75, 7.75), (5, 7.75)]
+    xyz = [(x, y, (20 + 28 * i) / 10) for i in range(8) for x, y in square]
+    tube = from_arrays(xyz, [15, 15, 26.4], bonded="cutoff", cutoff=3.5)
+    census = {3: (0, 0), 4: (7, 0), 5: (0, 0), 6: (0, 0)}
+    assert tube.prism_counts() == census
+    assert tube.prism_counts(graph="mutual") == {**census, 4: (5, 0)}
+    assert tube.prism_counts() == census
+    with pytest.raises(ValueError, match="graph"):
+        tube.prism_counts(graph="invalid")
+
+
 def test_cutoff_sweep_rebuilds_the_graph_on_one_frame():
     frame = read(TRAJ, cutoff=3.5, bonded="cutoff")
     assert frame.chill_plus().interClathrate == 9
