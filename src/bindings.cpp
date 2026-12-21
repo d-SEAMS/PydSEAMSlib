@@ -400,7 +400,7 @@ NB_MODULE(_yoda, m) {
            const std::array<double, 9> &cell,
            bool angles,
            double cutoff,
-           Array<double, 1> output) {
+           const Array<double, 1> &output) {
             if (xyz.shape(1) != 3 || xyz.shape(0) != output.shape(0)) {
                 throw std::invalid_argument("water order needs N by 3 positions and N results");
             }

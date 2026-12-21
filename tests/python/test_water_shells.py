@@ -40,7 +40,17 @@ def test_coincident_bonds_have_no_angle():
 
 @pytest.mark.parametrize(
     "bad_cutoff",
-    [0, -1.0, True, np.bool_(True), float("nan"), float("inf"), [3.5]],
+    [
+        0,
+        -1.0,
+        True,
+        np.bool_(True),
+        np.array(True),
+        "3.5",
+        float("nan"),
+        float("inf"),
+        [3.5],
+    ],
 )
 def test_water_order_rejects_invalid_cutoffs(bad_cutoff):
     for frame in frames([0, 1, 2, 3, 4, 5]):

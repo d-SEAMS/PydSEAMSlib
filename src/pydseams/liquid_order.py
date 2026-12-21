@@ -13,8 +13,9 @@ def _water_order(frame, cutoff, *, angles):
     else:
         if (
             cutoff is None
-            or isinstance(cutoff, (bool, np.bool_))
+            or isinstance(cutoff, (bool, np.bool_, str, bytes))
             or np.ndim(cutoff) != 0
+            or np.asarray(cutoff).dtype == np.bool_
         ):
             raise ValueError("cutoff must be positive and finite")
         try:
