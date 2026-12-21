@@ -18,7 +18,7 @@ Machine-readable snapshot (including longitudinal history): [[https://d-seams.gi
      - Value
      - Scope
    * - **Total Downloads**
-     - **8,683**
+     - **9,271**
      - PyPI + GitHub + Zenodo
    * - **GitHub Community**
      - **2 stars | 2 forks**
@@ -35,14 +35,14 @@ Machine-readable snapshot (including longitudinal history): [[https://d-seams.gi
    :align: center
    :width: 100%
 
-   Cumulative tracked downloads as of 2026-12-20 UTC (updated weekly via GitHub Actions).
+   Cumulative tracked downloads as of 2026-12-21 UTC (updated weekly via GitHub Actions).
 #+end_export
 
 * Package Registries & Releases
 
 | Channel | Package / Artifact | Latest | Total Downloads | Recent / Notes |
 |---------+--------------------+--------+-----------------+----------------|
-| [[https://pypi.org/project/pydseamslib/][PyPI]] | =pydseamslib= | =2.19.0= | 8,068 | 5,040 (30d), 24 releases |
+| [[https://pypi.org/project/pydseamslib/][PyPI]] | =pydseamslib= | =2.19.0= | 8,648 | 5,569 (30d), 24 releases |
 | [[https://github.com/d-SEAMS/PydSEAMSlib/releases][GitHub Releases]] | =Release assets & installers= | =v2.16.4= | 91 | 19 tagged releases |
 
 * Scholarly Impact & Reproducibility Archives
@@ -52,7 +52,7 @@ Machine-readable snapshot (including longitudinal history): [[https://d-seams.gi
 | d-SEAMS (2020) | [[https://doi.org/10.1021/acs.jcim.0c00031][doi:10.1021/acs.jcim.0c00031]] | 9 (Crossref) / 12 (OpenAlex) | paper |
 | Confined Topology (2020) | [[https://doi.org/10.1039/C9CP04902A][doi:10.1039/C9CP04902A]] | 7 (Crossref) / 7 (OpenAlex) | paper |
 | Topological Unit Matching (2021) | [[https://doi.org/10.1063/5.0046419][doi:10.1063/5.0046419]] | 2 (Crossref) / 2 (OpenAlex) | paper |
-| d-SEAMS 2.0 Reproducibility Archive | [[https://doi.org/10.5281/zenodo.21967327][doi:10.5281/zenodo.21967327]] | 524 unique downloads | 3,236 unique views (2026) |
+| d-SEAMS 2.0 Reproducibility Archive | [[https://doi.org/10.5281/zenodo.21967327][doi:10.5281/zenodo.21967327]] | 532 unique downloads | 3,349 unique views (2026) |
 
 * Documentation Traffic
 
@@ -61,4 +61,4 @@ Documentation pages on =d-seams.github.io/PydSEAMSlib= use cookieless, privacy-r
 * Updating These Statistics
 
 This page and =docs/source/_static/stats.json= are regenerated automatically each week by =.github/workflows/update_stats.yml= using =TurtleTech-ehf/meerkat=.
-Last updated: *2026-12-20T05:02:40Z*.
+Last updated: *2026-12-21T13:58:11Z*.
