@@ -42,6 +42,7 @@
 #include <mol_sys.hpp>
 #include <neighbours.hpp>
 #include <optional>
+#include <order_parameter.hpp>
 #include <rdf.hpp>
 #include <rdf2d.hpp>
 #include <ring.hpp>
@@ -393,6 +394,27 @@ NB_MODULE(_yoda, m) {
         };
         return nb::make_tuple(cloudPositions(cloud), values);
     });
+    m.def(
+        "_local_water_order",
+        [](const Array<const double, 2> &xyz,
+           const std::array<double, 9> &cell,
+           bool angles,
+           double cutoff,
+           Array<double, 1> output) {
+            if (xyz.shape(1) != 3 || xyz.shape(0) != output.shape(0)) {
+                throw std::invalid_argument("water order needs N by 3 positions and N results");
+            }
+            const auto measure
+                = angles ? topoparam::WaterOrder::Tetrahedral : topoparam::WaterOrder::GapVariance;
+            topoparam::localWaterOrder(
+                {xyz.data(), xyz.size()}, cell, measure, cutoff, {output.data(), output.size()});
+        },
+        nb::arg("xyz").noconvert(),
+        nb::arg("cell"),
+        nb::arg("angles"),
+        nb::arg("cutoff"),
+        nb::arg("output").noconvert(),
+        nb::call_guard<nb::gil_scoped_release>());
     m.def("_single_atom_type", [](const Cloud &cloud) {
         if (cloud.pts.empty()) {
             return 1;

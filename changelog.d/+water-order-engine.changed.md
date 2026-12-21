@@ -1,0 +1,1 @@
+`Frame.tetrahedral_q` and `Frame.local_structure_index` (on both `Frame` and `_native.Frame`) now run in the `seams-core` engine with `LinkCell` and the engine's `SEAMS_PRODUCT`/`SEAMS_SUM` arithmetic, dropping the separate `linkcell` and `minimage` Python dependencies while keeping the empty `local-order` extra for callers.

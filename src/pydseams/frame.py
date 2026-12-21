@@ -1881,20 +1881,17 @@ class Frame:
         return {"ql": list(result.ql), "ql_bar": list(result.qlBar)}
 
     def _order_geometry(self):
-        import numpy as np
-
         if not self.periodic:
             raise ValueError("liquid order requires a three-dimensional periodic cell")
-        positions, (ox, oy, oz, lx, ly, lz, xy, xz, yz) = self._restricted_arrays()
-        cell = np.array([[lx, 0, 0], [xy, ly, 0], [xz, yz, lz]])
-        return positions - (ox, oy, oz), cell
+        return self._restricted_arrays()
 
     def tetrahedral_q(self, cutoff=3.5):
         """Per-site angular order of the four closest selected particles.
 
         Returns NaN for sites with fewer than four neighbours inside the
         cutoff (angstroms) or a coincident neighbour. Pass None to use the
-        four closest sites at any distance. Requires the local-order extra.
+        four closest sites at any distance. The engine uses SEAMS_PRODUCT
+        for the six cosines and SEAMS_SUM for the squared angular terms.
         """
         from .liquid_order import tetrahedral_q
 
@@ -1928,7 +1925,8 @@ class Frame:
 
         The last gap reaches the closest site outside the shell. Sites with
         no interior or no exterior neighbour return NaN. Compute on water
-        oxygens for the Shiratani–Sasai LSI. Requires the local-order extra.
+        oxygens for the Shiratani–Sasai LSI. A site exactly at the cutoff
+        is the first exterior neighbour.
         """
         from .liquid_order import local_structure_index
 

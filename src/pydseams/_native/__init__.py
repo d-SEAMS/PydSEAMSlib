@@ -197,9 +197,7 @@ class Frame(_core.Frame):
         pos = np.empty((self.count(), 3), dtype=np.float64)
         box = np.empty(9, dtype=np.float64)
         self._copy_geometry(pos, box)
-        ox, oy, oz, lx, ly, lz, xy, xz, yz = box
-        cell = np.array([[lx, 0.0, 0.0], [xy, ly, 0.0], [xz, yz, lz]])
-        return pos - [ox, oy, oz], cell
+        return pos, tuple(box)
 
     def voronoi(self, *, seed_radius=None):
         """Compute the ordinary 3D periodic Voronoi cells.
