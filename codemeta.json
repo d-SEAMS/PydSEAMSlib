@@ -5,7 +5,7 @@
   "identifier": "https://pypi.org/project/pydseamslib/",
   "description": "Python bindings for the d-SEAMS molecular simulation trajectory analysis engine: CHILL and CHILL+ ice classification, topological cages, primitive rings, Steinhardt order parameters, hydrogen-bond lifetimes, periodic Voronoi geometry, radial distribution functions, and brine rejection analysis.",
   "_cog_version": "[[[cog import tomllib; v = globals().get('version') or tomllib.load(open('pyproject.toml', 'rb'))['project']['version']; cog.outl(f'  \"version\": \"{v}\",')]]]",
-  "version": "2.19.0",
+  "version": "2.19.1",
   "_cog_version_end": "[[[end]]]",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/d-SEAMS/PydSEAMSlib",

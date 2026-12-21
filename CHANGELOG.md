@@ -10,6 +10,22 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.19.1] - 2026-12-21
+
+### Added
+
+- Use `Frame.prism_counts(graph="mutual")` for the same four-nearest-neighbour graph as `seams prisms`. The default still uses the frame's bond graph.
+
+### Changed
+
+- Meson and Nix pin seams-core 2.19.1 (`01c7e07c32a9717bc91716c5d6d2837598ad66cf`) with rgsafemath 0.9.0, bringing the 2.19.1 interface, order-parameter, ring, prism, and SOAP reductions.
+- `Frame.tetrahedral_q` and `Frame.local_structure_index` (on both `Frame` and `_native.Frame`) now run in the `seams-core` engine with `LinkCell` and the engine's `SEAMS_PRODUCT`/`SEAMS_SUM` arithmetic, dropping the separate `linkcell` and `minimage` Python dependencies while keeping the empty `local-order` extra for callers.
+
+### Fixed
+
+- Changing `Frame.cutoff` invalidates the neighbour, hydrogen bond, ring and cage caches. The radius must be positive and finite.
+
+
 ## [2.19.0] - 2026-12-19
 
 ### Changed
