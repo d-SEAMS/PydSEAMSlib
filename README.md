@@ -135,8 +135,8 @@ worked examples, including periodic Voronoi cells and hydrogen-bond lifetimes.
 
 The engine is [seams-core](https://github.com/d-SEAMS/seams-core), a
 Meson subproject pinned by `subprojects/seams-core.wrap`. When
-pkg-config finds a compatible installed engine, the build checks
-that it provides rgsafemath. Engine changes go to d-SEAMS/seams-core.
+pkg-config finds an installed engine of this version or newer, the build
+links it instead. Engine changes go to d-SEAMS/seams-core.
 The contributing guide at the repository root has the layout, the test
 commands and the commit conventions.
 

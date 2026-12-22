@@ -14,5 +14,5 @@ option(
     'with_rgsafemath',
     type: 'feature',
     value: 'enabled',
-    description: 'Require rgsafemath in the installed or bundled engine. auto follows the engine.',
+    description: 'Deprecated: every engine has rgsafemath; disabled is an error',
 )

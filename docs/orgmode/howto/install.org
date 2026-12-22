@@ -79,11 +79,9 @@ shell with ~pytest~ and ~hypothesis~.
 
 * Choose the arithmetic
 
-A source build requires rgsafemath by default. Meson checks the selected
-engine and reports ~rgsafemath in seams-core: YES~. The bundled engine
-uses rgsafemath 0.9.0. With a separate engine installation, check its
+The engine always uses rgsafemath for these modes, 0.9.0 in the bundled
+engine. A separate engine installation has 0.7.0 or newer and prints its
 version with ~pkg-config --variable=rgsafemath_version seams-core~.
-Older packages may omit that field.
 
 The engine reads the product and sum modes once per process. For example,
 start a script that calls CHILL+ with compensated products and sums using
@@ -94,9 +92,8 @@ SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier python classify.py
 
 Here ~classify.py~ is your analysis script. Use a new process for each
 comparison, including a fresh kernel in a notebook. The defaults are
-~fp64~ and ~left~. For order-independent dot products and sums in the
-pinned build use ~SEAMS_PRODUCT=repro SEAMS_SUM=repro~. A reproducible
-dot product needs rgsafemath 0.7.0 or newer.
+~fp64~ and ~left~. For order-independent dot products and sums use
+~SEAMS_PRODUCT=repro SEAMS_SUM=repro~.
 
 * Next steps
 
