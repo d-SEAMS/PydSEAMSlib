@@ -9,16 +9,21 @@ score (hexagonal cages = ice Ih, double-diamond cages = ice Ic,
 neither = water).
 
 Cutoff neighbour lists (~neighbor_list~, CHILL, cutoff-graph cages)
-use vesin when linked, whereas seeded hysteresis cages
-(~cages(seeded=True)~) use linkcell k-nearest neighbours. Those
-neighbour backends serve distinct graph definitions and are not
+hold every pair closer than the cutoff, whereas seeded hysteresis cages
+(~cages(seeded=True)~) use the k nearest neighbours. linkcell finds the
+pairs of both. The two graphs have different definitions and are not
 interchangeable.
 
-In 2.19.1, changing ~frame.cutoff~ clears the cached neighbour list,
+Two atoms are cutoff neighbours when their nearest images are strictly
+closer than the cutoff. A pair within rounding of the cutoff is settled
+exactly from the stored coordinates, so the list does not depend on the
+box origin, the atom order or the number of threads. The stored
+coordinates of a crystal are rounded, so place the cutoff between two of
+its shells.
+
+From 2.19.1 on, changing ~frame.cutoff~ clears the cached neighbour list,
 hydrogen bonds, rings and cages. The coordinates stay in memory. Call
 ~frame.chill_plus()~ for each radius to refresh ~frame.ice_labels~.
-For the 2.19.0 wheel, pass each radius to ~read(path, cutoff=radius)~
-to get a separate graph for each measurement.
 
 * Runtime configuration
 

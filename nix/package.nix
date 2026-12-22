@@ -360,7 +360,6 @@ python3.pkgs.buildPythonPackage {
   pypaBuildFlags = [
     "--config-setting=setup-args=--force-fallback-for="
     "--config-setting=setup-args=--wrap-mode=nodownload"
-    "--config-setting=setup-args=-Dwith_rgsafemath=enabled"
   ];
 
   postPatch = ''

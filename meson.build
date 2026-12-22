@@ -34,11 +34,11 @@ if get_option('with_readcon').enabled()
 elif get_option('with_readcon').disabled()
     readcon_choice = 'disabled'
 endif
-rgsafemath_choice = 'auto'
-if get_option('with_rgsafemath').enabled()
-    rgsafemath_choice = 'enabled'
-elif get_option('with_rgsafemath').disabled()
-    rgsafemath_choice = 'disabled'
+# Every engine links rgsafemath, so this option has nothing left to choose.
+if get_option('with_rgsafemath').disabled()
+    error(
+        'with_rgsafemath=disabled is no longer supported: every engine has rgsafemath',
+    )
 endif
 
 # C++ engine. An installed libseams (pkg-config seams, seams-core and
@@ -63,20 +63,6 @@ use_installed_engine = (
     and seams_lang_dep.found()
 )
 if use_installed_engine
-    # Probe the selected engine. Installing a second math library cannot
-    # change the arithmetic of an existing libyodaLib.
-    math_version = seams_core_dep.get_variable(
-        pkgconfig: 'rgsafemath_version',
-        default_value: '',
-    )
-    if math_version == ''
-        has_math = meson.get_compiler('cpp').get_define(
-            'SEAMS_HAS_RGSAFEMATH',
-            dependencies: seams_core_dep,
-        ) == '1'
-    else
-        has_math = math_version != 'disabled'
-    endif
     yds_dep = seams_core_dep
     dseams_api_dep = seams_dep
     seams_api_lib = seams_dep
@@ -93,7 +79,6 @@ else
             'with_blas=disabled',
             'with_chemfiles=' + chemfiles_choice,
             'with_readcon=' + readcon_choice,
-            'with_rgsafemath=' + rgsafemath_choice,
             'with_gpulite=disabled',
             'with_openmp_offload=disabled',
             'with_mpi=disabled',
@@ -108,7 +93,6 @@ else
             'with_csm=disabled',
         ],
     )
-    has_math = seams.get_variable('rgsafemath_dep').found()
     yds_dep = seams.get_variable('yds_dep')
     seams_api_lib = seams.get_variable('seams_api_lib')
     seams_lang_lib = seams.get_variable('seams_lang')
@@ -124,17 +108,6 @@ else
         ],
     )
 endif
-
-if get_option('with_rgsafemath').enabled() and not has_math
-    error(
-        'This engine lacks rgsafemath. Build seams-core with -Dwith_rgsafemath=enabled.',
-    )
-elif get_option('with_rgsafemath').disabled() and has_math
-    error(
-        'The selected engine has rgsafemath. Use a matching engine or -Dwith_rgsafemath=auto.',
-    )
-endif
-summary('rgsafemath in seams-core', has_math, bool_yn: true)
 
 # seams-core copies the vendored chemfiles library into libdir with no
 # install tag. A wheel built with --tags=runtime,python-runtime then

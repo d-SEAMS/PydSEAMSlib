@@ -59,7 +59,8 @@ jobs:
           pip install numpy sphinx shibuya sphinx-copybutton \
             sphinx-design sphinxcontrib-bibtex sphinx-contributors \
             sphinxcontrib-mermaid sphinx-sitemap
-          sphinx-build -b html docs/source html
+          DSEAMS_BUILD=bbdir python tests/dseams/run_unittest.py \
+            --script "$(command -v sphinx-build)" -- -b html docs/source html
       - name: Check gallery images in the Pages artifact
         run: |
           for figure in interface brine sii sh; do

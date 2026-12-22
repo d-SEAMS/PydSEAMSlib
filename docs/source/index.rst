@@ -46,7 +46,7 @@ The engine and the ``seams`` CLI live in
 `seams-core <https://github.com/d-SEAMS/seams-core>`_. Lua is
 ``dseams`` in `yodaStruct <https://github.com/d-SEAMS/yodaStruct>`_.
 Use the header **Docs** menu to jump to the engine docs, the Lua front
-end, and the neighbour backends (vesin cutoff lists, linkcell k-NN).
+end, and linkcell, the neighbour search of the engine.
 
 .. code:: python
 
@@ -115,10 +115,8 @@ module.
      end
      CLI["seams CLI"]
      LUA["yodaStruct / dseams"]
-     LC["linkcell k-NN"]
-     VE["vesin cutoff"]
+     LC["linkcell neighbour lists"]
      LC --> LIB
-     VE --> LIB
      LIB --> YODA
      LIB --> CLI
      LIB --> LUA
@@ -207,10 +205,7 @@ Related projects
     Lua / Fennel ``require("dseams")``
 
 `linkcell <https://github.com/d-SEAMS/linkcell>`_
-    periodic linked-cell k-nearest neighbours
-
-vesin
-    optional cutoff cell list (``neighListO``); brute force if not built
+    periodic linked-cell search for cutoff and k-nearest neighbours
 
 `d-SEAMS engine docs <https://docs.dseams.info>`_
     C++ API and theory

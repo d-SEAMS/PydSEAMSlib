@@ -31,7 +31,7 @@ ASE ``Atoms`` work the same way::
 
 from . import config
 from ._citations import enable_atexit_citations as _enable_atexit_citations
-from ._citations import format_bibtex as citation_bibtex
+from ._citations import format_bibtex as _format_bibtex
 
 _enable_atexit_citations()
 from ._native import (
@@ -48,7 +48,7 @@ from ._native import (
     voronoi,
 )
 from ._yoda import SiteFamily, SiteKind, SiteTable
-from ._yoda import parseSiteSpec as parse_site_spec
+from ._yoda import parseSiteSpec as _parse_site_spec
 from .bond_network import primitive_rings
 from .frame import (
     CageMatches,
@@ -72,6 +72,52 @@ __version__ = "2.19.1"
 
 # Drop-in name used in the 2.0 docs and tests
 Trajectory = Frame
+
+
+def citation_bibtex(include_always=True):
+    """BibTeX entries of the papers recorded in this process.
+
+    :meth:`~pydseams.frame.Frame.chill_plus` and
+    :attr:`~pydseams.frame.Frame.rings` record the papers of their methods.
+
+    Parameters
+    ----------
+    include_always : bool, optional
+        Include the d-SEAMS paper, which applies to every analysis.
+        Default ``True``.
+
+    Returns
+    -------
+    str
+        The d-SEAMS paper first, then one entry for each recorded method.
+        Blank lines separate the entries.
+    """
+    return _format_bibtex(include_always)
+
+
+def parse_site_spec(spec):
+    """Read a :class:`SiteTable` from text.
+
+    Parameters
+    ----------
+    spec : str
+        Comma-separated ``type=kind`` entries such as
+        ``"1=cationHead,2=anion"``, where ``type`` is a LAMMPS type and
+        ``kind`` a member of :class:`SiteKind`. The entry
+        ``family=name`` sets a member of :class:`SiteFamily`.
+
+    Returns
+    -------
+    SiteTable
+        Site kind of each listed type. The other types are ``unspecified``.
+
+    Raises
+    ------
+    ValueError
+        If an entry is not ``key=value``, a type is not an integer, or a
+        kind or family does not exist.
+    """
+    return _parse_site_spec(spec)
 
 
 def from_ase(atoms, select="O", cutoff=None, bonded="auto"):

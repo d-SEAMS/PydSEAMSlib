@@ -30,7 +30,7 @@ Check the arithmetic on cubic ice
 
 The diamond lattice below has 64 oxygens and a nearest-neighbour
 distance of 2.75 angstroms. It needs no trajectory file. Start a Python
-interpreter with reproducible products and sums in the 2.19.1 wheel.
+interpreter with reproducible products and sums.
 
 .. code-block:: bash
 
