@@ -47,15 +47,32 @@ meson setup bbdir --force-fallback-for=eigen3 \
 | Conventional-commit check | =cog check --ignore-merge-commits v2.14.0..HEAD= |
 | Dry-run the next tag | =cog bump --auto --dry-run= |
 | Reader tests | =python -m pytest -vvv tests/python/test_readers.py= |
-| Docs | =sphinx-build -b html docs/source html= |
+| Docs | =DSEAMS_BUILD=bbdir python tests/dseams/run_unittest.py --script "$(command -v sphinx-build)" -- -b html docs/source html= |
 | Cut a release | see [[file:release.org][release.org]] |
 
 ** Documentation
 
 Org under =docs/orgmode/= is the source for the reader site.
 =docs/export.el= writes reStructuredText under =docs/source/=.
-Build the site with Sphinx from =docs/source/=. Pages CI does not run
-the Emacs export; it builds the committed reStructuredText.
+Pages CI does not run the Emacs export; it builds the committed
+reStructuredText.
+
+The API pages describe the compiled package, so Sphinx imports it. Build
+the extension, then run Sphinx through the test runner. It puts the
+modules of =bbdir= on the Python path and the engine on the library path:
+
+#+begin_src bash
+meson setup bbdir --force-fallback-for=eigen3
+meson compile -C bbdir
+DSEAMS_BUILD=bbdir python tests/dseams/run_unittest.py \
+  --script "$(command -v sphinx-build)" -- -b html docs/source html
+#+end_src
+
+With an installed wheel of the same version, =sphinx-build -b html
+docs/source html= is enough. The build stops when the package cannot be
+imported, when its version is not the one in =pyproject.toml=, or when a
+name in =pydseams.__all__= has no entry on the API page. A class or
+function gets its entry from its docstring.
 
 #+begin_export rst
 .. toctree::

@@ -11,59 +11,13 @@ waters and 256 primitive six-rings. ``core_counts.check`` asserts both.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from operator import index
 
 import numpy as np
 
+from . import _core
 from . import frames as _frames
-
-if os.environ.get("DSEAMS_DOC_BUILD") == "1":
-
-    class _DocCore:
-        """Stand-in for the extension module while the book is built."""
-
-        PUBLISHED = 0
-        OVITO = 1
-        CUTOFF = 0
-        MUTUAL = 1
-
-        class Frame:
-            """A frame whose box may be three lengths or nine LAMMPS numbers."""
-
-            def set_frame(self, positions, box):
-                """Store positions and a cell. The documentation build does not call this."""
-
-            def chill_plus(self, cutoff, graph, rule):
-                """CHILL+ labels. The documentation build does not call this."""
-
-            def q4q6(self, cutoff):
-                """Local q4 and q6. The documentation build does not call this."""
-
-            def neighbours(self, cutoff, graph):
-                """Neighbour list. The documentation build does not call this."""
-
-            def rings(self, cutoff, max_depth):
-                """Ring census. The documentation build does not call this."""
-
-        @staticmethod
-        def version():
-            """Engine version string."""
-            return "docs"
-
-        @staticmethod
-        def set_num_threads(n):
-            """Request worker threads."""
-
-        @staticmethod
-        def num_threads():
-            """Worker threads the engine is using."""
-            return 1
-
-    _core = _DocCore()
-else:
-    from . import _core
 
 PUBLISHED = _core.PUBLISHED
 OVITO = _core.OVITO

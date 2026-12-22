@@ -11,8 +11,13 @@ from pydseams import (
     DomainStats,
     Frame,
     IceCounts,
+    SiteFamily,
+    SiteKind,
     Trajectory,
+    _citations,
+    citation_bibtex,
     from_arrays,
+    parse_site_spec,
     read,
 )
 
@@ -218,6 +223,41 @@ def test_site_table_type_one_is_not_chemistry():
     table = yoda.parseSiteSpec("2=anion")
     assert table.ofType(1) == yoda.SiteKind.unspecified
     assert table.ofType(2) == yoda.SiteKind.anion
+
+
+def test_parse_site_spec_reads_kinds_and_family():
+    table = parse_site_spec("1=cationHead, 2=anion,family=ionicLiquid")
+    assert table.ofType(1) == SiteKind.cationHead
+    assert table.ofType(2) == SiteKind.anion
+    assert table.ofType(3) == SiteKind.unspecified
+    assert table.family == SiteFamily.ionicLiquid
+
+
+@pytest.mark.parametrize(
+    ("spec", "message"),
+    [
+        ("1", "'1' is not key=value"),
+        ("O=polar", "'O' is not an integer"),
+        ("1=metal", "metal"),
+        ("family=metal", "metal"),
+    ],
+)
+def test_parse_site_spec_rejects_a_malformed_entry(spec, message):
+    with pytest.raises(ValueError, match=message):
+        parse_site_spec(spec)
+
+
+def test_citation_bibtex_has_the_recorded_methods():
+    _citations.reset_citations()
+    package = citation_bibtex()
+    assert package.count("@article{") == 1
+    assert "10.1021/acs.jcim.0c00031" in package
+    assert citation_bibtex(include_always=False).strip() == ""
+
+    read(TRAJ).chill_plus()
+    method = citation_bibtex(include_always=False)
+    assert "10.1021/jp510289t" in method
+    assert citation_bibtex() == package.rstrip("\n") + "\n\n" + method
 
 
 def test_ion_cloud_two_atom_com():
