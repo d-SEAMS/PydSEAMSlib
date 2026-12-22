@@ -10,6 +10,33 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.20.0] - 2026-12-22
+
+### Changed
+
+- Meson and Nix pin seams-core 2.20.0. Two atoms are neighbours when their nearest images are strictly closer than the cutoff, and a pair within rounding of the cutoff is settled exactly from the stored coordinates. The list no longer depends on the box origin, the atom order or the number of threads. The [engine changelog](https://github.com/d-SEAMS/seams-core/blob/v2.20.0/CHANGELOG.md) lists the corrections to RDF bins, Steinhardt orders, SOAP and ion shells.
+
+### Deprecated
+
+- The Meson option `with_rgsafemath` is deprecated. Every engine has rgsafemath, so `enabled` changes nothing and `disabled` stops the setup.
+
+### Removed
+
+- `DSEAMS_DOC_BUILD`. With this variable set, `import pydseams` replaced the
+  engine module by a stand-in that returns no results. The documentation build
+  no longer needs it.
+
+### Fixed
+
+- The API page is built from the compiled package and lists every name in
+  `pydseams.__all__`. It now has entries for `SiteFamily`, `SiteKind`,
+  `SiteTable`, `parse_site_spec` and `citation_bibtex`, and the documentation
+  build stops when a public name has none.
+- The manual names linkcell as the source of the cutoff list and says which
+  pairs that list holds. It had named vesin, which the engine uses only in
+  its own tests.
+
+
 ## [2.19.1] - 2026-12-21
 
 ### Added
