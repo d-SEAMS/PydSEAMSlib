@@ -9,10 +9,11 @@ Napoleon autodoc of the Python helpers lives in
 Human lookup of ~Frame~, ~IceCounts~, ~CageScore~, ~read~, and ASE
 is [[file:python.org][python.org]].
 
-~pydseams._yoda~ is mocked in the Sphinx build, so ~api.org~ keeps
-the hand table of every public name registered in
-~src/bindings.cpp~ (111 names: 98 functions, 13 types). Four
-functions are compile-gated: ~readChemfiles~, ~readCon~,
+~api.org~ also has a table of every public name that
+~src/bindings.cpp~ registers in ~pydseams._yoda~. Autodoc skips
+nanobind functions, so the table is written by hand, and
+~tests/python/test_yoda_public_names.py~ compares it with the source.
+Four functions are compile-gated: ~readChemfiles~, ~readCon~,
 ~ira_match~, ~sofi_point_group~.
 
 ~yoda~ binds ~neighListPair~, ~SiteTable~, ~parseSiteSpec~,

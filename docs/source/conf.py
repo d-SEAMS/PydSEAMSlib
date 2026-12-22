@@ -9,10 +9,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-sys.path.insert(0, os.path.abspath("../../src"))
-# dseams imports without its extension module for autodoc.
-os.environ.setdefault("DSEAMS_DOC_BUILD", "1")
-autodoc_mock_imports = ["pydseams._yoda"]
+from sphinx.errors import ConfigError, ExtensionError
 
 # Napoleon reads the NumPy-style docstrings in the public Python package.
 napoleon_google_docstring = False
@@ -31,6 +28,20 @@ project = "pydseams"
 # cannot drift from the package
 with (Path(__file__).resolve().parents[2] / "pyproject.toml").open("rb") as _fh:
     release = tomllib.load(_fh)["project"]["version"]
+# autodoc reads the compiled package. A failed import there is only a warning
+# and leaves an API page without its contents, so import the package here.
+try:
+    import pydseams
+except ImportError as error:
+    raise ConfigError(
+        f"cannot import the compiled pydseams package: {error}\n"
+        "Install the wheel, or build the extension and run Sphinx as in\n"
+        "docs/orgmode/contributing/developer/index.org."
+    ) from error
+if pydseams.__version__ != release:
+    raise ConfigError(
+        f"pydseams {pydseams.__version__} is installed, but this tree is {release}"
+    )
 copyright = "2023\u2013present, d-SEAMS developers"
 author = "Ruhila S (https://orcid.org/0000-0002-5443-9356)"
 
@@ -178,6 +189,27 @@ def _edit_org_source(app, pagename, templatename, context, doctree):
         context["page_source_suffix"] = ".org"
 
 
+def _require_public_names(app, env):
+    """Fail when a public name has no entry. Autodoc says nothing when it
+    skips an object that has no docstring or that it cannot classify."""
+    objects = env.get_domain("py").objects
+    # A name may have its entry in the module that defines it.
+    defined = {
+        name.rpartition(".")[2]
+        for name, entry in objects.items()
+        if entry.objtype in {"class", "data", "function"}
+    }
+    missing = [
+        name
+        for name in pydseams.__all__
+        if name != "__version__"
+        and name not in defined
+        and f"pydseams.{name}" not in objects
+    ]
+    if missing:
+        raise ExtensionError(f"public names without an API entry: {', '.join(missing)}")
+
+
 def _write_llms_full(app, exception):
     if exception is not None or app.builder.name != "html":
         return
@@ -201,5 +233,6 @@ def _write_llms_full(app, exception):
 
 def setup(app):
     app.connect("doctree-resolved", _org_file_links_to_html)
+    app.connect("env-check-consistency", _require_public_names)
     app.connect("html-page-context", _edit_org_source)
     app.connect("build-finished", _write_llms_full)

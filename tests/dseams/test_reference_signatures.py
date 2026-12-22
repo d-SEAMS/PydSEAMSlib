@@ -8,21 +8,17 @@ defaults, and annotations are compared with that object.
 
 Python callables go through ``inspect.signature``. Nanobind methods do
 not implement it; their ``__nb_signature__`` (published by the extension
-built into this process) is turned into an ``inspect.Signature``. A
-documentation build stub (``DSEAMS_DOC_BUILD``) is refused.
+built into this process) is turned into an ``inspect.Signature``.
 """
 
 from __future__ import annotations
 
 import ast
 import inspect
-import os
 import re
 import sys
 import unittest
 from pathlib import Path
-
-os.environ.pop("DSEAMS_DOC_BUILD", None)
 
 from pydseams import _native as dseams
 from pydseams._native import userframe
@@ -286,10 +282,6 @@ class ReferenceSignatureTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         core = dseams._core
-        if not getattr(core, "__file__", None):
-            raise AssertionError(
-                "dseams._core is the documentation stub, not the extension"
-            )
         # The extension must be the one this interpreter loaded.
         if not str(core.__file__).endswith((".so", ".pyd", ".dylib")):
             raise AssertionError(
