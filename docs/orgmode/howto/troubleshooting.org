@@ -81,6 +81,24 @@ Reading =.con= requires ~has_readcon()~ to be ~True~.
 Reading =.xyz= requires ~yoda.readXYZ~. Check
 ~available_readers()["xyz"]~.
 
+** ~iter_trajectory~ turns the positions of a tilted box
+
+~readcon-chemfiles~ 0.27.3 stores the cell vectors of a frame as rows.
+~pydseamslib~ 2.14.2 to 2.20.0 expect columns. With this pair a tilted
+box comes out transposed, with turned positions and other neighbours,
+and without an error. A box with three right angles is not affected.
+Version 2.20.2 reads both layouts:
+
+#+begin_src bash
+python -m pip install -U pydseamslib
+#+end_src
+
+To stay on one of the older versions, install the reader it expects:
+
+#+begin_src bash
+python -m pip install 'readcon-chemfiles<0.27.3'
+#+end_src
+
 * Classification
 
 ** Cage score is all water on a mixed snapshot
