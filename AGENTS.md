@@ -22,8 +22,8 @@ this repository.
 
 The C++ engine, its C API and the CLI live in
 [d-SEAMS/seams-core](https://github.com/d-SEAMS/seams-core).
-`subprojects/seams-core.wrap` pins one engine revision, the tag
-`v2.15.0`.
+`subprojects/seams-core.wrap` pins one engine revision, the release whose
+version this package carries.
 The other wraps (`linkcell`, `minimage`, `readcon-*`, `vesin`, `gpulite`,
 `eigen`) carry the revisions and patches seams-core pins at that revision.
 
