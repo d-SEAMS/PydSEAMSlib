@@ -1,6 +1,61 @@
 import pytest
 
 from pydseams import iter_trajectory, read
+from pydseams.io import _cell_vectors_are_rows
+
+
+class _TransposedCell:
+    """A readcon frame whose cell matrix has rows and columns exchanged."""
+
+    def __init__(self, frame):
+        self._frame = frame
+
+    def __getattr__(self, name):
+        return getattr(self._frame, name)
+
+    @property
+    def metadata(self):
+        entries = dict(self._frame.metadata)
+        entries["lattice_vectors"] = [
+            list(row) for row in zip(*entries["lattice_vectors"])
+        ]
+        return entries
+
+
+@pytest.fixture(params=["installed", "other"])
+def cell_layout(request, monkeypatch):
+    """The cell layout of the installed readcon, then the one of the other releases."""
+    if request.param == "installed":
+        return
+    import readcon
+
+    read_chemfiles = readcon.read_chemfiles
+    rows = _cell_vectors_are_rows(readcon.__version__)
+    monkeypatch.setattr(readcon, "__version__", "0.27.2" if rows else "0.27.3")
+    monkeypatch.setattr(
+        readcon,
+        "read_chemfiles",
+        lambda *args, **kwargs: map(_TransposedCell, read_chemfiles(*args, **kwargs)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("version", "rows"),
+    [
+        ("0.23.2", False),
+        ("0.27.2", False),
+        ("0.27.3", True),
+        ("0.28.0-rc.1", True),
+        ("1.0.0", True),
+    ],
+)
+def test_cell_layout_follows_the_readcon_release(version, rows):
+    assert _cell_vectors_are_rows(version) is rows
+
+
+def test_unreadable_readcon_version_is_refused():
+    with pytest.raises(RuntimeError, match="readcon version"):
+        _cell_vectors_are_rows("unknown")
 
 
 def test_topologized_water_sites(tmp_path):
@@ -31,7 +86,7 @@ def test_topologized_water_sites(tmp_path):
     assert read(gro, frame=2, **options).positions == frames[1].positions
 
 
-def test_xtc_selection_preserves_tilt_and_frame_numbers(tmp_path):
+def test_xtc_selection_preserves_tilt_and_frame_numbers(tmp_path, cell_layout):
     import struct
 
     import numpy as np

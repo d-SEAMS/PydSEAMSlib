@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import operator
 import os
+import re
 from pathlib import Path
 
 from .frame import Frame
@@ -54,6 +55,19 @@ def _site_labels(site):
                 if item and item not in found:
                     found.append(item)
     return found
+
+
+def _cell_vectors_are_rows(version):
+    """Whether this readcon release gives the cell vectors of a trajectory as rows.
+
+    From 0.27.3 on, ``lattice_vectors`` holds the vectors a, b and c one per
+    row. Every release before it copies the matrix of Chemfiles, which holds
+    them as columns.
+    """
+    release = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+    if release is None:
+        raise RuntimeError(f"cannot read the readcon version {version!r}")
+    return tuple(int(part) for part in release.groups()) >= (0, 27, 3)
 
 
 def iter_trajectory(
@@ -148,6 +162,7 @@ def iter_trajectory(
         raise ValueError('bonded must be "auto", "hbond", or "cutoff"')
     if atom_name in hydrogens:
         raise ValueError("centre and hydrogen names must be distinct")
+    vectors_are_rows = _cell_vectors_are_rows(readcon.__version__)
     filename = os.fsdecode(os.fspath(path))
     total = readcon.read_chemfiles_nsteps(filename)
     limit = total if stop is None else min(stop, total)
@@ -242,7 +257,7 @@ def iter_trajectory(
                 np.isfinite(raw_lat)
             ):
                 raise ValueError("lattice_vectors must be a finite 3x3 matrix")
-            lattice = Cell(raw_lat.T)
+            lattice = Cell(raw_lat if vectors_are_rows else raw_lat.T)
             restricted, rotation = lattice.standard_form("lower")
             restricted = np.array(restricted, dtype=float, copy=True)
             rotation = np.asarray(rotation, dtype=float)
