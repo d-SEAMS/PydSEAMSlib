@@ -16,7 +16,7 @@ skip_untracked = false
 branch_whitelist = ["main"]
 
 pre_bump_hooks = [
-    "python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
+    "DSEAMS_RELEASE_DATE=$(date +%F) python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
     "python3 ci/version/sync_engine_pin.py --version {{version}}",
     "towncrier build --yes --version {{version}}",
 ]
