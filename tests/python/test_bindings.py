@@ -16,7 +16,7 @@ def test_version():
     # version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
     # cog.outl(f'    assert pydseams.__version__ == "{version}"')
     # ]]]
-    assert pydseams.__version__ == "2.20.1"
+    assert pydseams.__version__ == "2.20.2"
     # [[[end]]]
 
 
