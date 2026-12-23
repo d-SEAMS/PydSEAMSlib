@@ -181,7 +181,7 @@ jobs:
           echo "LIBOMP_PREFIX=$prefix" >> "$GITHUB_ENV"
           # The Linkcell source distribution links to the runtime's @rpath name.
           echo "RUSTFLAGS=${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-Wl,-rpath,$prefix/lib" >> "$GITHUB_ENV"
-      - uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
+      - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
         with:
           package-dir: ${{ steps.sdist.outputs.path }}
           output-dir: wheelhouse
