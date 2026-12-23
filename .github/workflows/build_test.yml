@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # The newest release of a test dependency can lack a wheel for one platform.
+  # pip then takes the newest wheel instead of compiling that package.
+  PIP_PREFER_BINARY: "1"
+
 jobs:
   build_test:
     runs-on: ${{ matrix.os }}
