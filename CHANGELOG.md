@@ -10,6 +10,24 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.20.3] - 2026-12-24
+
+### Added
+
+- The manual links to its public dashboard, usage figures and citations and lets readers display one sentence per line.
+
+### Changed
+
+- Meson and Nix pin seams-core 2.20.3
+  (`d07375215dd209227e42c5c0391e5cfb76f75b63`), whose results are those of
+  2.20.2. The wraps take its patches, so the source distribution builds where
+  Cargo writes its libraries below a directory named after the target, as with
+  the Rust compiler of conda-forge, and on musl 1.1. The
+  [engine changelog](https://github.com/d-SEAMS/seams-core/blob/v2.20.3/CHANGELOG.md)
+  lists what is new.
+- Python formats the text of `PointDouble`, `Result` and `SteinhardtQl`. The native module needs no `std::format`, whose number formatting the system library has only from macOS 13.3, and builds with a toolchain for an older macOS. `str()` of a `PointDouble` writes its numbers as Python does: `1.0`, not `1`.
+
+
 ## [2.20.2] - 2026-12-23
 
 ### Changed
