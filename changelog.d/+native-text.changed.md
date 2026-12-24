@@ -1,0 +1,1 @@
+Python formats the text of `PointDouble`, `Result` and `SteinhardtQl`. The native module needs no `std::format`, whose number formatting the system library has only from macOS 13.3, and builds with a toolchain for an older macOS. `str()` of a `PointDouble` writes its numbers as Python does: `1.0`, not `1`.

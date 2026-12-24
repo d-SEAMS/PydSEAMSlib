@@ -35,7 +35,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <format>
 #include <limits>
 #include <map>
 #include <memory>
@@ -314,18 +313,17 @@ NB_MODULE(_yoda, m) {
         .def_rw("inSlice", &molSys::Point<double>::inSlice)
         .def("__repr__",
              [](const molSys::Point<double> &self_C) {
-                 std::uintptr_t ptr_val = std::uintptr_t(&self_C);
-                 return std::format("<PointDouble mem_loc:{:x}>", static_cast<uint64_t>(ptr_val));
+                 return nb::str("<PointDouble mem_loc:{:x}>").format(std::uintptr_t(&self_C));
              })
         .def("__str__", [](const molSys::Point<double> &self_C) {
-            return std::format("x: {} y: {} z: {} type: {} molID: {} atomID: {} inSlice: {}",
-                               self_C.x,
-                               self_C.y,
-                               self_C.z,
-                               self_C.type,
-                               self_C.molID,
-                               self_C.atomID,
-                               self_C.inSlice);
+            return nb::str("x: {} y: {} z: {} type: {} molID: {} atomID: {} inSlice: {}")
+                .format(self_C.x,
+                        self_C.y,
+                        self_C.z,
+                        self_C.type,
+                        self_C.molID,
+                        self_C.atomID,
+                        self_C.inSlice);
         });
 
     nb::enum_<molSys::bond_type>(
@@ -352,8 +350,7 @@ NB_MODULE(_yoda, m) {
         .def_rw("classifier", &molSys::Result::classifier)
         .def_rw("c_value", &molSys::Result::c_value)
         .def("__repr__", [](const molSys::Result &self_C) {
-            std::uintptr_t ptr_val = std::uintptr_t(&self_C);
-            return std::format("<Result mem_loc:{:x}>", static_cast<uint64_t>(ptr_val));
+            return nb::str("<Result mem_loc:{:x}>").format(std::uintptr_t(&self_C));
         });
 
     nb::class_<molSys::PointCloud<molSys::Point<double>, double>>(
@@ -451,8 +448,7 @@ NB_MODULE(_yoda, m) {
         .def_ro("ql", &chill::SteinhardtQl::ql)
         .def_ro("qlBar", &chill::SteinhardtQl::qlBar)
         .def("__repr__", [](const chill::SteinhardtQl &self_C) {
-            std::uintptr_t ptr_val = std::uintptr_t(&self_C);
-            return std::format("<SteinhardtQl mem_loc:{:x}>", static_cast<uint64_t>(ptr_val));
+            return nb::str("<SteinhardtQl mem_loc:{:x}>").format(std::uintptr_t(&self_C));
         });
 
     // I/O (lambdas hide the yCloud* in/out parameter, creating it internally)

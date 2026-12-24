@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -40,6 +41,17 @@ def test_point_double_construction():
     assert pt.x == 1.0
     assert pt.y == 2.0
     assert pt.z == 3.0
+
+
+def test_native_classes_print_their_values():
+    pt = yoda.PointDouble()
+    pt.x, pt.y, pt.z = 1.0, 0.1, -2.5e-9
+    pt.c_type, pt.molID, pt.atomID, pt.inSlice = 1, 2, 3, True
+    assert (
+        str(pt) == "x: 1.0 y: 0.1 z: -2.5e-09 type: 1 molID: 2 atomID: 3 inSlice: True"
+    )
+    for cls in (yoda.PointDouble, yoda.Result, yoda.SteinhardtQl):
+        assert re.fullmatch(rf"<{cls.__name__} mem_loc:[0-9a-f]+>", repr(cls()))
 
 
 def test_pointcloud_double_construction():
