@@ -132,6 +132,5 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profil
 environment = { PATH = "$HOME/.cargo/bin:$PATH" }
 
 [tool.cibuildwheel.macos]
-# libc++ in the engine needs floating-point std::to_chars (macOS 13.3);
-# 14.0 matches the 2.11 wheels.
+# The oldest macOS that the wheels support.
 environment = { MACOSX_DEPLOYMENT_TARGET = "14.0" }
