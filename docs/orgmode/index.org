@@ -199,6 +199,7 @@ framework.
    :caption: Development
 
    history
+   changelog
    reference/dseams
    stats
 #+end_export

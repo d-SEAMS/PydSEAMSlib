@@ -169,8 +169,8 @@ The tests that read seams-core inputs (`input/traj/...`) take them from
 The release path is
 `docs/orgmode/contributing/developer/release.org`.
 
-`llms.txt` at the repository root, also served at the docs site root,
-lists the documentation pages.
+The documentation build generates `llms.txt` and `llms-full.txt` at the docs
+site root.
 
 Primary author: Ruhila S (https://orcid.org/0000-0002-5443-9356). The project started as PSF GSoC 2023 (`pyseams`).
 

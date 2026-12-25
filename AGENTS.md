@@ -13,7 +13,7 @@ this repository.
 | `examples/python/` | Programs the docs include and `meson test` runs |
 | `tests/python/` | Public Python interface and compiled engine tests |
 | `tests/dseams/` | Private backend contract tests, installed package checks, and runnable documentation examples |
-| `docs/orgmode/` | Documentation source; `docs/export.el` writes the reStructuredText under `docs/source/` |
+| `docs/orgmode/` | Documentation source; `meerkat.sphinx_site` exports it to reStructuredText during the Sphinx build |
 | `docs/source/` | Sphinx tree; the `.md` pages there are written by hand |
 | `subprojects/` | Meson wraps: `seams-core` and the libraries it pins |
 | `changelog.d/` | towncrier fragments |
@@ -88,10 +88,10 @@ formatter-only diff on its own with a `style:` subject.
 ## Versions and release
 
 The version is the seams-core release the wheel builds. It is written in
-`pyproject.toml`. `ci/version/` holds only `files.txt`. cogapp copies
-that version into the files listed there. Follow
-`docs/orgmode/contributing/developer/release.org` from a clean clone
-through the PyPI publish.
+`pyproject.toml`. `cog bump` runs the shared `stackhands/.github`
+`tools/release/prepare.py` hook to update version manifests and build
+`CHANGELOG.md`. Follow `docs/orgmode/contributing/developer/release.org`
+from a clean clone through the PyPI publish.
 
 1. d-SEAMS/seams-core tags `vX.Y.Z`.
 2. `subprojects/seams-core.wrap` moves to that tag.

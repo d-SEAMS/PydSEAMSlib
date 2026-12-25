@@ -1,7 +1,7 @@
 # Cocogitto 7+ release driver for pydseamslib.
 # Prepare:  cog bump --auto   (or --patch / --minor / --major / --version X.Y.Z)
-# Hooks regenerate the cogapp copies from pyproject.toml, then towncrier
-# builds CHANGELOG.md. Publishing stays on the v* tag workflow.
+# Hooks update version manifests and build CHANGELOG.md via stackhands prepare.py,
+# then verify the seams-core pin. Publishing stays on the v* tag workflow.
 #
 # One version for the bindings. Leave [monorepo] unset.
 
@@ -16,9 +16,8 @@ skip_untracked = false
 branch_whitelist = ["main"]
 
 pre_bump_hooks = [
-    "DSEAMS_RELEASE_DATE=$(date +%F) python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
+    "uv run -q https://raw.githubusercontent.com/stackhands/.github/d926215bb3f54cb2bbeff4be1f9719d326a2812d/tools/release/prepare.py {{version}}",
     "python3 ci/version/sync_engine_pin.py --version {{version}}",
-    "towncrier build --yes --version {{version}}",
 ]
 
 post_bump_hooks = [

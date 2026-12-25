@@ -6,12 +6,12 @@
 
 pydseamslib has one release version. It is written in
 =[project].version= of =pyproject.toml=.
-=ci/version/= holds only =files.txt=. That file lists the copies
-cogapp regenerates: =meson.build=, =src/pydseams/__init__.py=,
-=tests/python/test_bindings.py=, and =CITATION.cff=. Each copy reads
-=[project].version= from =pyproject.toml= in its cogapp block.
-=docs/source/conf.py= reads that file at documentation build time and
-is not a second copy.
+The shared =stackhands/.github= =tools/release/prepare.py= script updates
+the version copies (=meson.build=, =src/pydseams/__init__.py=,
+=tests/python/test_bindings.py=, =CITATION.cff=, and =codemeta.json=)
+and runs towncrier to update =CHANGELOG.md=.
+=docs/source/conf.py= reads =pyproject.toml= at documentation build time
+and is not a second copy.
 
 Git tags are =vX.Y.Z= (=cog.toml= =tag_prefix=).
 The tag must equal =v= plus the =pyproject.toml= version.
@@ -27,9 +27,8 @@ The engine tag moves first, in d-SEAMS/seams-core. This repository then
 moves =subprojects/seams-core.wrap= to that tag. That pin change is its
 own commit.
 
-Requires [[https://docs.cocogitto.io][cocogitto]] 7 or newer,
-cogapp (the =cogapp= distribution, invoked as =python3 -m cogapp=),
-and towncrier (the =towncrier= command).
+Requires [[https://docs.cocogitto.io][cocogitto]] 7 or newer and =uv=
+(which runs the shared =prepare.py= release script with towncrier).
 
 *Canonical changelog*: repository-root =CHANGELOG.md=.
 
@@ -38,9 +37,8 @@ Tooling:
 | Tool | Role |
 |------+------|
 | [[https://docs.cocogitto.io][cocogitto]] (=cog=) 7+ | Conventional-commit bump, version commit, annotated tag =vX.Y.Z= |
-| [[https://towncrier.readthedocs.io][towncrier]] | =CHANGELOG.md= from =changelog.d/= |
-| cogapp | Regenerates the version copies in =ci/version/files.txt= |
-| =.github/workflows/build_wheels.yml= | On =v*=: sdist, wheels, PyPI trusted publishing |
+| [[https://towncrier.readthedocs.io][towncrier]] (via =prepare.py=) | =CHANGELOG.md= from =changelog.d/= and manifest version sync |
+| =.github/workflows/build_wheels.yml= | On =v*=: sdist, wheels, PyPI trusted publishing, GitHub Release with SBOM |
 
 ** Changelog fragments
 
@@ -87,7 +85,7 @@ you are binding.
 
    #+begin_src bash
    python -m pip install 'meson>=1.3' ninja 'meson-python>=0.18' build \
-     'numpy>=1.24' 'nanobind>=2.4' pytest hypothesis ase towncrier cogapp
+     'numpy>=1.24' 'nanobind>=2.4' pytest hypothesis ase towncrier
    #+end_src
 
 3. Configure, compile, and test. =--force-fallback-for=eigen3= keeps
@@ -132,10 +130,10 @@ own commit, with a =changed= fragment that names the revision.
 
 =cog bump= passes the selected version to its release hooks.
 
-- cogapp writes the version to =pyproject.toml= and regenerates
-  the copies listed in =ci/version/files.txt=.
-- =towncrier build --yes --version {{version}}= updates =CHANGELOG.md=
-  and clears the fragments
+- =prepare.py= writes the version to =pyproject.toml=, updates every
+  manifest and listed file in =meerkat.toml=, and runs towncrier to
+  update =CHANGELOG.md= and clear the fragments.
+- =ci/version/sync_engine_pin.py= verifies the =seams-core= tag pin.
 
 #+begin_src bash
 cog bump --version X.Y.Z

@@ -27,24 +27,22 @@ configure when that tool or the vendored library is missing.
 
 =cog.toml= sets =disable_changelog = true=. towncrier owns
 =CHANGELOG.md= and reads fragments from =changelog.d/=, which is the
-directory this repository already uses. =cog bump= runs
-=towncrier build --yes --version {{version}}= from =pre_bump_hooks=.
+directory this repository already uses. =cog bump= runs the shared
+=stackhands/.github= =tools/release/prepare.py= script from
+=pre_bump_hooks=, which updates version manifests and runs towncrier.
 
 ** Where is the version written?
 
 =[project].version= in =pyproject.toml= is the source.
-=ci/version/= holds only =files.txt=, which lists =meson.build=,
-=src/pydseams/__init__.py=, =tests/python/test_bindings.py=, and
-=CITATION.cff=. Those copies read =pyproject.toml= in their cogapp
-blocks. =docs/source/conf.py= reads =pyproject.toml= itself, so it is
-not a copy. Regenerate with
+The shared =stackhands/.github= =tools/release/prepare.py= script keeps
+=meson.build=, =src/pydseams/__init__.py=,
+=tests/python/test_bindings.py=, =CITATION.cff=, and =codemeta.json=
+in sync with =pyproject.toml=. =docs/source/conf.py= reads
+=pyproject.toml= itself, so it is not a copy. Check with:
 
 #+begin_src bash
-python3 -m cogapp -I ci/version -r @ci/version/files.txt
+uv run -q https://raw.githubusercontent.com/stackhands/.github/d926215bb3f54cb2bbeff4be1f9719d326a2812d/tools/release/prepare.py --check
 #+end_src
-
-Check with =python3 -m cogapp --check -I ci/version -r @ci/version/files.txt=.
-Call cogapp as =python3 -m cogapp=. The =cog= executable is cocogitto.
 
 ** Why is the release document Org mode?
 
