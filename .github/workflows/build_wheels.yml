@@ -40,7 +40,7 @@ env:
 jobs:
   tag:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    uses: stackhands/.github/.github/workflows/release-tag.yml@d926215bb3f54cb2bbeff4be1f9719d326a2812d # main
+    uses: stackhands/.github/.github/workflows/release-tag.yml@77b2459c70fae932514bb7d581046b78b79a94bc # main
 
   sdist:
     runs-on: ubuntu-latest
@@ -272,7 +272,7 @@ jobs:
           compgen -G 'dist/*.whl' >/dev/null
           twine check dist/*
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-      - uses: stackhands/.github/.github/actions/verify-pypi@d926215bb3f54cb2bbeff4be1f9719d326a2812d # main
+      - uses: stackhands/.github/.github/actions/verify-pypi@77b2459c70fae932514bb7d581046b78b79a94bc # main
         with:
           path: dist
 
@@ -285,6 +285,6 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: stackhands/.github/.github/actions/release@d926215bb3f54cb2bbeff4be1f9719d326a2812d # main
+      - uses: stackhands/.github/.github/actions/release@77b2459c70fae932514bb7d581046b78b79a94bc # main
         with:
           artifacts: "dist-*"

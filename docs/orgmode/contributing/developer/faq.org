@@ -41,7 +41,7 @@ in sync with =pyproject.toml=. =docs/source/conf.py= reads
 =pyproject.toml= itself, so it is not a copy. Check with:
 
 #+begin_src bash
-uv run -q https://raw.githubusercontent.com/stackhands/.github/d926215bb3f54cb2bbeff4be1f9719d326a2812d/tools/release/prepare.py --check
+uv run -q https://raw.githubusercontent.com/stackhands/.github/77b2459c70fae932514bb7d581046b78b79a94bc/tools/release/prepare.py --check
 #+end_src
 
 ** Why is the release document Org mode?
