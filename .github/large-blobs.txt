@@ -1,0 +1,2 @@
+# Large files that stay in the history, one blob on a line. A new one is refused.
+9ab6024f4fc2a2cf2cf4ab088673afe67091681d docs/source/_static/dseams/mermaid.mjs
