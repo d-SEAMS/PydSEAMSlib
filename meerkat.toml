@@ -3,7 +3,7 @@ schema_version = 1
 [project]
 name = "pydseams"
 slug = "pydseams"
-docs_url = "https://d-seams.github.io/PydSEAMSlib"
+docs_url = "https://python.dseams.info"
 repo = "d-SEAMS/PydSEAMSlib"
 citations_file = "citations.toml"
 
@@ -17,10 +17,16 @@ zenodo_records = [
 
 [antics]
 mode = "dashboard"
-share_token = ""
-domain = "d-seams.github.io/PydSEAMSlib"
+site_token = "680187d2ffb84e31a7ddc62146c299be"
+share_token = "570476f2-e71b-47f9-ad3d-6d4b50bbb59f"
+domain = "python.dseams.info"
 period = "30d"
 embed = false
+
+[version]
+files = [
+  "tests/python/test_bindings.py",
+]
 
 [output]
 format = "org"
@@ -32,4 +38,4 @@ title = "Usage & Adoption Statistics"
 author = "d-SEAMS Core Team"
 privacy_note = "``pydseams`` and ``pydseamslib`` contain **zero** runtime telemetry and never phone home. All figures below come exclusively from public package registries (PyPI), GitHub Releases, Zenodo, open bibliographic indexes, and cookieless Antics documentation aggregates."
 workflow_path = ".github/workflows/update_stats.yml"
-stats_json_url = "https://d-seams.github.io/PydSEAMSlib/_static/stats.json"
+stats_json_url = "https://python.dseams.info/_static/stats.json"

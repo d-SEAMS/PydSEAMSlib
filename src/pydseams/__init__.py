@@ -62,13 +62,7 @@ from .frame import (
 )
 from .io import available_readers, has_chemfiles, has_readcon, iter_trajectory
 
-# [[[cog
-# import tomllib
-# version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
-# cog.outl(f'__version__ = "{version}"')
-# ]]]
 __version__ = "2.20.3"
-# [[[end]]]
 
 # Drop-in name used in the 2.0 docs and tests
 Trajectory = Frame
