@@ -9,8 +9,8 @@ itself is [[https://github.com/d-SEAMS/seams-core][seams-core]]. Do not
 patch =subprojects/seams-core/= here.
 
 Reader pages stay under =docs/orgmode/= outside this directory. This
-directory is the maintainer path. =docs/export.el= does not publish it
-into the reader site.
+directory is the maintainer path. =docs/source/conf.py= excludes it from
+the reader site.
 
 ** Environment
 
@@ -42,8 +42,7 @@ meson setup bbdir --force-fallback-for=eigen3 \
 | Task | Command |
 |------+---------|
 | Preview the changelog | =python -m towncrier build --draft= |
-| Regenerate version copies | =python3 -m cogapp -I ci/version -r @ci/version/files.txt= |
-| Check version copies | =python3 -m cogapp --check -I ci/version -r @ci/version/files.txt= |
+| Check version copies | =uv run -q https://raw.githubusercontent.com/stackhands/.github/77b2459c70fae932514bb7d581046b78b79a94bc/tools/release/prepare.py --check= |
 | Conventional-commit check | =cog check --ignore-merge-commits v2.14.0..HEAD= |
 | Dry-run the next tag | =cog bump --auto --dry-run= |
 | Reader tests | =python -m pytest -vvv tests/python/test_readers.py= |
@@ -53,9 +52,9 @@ meson setup bbdir --force-fallback-for=eigen3 \
 ** Documentation
 
 Org under =docs/orgmode/= is the source for the reader site.
-=docs/export.el= writes reStructuredText under =docs/source/=.
-Pages CI does not run the Emacs export; it builds the committed
-reStructuredText.
+=meerkat.sphinx_site= exports the Org pages to reStructuredText under
+=docs/source/= during the Sphinx build. Generated =.rst= files are not
+committed.
 
 The API pages describe the compiled package, so Sphinx imports it. Build
 the extension, then run Sphinx through the test runner. It puts the

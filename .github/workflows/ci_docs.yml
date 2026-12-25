@@ -7,7 +7,7 @@ on:
     branches: [main, develop]
 concurrency:
   group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config zlib1g-dev libsqlite3-dev \
-            xvfb libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 \
+            emacs-nox xvfb libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 \
             libxcb-xkb1 libxkbcommon-x11-0 mesa-vulkan-drivers libgl1-mesa-dri \
             libegl1
           python -m pip install 'meson>=1.3' ninja 'numpy>=1.24' 'nanobind>=2.4' \
@@ -56,9 +56,9 @@ jobs:
           done
       - name: Generate Docs
         run: |
-          pip install numpy sphinx shibuya sphinx-copybutton \
-            sphinx-design sphinxcontrib-bibtex sphinx-contributors \
-            sphinxcontrib-mermaid sphinx-sitemap
+          pip install numpy \
+            "meerkat-stats[site] @ git+https://github.com/TurtleTech-ehf/meerkat.git@v0.10.1" \
+            sphinxcontrib-bibtex sphinx-contributors sphinxcontrib-mermaid
           DSEAMS_BUILD=bbdir python tests/dseams/run_unittest.py \
             --script "$(command -v sphinx-build)" -- -b html docs/source html
       - name: Check gallery images in the Pages artifact
@@ -77,12 +77,16 @@ jobs:
           python docs/check_seo.py html
       # Verify DOI registration at the resolver, where automated requests
       # receive an HTTP status independently of publisher access controls.
+      # orcid.org puts a browser check in front of its pages and answers
+      # every program with 403. Its API is open and gives 404 for a record
+      # that is not there, so the author links are asked there.
       - name: Link check
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
             --no-progress --max-retries 3 --accept 200,206,429
             --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
+            --remap "^https://orcid[.]org/0000- https://pub.orcid.org/v3.0/0000-"
             --root-dir ${{ github.workspace }}/html
             README.md 'html/**/*.html'
           fail: true
@@ -152,6 +156,7 @@ jobs:
           args: >-
             --no-progress --max-retries 3 --accept 200,206,429
             --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
+            --remap "^https://orcid[.]org/0000- https://pub.orcid.org/v3.0/0000-"
             --exclude '^https://github\.com/d-SEAMS/PydSEAMSlib/(blob|edit)/main/docs/'
             --files-from pages.txt
           fail: true

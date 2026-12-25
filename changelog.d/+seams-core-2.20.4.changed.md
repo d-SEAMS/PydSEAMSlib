@@ -1,0 +1,1 @@
+Meson and Nix pin seams-core 2.20.4 (`4e0691d99f901c6e4b286ccb03593c8b38740272`), whose results are those of 2.20.3. The [engine changelog](https://github.com/d-SEAMS/seams-core/blob/v2.20.4/CHANGELOG.md) lists what is new.

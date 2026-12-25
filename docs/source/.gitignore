@@ -1,0 +1,4 @@
+*.rst
+!lang/python.rst
+!lang/task-python.rst
+changelog.md
