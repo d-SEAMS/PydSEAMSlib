@@ -10,6 +10,14 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.20.4] - 2026-12-25
+
+### Changed
+
+- Meson and Nix pin seams-core 2.20.4 (`4e0691d99f901c6e4b286ccb03593c8b38740272`), whose results are those of 2.20.3. The [engine changelog](https://github.com/d-SEAMS/seams-core/blob/v2.20.4/CHANGELOG.md) lists what is new.
+- Policy, wheel release tag verification, stats, and documentation workflows call the pinned shared definitions in `stackhands/.github` `v0.1.0` and `meerkat.sphinx_site`, alongside `CONTRIBUTING.md`.
+
+
 ## [2.20.3] - 2026-12-24
 
 ### Added

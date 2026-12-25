@@ -62,7 +62,7 @@ from .frame import (
 )
 from .io import available_readers, has_chemfiles, has_readcon, iter_trajectory
 
-__version__ = "2.20.3"
+__version__ = "2.20.4"
 
 # Drop-in name used in the 2.0 docs and tests
 Trajectory = Frame

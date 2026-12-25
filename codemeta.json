@@ -4,7 +4,7 @@
   "name": "PydSEAMSlib",
   "identifier": "https://pypi.org/project/pydseamslib/",
   "description": "Python bindings for the d-SEAMS molecular simulation trajectory analysis engine: CHILL and CHILL+ ice classification, topological cages, primitive rings, Steinhardt order parameters, hydrogen-bond lifetimes, periodic Voronoi geometry, radial distribution functions, and brine rejection analysis.",
-  "version": "2.20.3",
+  "version": "2.20.4",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/d-SEAMS/PydSEAMSlib",
   "issueTracker": "https://github.com/d-SEAMS/PydSEAMSlib/issues",

@@ -12,7 +12,7 @@ from pydseams import _yoda as yoda
 
 def test_version():
     assert hasattr(pydseams, "__version__")
-    assert pydseams.__version__ == "2.20.3"
+    assert pydseams.__version__ == "2.20.4"
 
 
 def test_import_yoda():

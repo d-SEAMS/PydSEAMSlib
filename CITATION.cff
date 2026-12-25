@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 title: "PydSEAMSlib: Python bindings for the d-SEAMS C++ engine"
 type: software
-version: "2.20.3"
-date-released: "2026-12-24"
+version: "2.20.4"
+date-released: "2026-12-25"
 license: MIT
 repository-code: "https://github.com/d-SEAMS/PydSEAMSlib"
 url: https://python.dseams.info

@@ -1,7 +1,7 @@
 project(
     'pydseamslib',
     'cpp',
-    version: '2.20.3',
+    version: '2.20.4',
     default_options: [
         'warning_level=1',
         'cpp_std=c++20',
