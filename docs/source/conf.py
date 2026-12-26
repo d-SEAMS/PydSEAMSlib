@@ -18,7 +18,8 @@ autodoc_member_order = "bysource"
 
 project = "pydseams"
 with (Path(__file__).resolve().parents[2] / "pyproject.toml").open("rb") as _fh:
-    release = tomllib.load(_fh)["project"]["version"]
+    _package = tomllib.load(_fh)["project"]
+release = _package["version"]
 version = release
 
 # autodoc reads the compiled package. A failed import there is only a warning
@@ -60,12 +61,8 @@ exclude_patterns = [
 master_doc = "index"
 
 html_title = "pydseams Python API documentation"
-html_meta = {
-    "description": (
-        "Python APIs for d-SEAMS molecular simulation trajectory analysis, "
-        "including ice, clathrate, ring, cage, and order-parameter methods."
-    ),
-}
+# Search, index and error pages have no first paragraph for a summary.
+meerkat_site_description = _package["description"]
 html_favicon = "_static/dseams/favicon.ico"
 html_css_files = [
     "dseams/dseams-tokens.css",
