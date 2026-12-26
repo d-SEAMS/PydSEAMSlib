@@ -52,7 +52,11 @@ extensions = [
     "sphinxcontrib.mermaid",
 ]
 autosummary_generate = True
-exclude_patterns = ["contributing/developer", "contributing/developer/**", "reference/api.rst"]
+exclude_patterns = [
+    "contributing/developer",
+    "contributing/developer/**",
+    "reference/api.rst",
+]
 master_doc = "index"
 
 html_title = "pydseams Python API documentation"
