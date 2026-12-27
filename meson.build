@@ -37,9 +37,10 @@ endif
 
 # C++ engine. An installed libseams (pkg-config seams, seams-core and
 # seams-lang) is used when it is on the prefix. Otherwise seams-core is
-# the subproject, and libyodaLib plus the Rust crates are static inside
-# the shared libraries that the wheel ships. seams-core installs the
-# chemfiles library it vendors with the runtime tag, so the wheel has it.
+# the subproject. libyodaLib is a shared library, so _yoda, libseams and
+# libseams_lang use one copy of the engine with one set of threads.
+# seams-core installs it with the runtime tag, like the chemfiles and
+# readcon libraries that it links, so the wheel has them.
 engine_version = '>=' + meson.project_version()
 seams_core_dep = dependency(
     'seams-core',
@@ -66,7 +67,7 @@ else
     seams = subproject(
         'seams-core',
         default_options: [
-            'default_library=static',
+            'default_library=shared',
             'with_tests=false',
             'with_cli=false',
             'with_linkcell=enabled',

@@ -17,7 +17,8 @@ and ASE. The package also provides trajectory analysis functions.
 
 The C++ engine and `seams` CLI live in
 [`seams-core`](https://github.com/d-SEAMS/seams-core), built here as a
-Meson subproject; `libseams` and `libseams_lang` ship inside the wheel.
+Meson subproject; `libyodaLib`, `libseams`, and `libseams_lang` ship
+inside the wheel.
 Lua/Fennel is `dseams` in [`yodaStruct`](https://github.com/d-SEAMS/yodaStruct).
 Neighbour search is [`linkcell`](https://github.com/d-SEAMS/linkcell).
 Do not grow a second engine here.
