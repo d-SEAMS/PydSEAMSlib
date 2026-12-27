@@ -120,7 +120,7 @@ inherit.config-settings = "append"
 # linkcell is a Rust crate; the manylinux image has no toolchain.
 before-all = """
 dnf -y install sqlite-devel
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+bash {project}/scripts/install_rust.sh
 """
 environment = { PATH = "$HOME/.cargo/bin:$PATH" }
 
