@@ -88,18 +88,30 @@ struct Frame {
     Frame &operator=(const Frame &) = delete;
 };
 
+// The time grid of a correlation: every origin_stride-th saved frame starts an
+// origin, and saved frames are dt apart.
+void check_grid(size_t origin_stride, double dt) {
+    if (origin_stride == 0) {
+        throw std::invalid_argument("origin_stride must be > 0");
+    }
+    if (!std::isfinite(dt) || !(dt > 0.0)) {
+        throw std::invalid_argument("dt must be finite and > 0");
+    }
+}
+
+void check_window(double t_start, double t_end) {
+    if (!std::isfinite(t_start) || !std::isfinite(t_end)) {
+        throw std::invalid_argument("fit window must be finite");
+    }
+}
+
 struct HbondLifetimeAccumulator {
     seams_hbond_tcf *handle = nullptr;
     std::vector<int> donors_;
     std::vector<int> acceptors_;
 
     HbondLifetimeAccumulator(size_t max_lag, size_t origin_stride, double dt, bool directed) {
-        if (origin_stride == 0) {
-            throw std::invalid_argument("origin_stride must be > 0");
-        }
-        if (!std::isfinite(dt) || !(dt > 0.0)) {
-            throw std::invalid_argument("dt must be finite and > 0");
-        }
+        check_grid(origin_stride, dt);
         seams_hbond_tcf *created = nullptr;
         const seams_status st
             = seams_hbond_tcf_create(max_lag, origin_stride, dt, directed, &created);
@@ -149,9 +161,7 @@ struct HbondLifetimeAccumulator {
     }
 
     nb::tuple fit(double t_start = 0.0, double t_end = 0.0) const {
-        if (!std::isfinite(t_start) || !std::isfinite(t_end)) {
-            throw std::invalid_argument("fit window must be finite");
-        }
+        check_window(t_start, t_end);
         double tau_c_int = 0.0;
         double tau_c_exp = 0.0;
         double tau_s_int = 0.0;
