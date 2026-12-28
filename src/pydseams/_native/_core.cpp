@@ -172,6 +172,69 @@ struct HbondLifetimeAccumulator {
     }
 };
 
+struct MsdAccumulator {
+    std::unique_ptr<seams_msd, decltype(&seams_msd_destroy)> handle{nullptr, seams_msd_destroy};
+
+    MsdAccumulator(size_t n_particles,
+                   size_t max_lag,
+                   size_t origin_stride,
+                   double dt,
+                   const std::array<double, 3> &axis) {
+        check_grid(origin_stride, dt);
+        seams_msd *created = nullptr;
+        check(seams_msd_create(n_particles, max_lag, origin_stride, dt, axis.data(), &created));
+        handle.reset(created);
+    }
+
+    // An empty cell stands for coordinates that are unwrapped already.
+    void push(const Array<const double, 2> &positions, const Array<const double, 1> &cell) {
+        if (positions.shape(1) != 3) {
+            throw std::invalid_argument("positions are N by 3");
+        }
+        const size_t n_cell = cell.shape(0);
+        if (n_cell != 0 && n_cell != 9) {
+            throw std::invalid_argument("a cell has nine LAMMPS cell numbers");
+        }
+        seams_status st;
+        {
+            nb::gil_scoped_release release;
+            st = seams_msd_push(handle.get(),
+                                positions.data(),
+                                positions.shape(0),
+                                n_cell == 0 ? nullptr : cell.data(),
+                                n_cell);
+        }
+        check(st);
+    }
+
+    nb::tuple curve() const {
+        size_t count = 0;
+        check(
+            seams_msd_curve(handle.get(), nullptr, nullptr, nullptr, nullptr, nullptr, 0, &count));
+        std::vector<double> lag_time(count), total(count), axial(count), lateral(count);
+        std::vector<size_t> n_origins(count);
+        check(seams_msd_curve(handle.get(),
+                              lag_time.data(),
+                              total.data(),
+                              axial.data(),
+                              lateral.data(),
+                              n_origins.data(),
+                              count,
+                              &count));
+        return nb::make_tuple(lag_time, total, axial, lateral, n_origins);
+    }
+
+    nb::tuple fit(double t_start, double t_end) const {
+        check_window(t_start, t_end);
+        double d_total = 0.0;
+        double d_axial = 0.0;
+        double d_lateral = 0.0;
+        double alpha = 0.0;
+        check(seams_msd_fit(handle.get(), t_start, t_end, &d_total, &d_axial, &d_lateral, &alpha));
+        return nb::make_tuple(d_total, d_axial, d_lateral, alpha);
+    }
+};
+
 } // namespace
 
 NB_MODULE(_core, m) {
@@ -205,6 +268,20 @@ NB_MODULE(_core, m) {
              &HbondLifetimeAccumulator::fit,
              nb::arg("t_start") = 0.0,
              nb::arg("t_end") = 0.0);
+
+    nb::class_<MsdAccumulator>(m, "MsdAccumulator")
+        .def(nb::init<size_t, size_t, size_t, double, const std::array<double, 3> &>(),
+             nb::arg("n_particles"),
+             nb::arg("max_lag"),
+             nb::arg("origin_stride"),
+             nb::arg("dt"),
+             nb::arg("axis"))
+        .def("push",
+             &MsdAccumulator::push,
+             nb::arg("positions").noconvert(),
+             nb::arg("cell").noconvert())
+        .def("curve", &MsdAccumulator::curve)
+        .def("fit", &MsdAccumulator::fit, nb::arg("t_start"), nb::arg("t_end"));
 
     m.def(
         "_unwrap_positions",

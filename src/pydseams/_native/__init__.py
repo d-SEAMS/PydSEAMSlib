@@ -414,14 +414,10 @@ class UnwrappedCentres:
     centres: np.ndarray
 
 
-def _trajectory_arrays(positions, cell):
-    xyz = np.ascontiguousarray(positions, dtype=np.float64)
-    if xyz.ndim != 3 or xyz.shape[2] != 3 or not all(xyz.shape[:2]):
-        raise ValueError(
-            "positions need shape (n_frames, n_atoms, 3) with frames and atoms"
-        )
+def _cell_rows(cell):
+    """Return one row of nine LAMMPS cell numbers for each cell."""
     boxes = np.atleast_2d(np.asarray(cell, dtype=np.float64))
-    if boxes.ndim != 2 or boxes.shape[0] not in (1, xyz.shape[0]):
+    if boxes.ndim != 2:
         raise ValueError("provide one cell or one cell per frame")
     if boxes.shape[1] == 3:
         orthogonal = np.zeros((boxes.shape[0], 9))
@@ -429,7 +425,19 @@ def _trajectory_arrays(positions, cell):
         boxes = orthogonal
     elif boxes.shape[1] != 9:
         raise ValueError("each cell needs three lengths or nine LAMMPS cell numbers")
-    return xyz, np.ascontiguousarray(boxes)
+    return np.ascontiguousarray(boxes)
+
+
+def _trajectory_arrays(positions, cell):
+    xyz = np.ascontiguousarray(positions, dtype=np.float64)
+    if xyz.ndim != 3 or xyz.shape[2] != 3 or not all(xyz.shape[:2]):
+        raise ValueError(
+            "positions need shape (n_frames, n_atoms, 3) with frames and atoms"
+        )
+    boxes = _cell_rows(cell)
+    if len(boxes) not in (1, len(xyz)):
+        raise ValueError("provide one cell or one cell per frame")
+    return xyz, boxes
 
 
 def unwrap_positions(positions, cell):
@@ -497,6 +505,187 @@ def unwrap_centres(positions, cell, *, mol_ids, masses=None):
         xyz, boxes, ids, np.ascontiguousarray(weights), molecule_ids, centres
     )
     return UnwrappedCentres(molecule_ids, centres)
+
+
+def _frame_rows(frames, name):
+    """Yield consecutive frames of equal length as contiguous (n, 3) arrays."""
+    size = None
+    for number, frame in enumerate(frames, 1):
+        rows = np.ascontiguousarray(frame, dtype=np.float64)
+        if rows.ndim != 2 or rows.shape[1] != 3 or not len(rows):
+            raise ValueError(f"each frame of {name} needs shape (n, 3) with n > 0")
+        if size is None:
+            size = len(rows)
+        elif len(rows) != size:
+            raise ValueError(
+                f"frame {number} of {name} has {len(rows)} rows and the first has {size}"
+            )
+        yield rows
+    if size is None:
+        raise ValueError(f"{name} hold no frame")
+
+
+@dataclass(frozen=True)
+class MeanSquaredDisplacement:
+    """Mean squared displacement at each lag.
+
+    Attributes
+    ----------
+    lag_time : numpy.ndarray
+        Lag times in the same unit as the frame spacing.
+    total : numpy.ndarray
+        Mean squared displacement in square angstroms.
+    axial, lateral : numpy.ndarray
+        Parts of ``total`` along the axis and perpendicular to it, in square
+        angstroms.
+    n_origins : numpy.ndarray
+        Number of starting frames contributing at each lag.
+    """
+
+    lag_time: np.ndarray
+    total: np.ndarray
+    axial: np.ndarray
+    lateral: np.ndarray
+    n_origins: np.ndarray
+
+
+@dataclass(frozen=True)
+class MeanSquaredDisplacementFit:
+    """Diffusion coefficients fitted to the mean squared displacement.
+
+    Attributes
+    ----------
+    d_total : float
+        Diffusion coefficient in three dimensions, a sixth of the slope.
+    d_axial : float
+        Diffusion coefficient along the axis, half of the slope.
+    d_lateral : float
+        Diffusion coefficient in the plane perpendicular to the axis, a
+        quarter of the slope.
+    alpha : float
+        Exponent of the total displacement in time, from the slope of its
+        logarithm against that of the lag time: one for diffusion and two for
+        ballistic motion. NaN when the window holds fewer than two positive
+        lags at which the particles have moved.
+
+    Notes
+    -----
+    The coefficients are in square angstroms per unit of the frame spacing.
+    """
+
+    d_total: float
+    d_axial: float
+    d_lateral: float
+    alpha: float
+
+
+def _displacements(positions, dt, cell, max_lag, origin_stride, axis):
+    direction = np.asarray(axis, dtype=np.float64)
+    if direction.shape != (3,) or not np.isfinite(direction).all():
+        raise ValueError("axis needs three finite numbers")
+    if not direction.any():
+        raise ValueError("axis must not be zero")
+    boxes = np.empty((1, 0)) if cell is None else _cell_rows(cell)
+    accumulator = None
+    count = 0
+    for count, xyz in enumerate(_frame_rows(positions, "positions"), 1):
+        if accumulator is None:
+            accumulator = _core.MsdAccumulator(
+                len(xyz), max_lag, origin_stride, dt, direction.tolist()
+            )
+        if len(boxes) == 1:
+            box = boxes[0]
+        elif count <= len(boxes):
+            box = boxes[count - 1]
+        else:
+            break
+        accumulator.push(xyz, box)
+    if len(boxes) not in (1, count):
+        raise ValueError("provide one cell or one cell per frame")
+    return accumulator
+
+
+def mean_squared_displacement(
+    positions,
+    *,
+    dt,
+    cell=None,
+    max_lag=0,
+    origin_stride=1,
+    axis=(0.0, 0.0, 1.0),
+):
+    """Measure the mean squared displacement over all time origins.
+
+    Parameters
+    ----------
+    positions : iterable of array_like
+        Coordinates in angstroms, one array of shape ``(n, 3)`` per saved
+        frame, with the same particles in the same order. An array of shape
+        ``(n_frames, n, 3)`` and a generator of frames both work.
+    dt : float
+        Positive, uniform time spacing between saved frames.
+    cell : array_like, optional
+        One cell or one row per frame, as in `unwrap_positions`. With a cell,
+        the displacement between consecutive frames is the shortest periodic
+        one. By default, the coordinates are taken as unwrapped.
+    max_lag : int, default=0
+        Maximum lag in frames. Zero includes all lags and keeps the coordinates
+        of every time origin in memory.
+    origin_stride : int, default=1
+        Spacing between time origins in frames.
+    axis : array_like, default=(0, 0, 1)
+        Direction that splits the displacement into an axial and a lateral
+        part. Its length does not matter.
+
+    Returns
+    -------
+    MeanSquaredDisplacement
+        Total, axial and lateral displacement and the number of time origins
+        on the same lag grid.
+    """
+    curves = _displacements(positions, dt, cell, max_lag, origin_stride, axis).curve()
+    lag_time, total, axial, lateral, n_origins = curves
+    return MeanSquaredDisplacement(
+        np.asarray(lag_time, dtype=np.float64),
+        np.asarray(total, dtype=np.float64),
+        np.asarray(axial, dtype=np.float64),
+        np.asarray(lateral, dtype=np.float64),
+        np.asarray(n_origins, dtype=np.uintp),
+    )
+
+
+def mean_squared_displacement_fit(
+    positions,
+    *,
+    dt,
+    cell=None,
+    max_lag=0,
+    origin_stride=1,
+    axis=(0.0, 0.0, 1.0),
+    t_start=0.0,
+    t_end=0.0,
+):
+    """Fit diffusion coefficients to the mean squared displacement.
+
+    Parameters
+    ----------
+    positions, dt, cell, max_lag, origin_stride, axis
+        As in `mean_squared_displacement`.
+    t_start : float, default=0.0
+        Lower bound of the fit window (same units as ``dt``).
+    t_end : float, default=0.0
+        Upper bound of the fit window. With both bounds at zero, the window
+        runs from a tenth to half of the longest lag, or over all positive lags
+        when fewer than two lie there.
+
+    Returns
+    -------
+    MeanSquaredDisplacementFit
+        Total, axial and lateral diffusion coefficients and the exponent of
+        the displacement in time.
+    """
+    accumulator = _displacements(positions, dt, cell, max_lag, origin_stride, axis)
+    return MeanSquaredDisplacementFit(*accumulator.fit(float(t_start), float(t_end)))
 
 
 def _reduced_cell(vectors):
