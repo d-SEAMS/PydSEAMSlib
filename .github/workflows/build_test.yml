@@ -65,9 +65,12 @@ jobs:
       - name: Build with chemfiles and readcon-core
         shell: bash -el {0}
         run: |
-          pip install -v '.[test]' \
+          pip wheel -v --no-deps -w dist . \
             --config-settings=setup-args=-Dwith_chemfiles=enabled \
             --config-settings=setup-args=-Dwith_readcon=enabled
+          python scripts/check_wheel_names.py dist/*.whl
+          wheel=(dist/*.whl)
+          pip install "${wheel[0]}[test]"
 
       - name: Feature query reports both readers
         shell: bash -el {0}
