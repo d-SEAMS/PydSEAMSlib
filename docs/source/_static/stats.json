@@ -1,10 +1,10 @@
 {
-  "schema_version": 1,
-  "updated_utc": "2026-12-21T13:58:11Z",
+  "schema_version": 2,
+  "updated_utc": "2026-12-28T15:03:35Z",
   "project": {
     "name": "pydseams",
     "slug": "pydseams",
-    "docs_url": "https://d-seams.github.io/PydSEAMSlib",
+    "docs_url": "https://python.dseams.info",
     "repo": "d-SEAMS/PydSEAMSlib"
   },
   "crates": {},
@@ -12,14 +12,17 @@
     "pydseamslib": {
       "name": "pydseamslib",
       "url": "https://pypi.org/project/pydseamslib/",
-      "latest_version": "2.19.0",
-      "releases": 24,
-      "last_day": 585,
-      "last_week": 2268,
-      "last_month": 5569,
-      "downloads": 8648,
+      "latest_version": "2.20.4",
+      "downloads": 10499,
+      "recent_downloads": 0,
+      "last_day": 420,
+      "last_week": 1855,
+      "last_month": 6523,
+      "versions": 0,
+      "releases": 29,
       "status": "ok",
-      "fetched_at": "2026-12-21T13:58:11Z"
+      "fetched_at": "2026-12-28T15:03:35Z",
+      "dependent_packages": 2
     }
   },
   "conda_forge": {},
@@ -31,13 +34,13 @@
     "stars": 2,
     "forks": 2,
     "watchers": 1,
-    "open_issues": 2,
-    "release_count": 19,
-    "latest_tag": "v2.16.4",
-    "release_downloads": 91,
+    "open_issues": 1,
+    "release_count": 22,
+    "release_downloads": 180,
     "contributors": 4,
+    "latest_tag": "v2.20.4",
     "status": "ok",
-    "fetched_at": "2026-12-21T13:58:11Z"
+    "fetched_at": "2026-12-28T15:03:35Z"
   },
   "scholarly": {
     "works": [
@@ -47,10 +50,10 @@
         "kind": "paper",
         "own": true,
         "crossref_citations": 9,
-        "openalex_citations": 12,
-        "citations": 12,
+        "openalex_citations": 13,
+        "citations": 13,
         "status": "ok",
-        "fetched_at": "2026-12-21T13:58:11Z"
+        "fetched_at": "2026-12-28T15:03:35Z"
       },
       {
         "doi": "10.1039/C9CP04902A",
@@ -61,7 +64,7 @@
         "openalex_citations": 7,
         "citations": 7,
         "status": "ok",
-        "fetched_at": "2026-12-21T13:58:11Z"
+        "fetched_at": "2026-12-28T15:03:35Z"
       },
       {
         "doi": "10.1063/5.0046419",
@@ -72,7 +75,7 @@
         "openalex_citations": 2,
         "citations": 2,
         "status": "ok",
-        "fetched_at": "2026-12-21T13:58:11Z"
+        "fetched_at": "2026-12-28T15:03:35Z"
       }
     ],
     "zenodo": [
@@ -81,41 +84,70 @@
         "doi": "10.5281/zenodo.21967327",
         "label": "d-SEAMS 2.0 Reproducibility Archive",
         "note": "(2026)",
-        "unique_downloads": 532,
-        "unique_views": 3349,
+        "unique_downloads": 559,
+        "unique_views": 3734,
         "status": "ok",
-        "fetched_at": "2026-12-21T13:58:11Z"
+        "fetched_at": "2026-12-28T15:03:35Z"
       }
     ],
-    "total_citations": 21,
-    "zenodo_downloads": 532,
-    "zenodo_views": 3349,
+    "total_citations": 22,
+    "zenodo_downloads": 559,
+    "zenodo_views": 3734,
     "status": "ok",
-    "fetched_at": "2026-12-21T13:58:11Z"
+    "fetched_at": "2026-12-28T15:03:35Z",
+    "citing_fields": [
+      {
+        "field": "Chemistry",
+        "count": 12
+      },
+      {
+        "field": "Decision Sciences",
+        "count": 2
+      },
+      {
+        "field": "Engineering",
+        "count": 2
+      },
+      {
+        "field": "Materials Science",
+        "count": 2
+      },
+      {
+        "field": "Biochemistry, Genetics and Molecular Biology",
+        "count": 1
+      },
+      {
+        "field": "Computer Science",
+        "count": 1
+      }
+    ]
   },
   "antics": {
     "mode": "dashboard",
     "period": "30d",
     "embed": false,
-    "domain": "d-seams.github.io/PydSEAMSlib",
-    "dashboard_url": "https://antics.turtletech.us",
+    "domain": "python.dseams.info",
+    "dashboard_url": "https://antics-api.turtletech.us/d/570476f2-e71b-47f9-ad3d-6d4b50bbb59f",
     "visitor_days": 0,
     "pageviews": 0,
     "top_pages": [],
     "top_sources": [],
     "top_countries": [],
-    "status": "ok",
+    "status": "cached",
     "fetched_at": "2026-12-21T13:58:11Z"
   },
   "ecosystems": [],
   "totals": {
-    "all_downloads": 9271,
+    "all_downloads": 11238,
     "crates_downloads": 0,
-    "pypi_downloads": 8648,
+    "pypi_downloads": 10499,
     "conda_forge_downloads": 0,
-    "github_release_downloads": 91,
-    "zenodo_downloads": 532,
-    "citations": 21
+    "npm_downloads": 0,
+    "cran_downloads": 0,
+    "github_release_downloads": 180,
+    "zenodo_downloads": 559,
+    "citations": 22,
+    "dependent_packages": 2
   },
   "history": [
     {
@@ -126,9 +158,7 @@
       "conda_forge_downloads": 0,
       "github_releases": 91,
       "github_stars": 2,
-      "citations": 21,
-      "antics_visitor_days": 0,
-      "antics_pageviews": 0
+      "citations": 21
     },
     {
       "date": "2026-12-14",
@@ -138,9 +168,7 @@
       "conda_forge_downloads": 0,
       "github_releases": 91,
       "github_stars": 2,
-      "citations": 21,
-      "antics_visitor_days": 0,
-      "antics_pageviews": 0
+      "citations": 21
     },
     {
       "date": "2026-12-20",
@@ -150,9 +178,7 @@
       "conda_forge_downloads": 0,
       "github_releases": 91,
       "github_stars": 2,
-      "citations": 21,
-      "antics_visitor_days": 0,
-      "antics_pageviews": 0
+      "citations": 21
     },
     {
       "date": "2026-12-21",
@@ -162,9 +188,259 @@
       "conda_forge_downloads": 0,
       "github_releases": 91,
       "github_stars": 2,
-      "citations": 21,
-      "antics_visitor_days": 0,
-      "antics_pageviews": 0
+      "citations": 21
+    },
+    {
+      "date": "2026-12-28",
+      "all_downloads": 11238,
+      "crates_downloads": 0,
+      "pypi_downloads": 10499,
+      "conda_forge_downloads": 0,
+      "github_releases": 180,
+      "github_stars": 2,
+      "citations": 22
     }
-  ]
+  ],
+  "codebase": {
+    "total_files": 172,
+    "total_code": 30902,
+    "total_comments": 1361,
+    "total_blanks": 3559,
+    "total_lines": 35822,
+    "languages": [
+      {
+        "name": "Python",
+        "files": 81,
+        "code": 11814,
+        "comments": 163,
+        "blanks": 1738,
+        "lines": 13715,
+        "inaccurate": false
+      },
+      {
+        "name": "YAML",
+        "files": 2,
+        "code": 6216,
+        "comments": 22,
+        "blanks": 0,
+        "lines": 6238,
+        "inaccurate": false
+      },
+      {
+        "name": "Org",
+        "files": 39,
+        "code": 3373,
+        "comments": 3,
+        "blanks": 958,
+        "lines": 4334,
+        "inaccurate": false
+      },
+      {
+        "name": "C++",
+        "files": 5,
+        "code": 3350,
+        "comments": 42,
+        "blanks": 120,
+        "lines": 3512,
+        "inaccurate": false
+      },
+      {
+        "name": "JavaScript",
+        "files": 1,
+        "code": 2148,
+        "comments": 13,
+        "blanks": 155,
+        "lines": 2316,
+        "inaccurate": false
+      },
+      {
+        "name": "SVG",
+        "files": 4,
+        "code": 1528,
+        "comments": 22,
+        "blanks": 0,
+        "lines": 1550,
+        "inaccurate": false
+      },
+      {
+        "name": "CSS",
+        "files": 3,
+        "code": 844,
+        "comments": 29,
+        "blanks": 142,
+        "lines": 1015,
+        "inaccurate": false
+      },
+      {
+        "name": "Meson",
+        "files": 7,
+        "code": 685,
+        "comments": 69,
+        "blanks": 38,
+        "lines": 792,
+        "inaccurate": false
+      },
+      {
+        "name": "TOML",
+        "files": 6,
+        "code": 362,
+        "comments": 25,
+        "blanks": 36,
+        "lines": 423,
+        "inaccurate": false
+      },
+      {
+        "name": "JSON",
+        "files": 3,
+        "code": 263,
+        "comments": 0,
+        "blanks": 0,
+        "lines": 263,
+        "inaccurate": false
+      },
+      {
+        "name": "Nix",
+        "files": 2,
+        "code": 192,
+        "comments": 308,
+        "blanks": 6,
+        "lines": 506,
+        "inaccurate": false
+      },
+      {
+        "name": "ReStructuredText",
+        "files": 2,
+        "code": 53,
+        "comments": 0,
+        "blanks": 19,
+        "lines": 72,
+        "inaccurate": false
+      },
+      {
+        "name": "HTML",
+        "files": 5,
+        "code": 41,
+        "comments": 0,
+        "blanks": 0,
+        "lines": 41,
+        "inaccurate": false
+      },
+      {
+        "name": "Jupyter Notebooks",
+        "files": 1,
+        "code": 26,
+        "comments": 3,
+        "blanks": 3,
+        "lines": 32,
+        "inaccurate": false
+      },
+      {
+        "name": "Shell",
+        "files": 1,
+        "code": 7,
+        "comments": 4,
+        "blanks": 1,
+        "lines": 12,
+        "inaccurate": false
+      },
+      {
+        "name": "Markdown",
+        "files": 9,
+        "code": 0,
+        "comments": 641,
+        "blanks": 339,
+        "lines": 980,
+        "inaccurate": false
+      },
+      {
+        "name": "Plain Text",
+        "files": 1,
+        "code": 0,
+        "comments": 17,
+        "blanks": 4,
+        "lines": 21,
+        "inaccurate": false
+      }
+    ],
+    "scanned_at": "2026-12-28T15:03:35Z"
+  },
+  "git_health": {
+    "total_commits": 988,
+    "commits_90d": 583,
+    "commits_365d": 818,
+    "author_count": 9,
+    "first_commit_utc": "2018-12-27T22:11:07+05:30",
+    "last_commit_utc": "2026-12-25T21:11:41-06:00",
+    "latest_tag": "v2.20.4",
+    "tag_count": 46,
+    "license": "MIT",
+    "workflow_count": 7,
+    "has_ci": true
+  },
+  "sustainability": {
+    "bus_factor": 1,
+    "new_contributors_90d": 2,
+    "new_contributors_365d": 2,
+    "openssf_score": -1.0,
+    "libyears": -1.0,
+    "outdated_deps": 0,
+    "total_deps": 0,
+    "status": "ok",
+    "fetched_at": "2026-12-28T15:03:35Z"
+  },
+  "fairness": {
+    "passed_count": 8,
+    "total_count": 8,
+    "checks": [
+      {
+        "id": "FRSM-01",
+        "label": "Persistent Identifier (DOI / SWHID)",
+        "passed": true,
+        "detail": "DOI configured in meerkat.toml / citations.toml"
+      },
+      {
+        "id": "FRSM-02",
+        "label": "Citation Metadata (CITATION.cff / citations.toml)",
+        "passed": true,
+        "detail": "Both CITATION.cff and citations.toml present"
+      },
+      {
+        "id": "FRSM-03",
+        "label": "Software Metadata (codemeta.json / package manifest)",
+        "passed": true,
+        "detail": "codemeta.json present"
+      },
+      {
+        "id": "FRSM-04",
+        "label": "Open-Source License (SPDX)",
+        "passed": true,
+        "detail": "Detected license: MIT"
+      },
+      {
+        "id": "FRSM-05",
+        "label": "Documentation (README & docs/)",
+        "passed": true,
+        "detail": "README and docs/ directory present"
+      },
+      {
+        "id": "FRSM-06",
+        "label": "Versioned Releases (Git tags)",
+        "passed": true,
+        "detail": "46 version tag(s) detected"
+      },
+      {
+        "id": "FRSM-07",
+        "label": "Automated Testing / CI",
+        "passed": true,
+        "detail": "7 GitHub Actions workflow(s)"
+      },
+      {
+        "id": "FRSM-08",
+        "label": "Reproducible Lockfile / SBOM Readiness",
+        "passed": true,
+        "detail": "Present: pixi.lock, flake.lock"
+      }
+    ],
+    "checked_at": "2026-12-28T15:03:35Z"
+  }
 }

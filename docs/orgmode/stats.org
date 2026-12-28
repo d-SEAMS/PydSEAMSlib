@@ -2,8 +2,8 @@
 #+TITLE: Usage & Adoption Statistics
 #+AUTHOR: d-SEAMS Core Team
 
-Public, aggregate adoption and distribution metrics for ~pydseams~ are refreshed automatically each week from public registry and scholarly APIs.
-Machine-readable snapshot (including longitudinal history): [[https://d-seams.github.io/PydSEAMSlib/_static/stats.json][stats.json]].
+Public, aggregate adoption and distribution metrics for =pydseams= are refreshed automatically each week from public registry and scholarly APIs.
+Machine-readable snapshot (including longitudinal history): [[https://python.dseams.info/_static/stats.json][stats.json]] / [[https://python.dseams.info/_static/stats.capnp.bin][stats.capnp.bin]].
 
 #+begin_export rst
 .. note::
@@ -18,47 +18,89 @@ Machine-readable snapshot (including longitudinal history): [[https://d-seams.gi
      - Value
      - Scope
    * - **Total Downloads**
-     - **9,271**
+     - **11,238**
      - PyPI + GitHub + Zenodo
    * - **GitHub Community**
      - **2 stars | 2 forks**
-     - 19 releases (v2.16.4)
+     - 22 releases (v2.20.4)
    * - **Scholarly Citations**
-     - **21**
+     - **22**
      - 3 tracked DOI(s)
-   * - **Distribution Channels**
-     - **2 channels**
-     - PyPI + GitHub + Zenodo
+   * - **Codebase (tokei)**
+     - **30,902 SLOC**
+     - 172 files across 17 languages
 
 .. figure:: /_static/adoption_summary.svg
    :alt: Bar chart of pydseams cumulative downloads by distribution channel
    :align: center
    :width: 100%
 
-   Cumulative tracked downloads as of 2026-12-21 UTC (updated weekly via GitHub Actions).
+   Cumulative tracked downloads as of 2026-12-28 UTC (updated weekly via GitHub Actions).
 #+end_export
 
 * Package Registries & Releases
 
+Not every source answered on 2026-12-28 UTC. Kept from an earlier run: Antics (2026-12-21).
+
 | Channel | Package / Artifact | Latest | Total Downloads | Recent / Notes |
 |---------+--------------------+--------+-----------------+----------------|
-| [[https://pypi.org/project/pydseamslib/][PyPI]] | =pydseamslib= | =2.19.0= | 8,648 | 5,569 (30d), 24 releases |
-| [[https://github.com/d-SEAMS/PydSEAMSlib/releases][GitHub Releases]] | =Release assets & installers= | =v2.16.4= | 91 | 19 tagged releases |
+| [[https://pypi.org/project/pydseamslib/][PyPI]] | =pydseamslib= | =2.20.4= | 10,499 | 6,523 (30d), 29 releases, 2 dependents |
+| [[https://github.com/d-SEAMS/PydSEAMSlib/releases][GitHub Releases]] | =Release assets & installers= | =v2.20.4= | 180 | 22 tagged releases |
 
 * Scholarly Impact & Reproducibility Archives
 
 | Source | Identifier | Citations / Downloads | Views / Notes |
 |--------+------------+-----------------------+---------------|
-| d-SEAMS (2020) | [[https://doi.org/10.1021/acs.jcim.0c00031][doi:10.1021/acs.jcim.0c00031]] | 9 (Crossref) / 12 (OpenAlex) | paper |
+| d-SEAMS (2020) | [[https://doi.org/10.1021/acs.jcim.0c00031][doi:10.1021/acs.jcim.0c00031]] | 9 (Crossref) / 13 (OpenAlex) | paper |
 | Confined Topology (2020) | [[https://doi.org/10.1039/C9CP04902A][doi:10.1039/C9CP04902A]] | 7 (Crossref) / 7 (OpenAlex) | paper |
 | Topological Unit Matching (2021) | [[https://doi.org/10.1063/5.0046419][doi:10.1063/5.0046419]] | 2 (Crossref) / 2 (OpenAlex) | paper |
-| d-SEAMS 2.0 Reproducibility Archive | [[https://doi.org/10.5281/zenodo.21967327][doi:10.5281/zenodo.21967327]] | 532 unique downloads | 3,349 unique views (2026) |
+| d-SEAMS 2.0 Reproducibility Archive | [[https://doi.org/10.5281/zenodo.21967327][doi:10.5281/zenodo.21967327]] | 559 unique downloads | 3,734 unique views (2026) |
+
+* Codebase Composition (tokei)
+
+Measured natively with =tokei=: *30,902* source lines of code across *172* files (1,361 comments, 3,559 blanks).
+
+| Language | Files | Code | Comments | Blanks | Share |
+|----------+-------+------+----------+--------+-------|
+| Python | 81 | 11,814 | 163 | 1,738 | 38.2% |
+| YAML | 2 | 6,216 | 22 | 0 | 20.1% |
+| Org | 39 | 3,373 | 3 | 958 | 10.9% |
+| C++ | 5 | 3,350 | 42 | 120 | 10.8% |
+| JavaScript | 1 | 2,148 | 13 | 155 | 7.0% |
+| SVG | 4 | 1,528 | 22 | 0 | 4.9% |
+| CSS | 3 | 844 | 29 | 142 | 2.7% |
+| Meson | 7 | 685 | 69 | 38 | 2.2% |
+| TOML | 6 | 362 | 25 | 36 | 1.2% |
+| JSON | 3 | 263 | 0 | 0 | 0.9% |
+
+Repository health: *988* commits (583 in the last 90d, 818 in 365d), *9* authors, *46* tags (latest =v2.20.4=), *7* CI workflow(s), license =MIT=.
+
+* CHAOSS Sustainability & Security
+
+| Metric | Value | Source |
+|--------+-------+--------|
+| CHAOSS Bus Factor (50% commit share) | 1 | Local git log |
+| New Contributors (90d / 365d) | 2 / 2 | Local git log |
+
+* FAIR4RS Readiness (8/8)
+
+| Check | Status | Detail |
+|-------+--------+--------|
+| FRSM-01 (Persistent Identifier (DOI / SWHID)) | PASS | DOI configured in meerkat.toml / citations.toml |
+| FRSM-02 (Citation Metadata (CITATION.cff / citations.toml)) | PASS | Both CITATION.cff and citations.toml present |
+| FRSM-03 (Software Metadata (codemeta.json / package manifest)) | PASS | codemeta.json present |
+| FRSM-04 (Open-Source License (SPDX)) | PASS | Detected license: MIT |
+| FRSM-05 (Documentation (README & docs/)) | PASS | README and docs/ directory present |
+| FRSM-06 (Versioned Releases (Git tags)) | PASS | 46 version tag(s) detected |
+| FRSM-07 (Automated Testing / CI) | PASS | 7 GitHub Actions workflow(s) |
+| FRSM-08 (Reproducible Lockfile / SBOM Readiness) | PASS | Present: pixi.lock, flake.lock |
 
 * Documentation Traffic
 
-Documentation pages on =d-seams.github.io/PydSEAMSlib= use cookieless, privacy-respecting [[https://antics.turtletech.us/][Antics]] analytics. View the live read-only public dashboard: [[https://antics.turtletech.us][Antics public dashboard]].
+Documentation pages on =python.dseams.info= use cookieless, privacy-respecting [[https://antics.turtletech.us/][Antics]] analytics.
+View the live read-only public dashboard: [[https://antics-api.turtletech.us/d/570476f2-e71b-47f9-ad3d-6d4b50bbb59f][Antics public dashboard]].
 
 * Updating These Statistics
 
 This page and =docs/source/_static/stats.json= are regenerated automatically each week by =.github/workflows/update_stats.yml= using =TurtleTech-ehf/meerkat=.
-Last updated: *2026-12-21T13:58:11Z*.
+Last updated: *2026-12-28T15:03:35Z*.
