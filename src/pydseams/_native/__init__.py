@@ -688,6 +688,125 @@ def mean_squared_displacement_fit(
     return MeanSquaredDisplacementFit(*accumulator.fit(float(t_start), float(t_end)))
 
 
+@dataclass(frozen=True)
+class Reorientation:
+    """Rotational correlation of a set of vectors at each lag.
+
+    Attributes
+    ----------
+    lag_time : numpy.ndarray
+        Lag times in the same unit as the frame spacing.
+    c1, c2 : numpy.ndarray
+        Mean first and second Legendre polynomial of the cosine between a
+        vector and the same vector one lag later. NaN at a lag without a pair
+        of vectors that both have a direction.
+    n_origins : numpy.ndarray
+        Number of starting frames contributing at each lag.
+    """
+
+    lag_time: np.ndarray
+    c1: np.ndarray
+    c2: np.ndarray
+    n_origins: np.ndarray
+
+
+@dataclass(frozen=True)
+class ReorientationFit:
+    """Relaxation times of the rotational correlation.
+
+    Attributes
+    ----------
+    tau1_int, tau2_int : float
+        Trapezoidal integrals of ``C1(t)`` and ``C2(t)`` over all lags, up to
+        the first zero of the curve.
+    tau1_exp, tau2_exp : float
+        Single-exponential decay constants fitted to ``C1(t)`` and ``C2(t)``
+        in the window. NaN when the curve does not decay there or the window
+        holds fewer than two lags.
+    """
+
+    tau1_int: float
+    tau1_exp: float
+    tau2_int: float
+    tau2_exp: float
+
+
+def _rotations(vectors, dt, max_lag, origin_stride):
+    accumulator = None
+    for rows in _frame_rows(vectors, "vectors"):
+        if accumulator is None:
+            accumulator = _core.ReorientationAccumulator(
+                len(rows), max_lag, origin_stride, dt
+            )
+        accumulator.push(rows)
+    return accumulator
+
+
+def reorientation(vectors, *, dt, max_lag=0, origin_stride=1):
+    """Measure how fast vectors lose their direction over all time origins.
+
+    Parameters
+    ----------
+    vectors : iterable of array_like
+        Dipoles, bonds or other molecule-fixed vectors, one array of shape
+        ``(n, 3)`` per saved frame, with the same vectors in the same order.
+        Their lengths do not matter. A vector of length zero has no direction
+        and is left out where it stands.
+    dt : float
+        Positive, uniform time spacing between saved frames.
+    max_lag : int, default=0
+        Maximum lag in frames. Zero includes all lags and keeps the vectors of
+        every time origin in memory.
+    origin_stride : int, default=1
+        Spacing between time origins in frames.
+
+    Returns
+    -------
+    Reorientation
+        First and second Legendre correlation and the number of time origins
+        on the same lag grid.
+
+    Notes
+    -----
+    The two atoms of a bond can lie on opposite sides of the cell. Use the
+    shortest periodic vector between them: ``unwrap_positions([tails, heads],
+    cell)`` returns the coordinates of one frame whose difference it is.
+    """
+    lag_time, c1, c2, n_origins = _rotations(
+        vectors, dt, max_lag, origin_stride
+    ).curve()
+    return Reorientation(
+        np.asarray(lag_time, dtype=np.float64),
+        np.asarray(c1, dtype=np.float64),
+        np.asarray(c2, dtype=np.float64),
+        np.asarray(n_origins, dtype=np.uintp),
+    )
+
+
+def reorientation_fit(
+    vectors, *, dt, max_lag=0, origin_stride=1, t_start=0.0, t_end=0.0
+):
+    """Fit relaxation times to the rotational correlation.
+
+    Parameters
+    ----------
+    vectors, dt, max_lag, origin_stride
+        As in `reorientation`.
+    t_start : float, default=0.0
+        Lower bound of the fit window (same units as ``dt``).
+    t_end : float, default=0.0
+        Upper bound of the fit window. With both bounds at zero, the window
+        runs through the last lag.
+
+    Returns
+    -------
+    ReorientationFit
+        Integrated and single-exponential relaxation times of both curves.
+    """
+    accumulator = _rotations(vectors, dt, max_lag, origin_stride)
+    return ReorientationFit(*accumulator.fit(float(t_start), float(t_end)))
+
+
 def _reduced_cell(vectors):
     """LAMMPS lower-triangular cell and the rotation that puts coordinates in it."""
     cell = np.asarray(vectors, dtype=np.float64).reshape(3, 3)

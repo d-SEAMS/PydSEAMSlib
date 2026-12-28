@@ -235,6 +235,51 @@ struct MsdAccumulator {
     }
 };
 
+struct ReorientationAccumulator {
+    std::unique_ptr<seams_reorient, decltype(&seams_reorient_destroy)> handle{
+        nullptr, seams_reorient_destroy};
+
+    ReorientationAccumulator(size_t n_vectors, size_t max_lag, size_t origin_stride, double dt) {
+        check_grid(origin_stride, dt);
+        seams_reorient *created = nullptr;
+        check(seams_reorient_create(n_vectors, max_lag, origin_stride, dt, &created));
+        handle.reset(created);
+    }
+
+    void push(const Array<const double, 2> &vectors) {
+        if (vectors.shape(1) != 3) {
+            throw std::invalid_argument("vectors are N by 3");
+        }
+        seams_status st;
+        {
+            nb::gil_scoped_release release;
+            st = seams_reorient_push(handle.get(), vectors.data(), vectors.shape(0));
+        }
+        check(st);
+    }
+
+    nb::tuple curve() const {
+        size_t count = 0;
+        check(seams_reorient_curve(handle.get(), nullptr, nullptr, nullptr, nullptr, 0, &count));
+        std::vector<double> lag_time(count), c1(count), c2(count);
+        std::vector<size_t> n_origins(count);
+        check(seams_reorient_curve(
+            handle.get(), lag_time.data(), c1.data(), c2.data(), n_origins.data(), count, &count));
+        return nb::make_tuple(lag_time, c1, c2, n_origins);
+    }
+
+    nb::tuple fit(double t_start, double t_end) const {
+        check_window(t_start, t_end);
+        double tau1_int = 0.0;
+        double tau1_exp = 0.0;
+        double tau2_int = 0.0;
+        double tau2_exp = 0.0;
+        check(seams_reorient_fit(
+            handle.get(), t_start, t_end, &tau1_int, &tau1_exp, &tau2_int, &tau2_exp));
+        return nb::make_tuple(tau1_int, tau1_exp, tau2_int, tau2_exp);
+    }
+};
+
 } // namespace
 
 NB_MODULE(_core, m) {
@@ -282,6 +327,16 @@ NB_MODULE(_core, m) {
              nb::arg("cell").noconvert())
         .def("curve", &MsdAccumulator::curve)
         .def("fit", &MsdAccumulator::fit, nb::arg("t_start"), nb::arg("t_end"));
+
+    nb::class_<ReorientationAccumulator>(m, "ReorientationAccumulator")
+        .def(nb::init<size_t, size_t, size_t, double>(),
+             nb::arg("n_vectors"),
+             nb::arg("max_lag"),
+             nb::arg("origin_stride"),
+             nb::arg("dt"))
+        .def("push", &ReorientationAccumulator::push, nb::arg("vectors").noconvert())
+        .def("curve", &ReorientationAccumulator::curve)
+        .def("fit", &ReorientationAccumulator::fit, nb::arg("t_start"), nb::arg("t_end"));
 
     m.def(
         "_unwrap_positions",
