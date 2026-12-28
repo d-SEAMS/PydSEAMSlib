@@ -449,6 +449,19 @@ NB_MODULE(_core, m) {
             },
             nb::arg("positions").noconvert(),
             nb::arg("box").noconvert())
+        .def(
+            "_copy_identity",
+            [](const Frame &frame,
+               const Array<int, 1> &atom_ids,
+               const Array<int, 1> &mol_ids,
+               const Array<int, 1> &types) {
+                check(seams_system_ids(frame.sys, atom_ids.data(), atom_ids.size()));
+                check(seams_mols(frame.sys, mol_ids.data(), mol_ids.size()));
+                check(seams_system_types(frame.sys, types.data(), types.size()));
+            },
+            nb::arg("atom_ids").noconvert(),
+            nb::arg("mol_ids").noconvert(),
+            nb::arg("types").noconvert())
         .def("count", [](const Frame &frame) { return seams_system_count(frame.sys); })
         .def(
             "_voronoi",

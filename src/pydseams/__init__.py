@@ -68,7 +68,14 @@ from .frame import (
     IceCounts,
     read,
 )
-from .io import available_readers, has_chemfiles, has_readcon, iter_trajectory
+from .io import (
+    TrajectoryArrays,
+    available_readers,
+    has_chemfiles,
+    has_readcon,
+    iter_trajectory,
+    read_trajectory,
+)
 
 __version__ = "2.20.4"
 
@@ -367,6 +374,7 @@ __all__ = [
     "SiteKind",
     "SiteTable",
     "Trajectory",
+    "TrajectoryArrays",
     "UnwrappedCentres",
     "VoronoiCells",
     "__version__",
@@ -389,6 +397,7 @@ __all__ = [
     "parse_site_spec",
     "primitive_rings",
     "read",
+    "read_trajectory",
     "reorientation",
     "reorientation_fit",
     "set_num_threads",
