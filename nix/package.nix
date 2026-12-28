@@ -409,6 +409,9 @@ python3.pkgs.buildPythonPackage {
     "tests/dseams/test_symmetry_native.py"
     "tests/dseams/docs/test_unwrap.py"
     "tests/dseams/docs/test_hbond_lifetime.py"
+    "tests/dseams/docs/test_mean_squared_displacement.py"
+    "tests/dseams/docs/test_reorientation.py"
+    "tests/dseams/docs/test_read_trajectory.py"
   ];
 
   pythonImportsCheck = [
