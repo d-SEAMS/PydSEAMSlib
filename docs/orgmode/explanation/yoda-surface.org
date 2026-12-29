@@ -7,9 +7,12 @@ Use ~read~ for a file and ~iter_trajectory~ for a sequence. Both return frames
 you can pass to routines such as ~Frame.chill_plus~ and ~Frame.voronoi~.
 
 Analyses across frames accept the inputs they need directly.
-~hbond_lifetime~ takes a sequence of bond sets, and ~unwrap_positions~
-takes coordinates and cells. The package calls the native d-SEAMS engine
-for the numerical work.
+~hbond_lifetime~ takes a sequence of bond sets, ~unwrap_positions~ and
+~mean_squared_displacement~ take coordinates and cells, and
+~reorientation~ takes one vector per molecule and frame. The last three
+compare a row of one frame with the same row of another, so
+~read_trajectory~ puts the atoms of every frame in the order of their
+IDs. The package calls the native d-SEAMS engine for the numerical work.
 
 See the [[file:../tutorials/index.org][tutorials]] for worked examples and the
 [[file:../reference/python.org][Python reference]] for arguments and return values.

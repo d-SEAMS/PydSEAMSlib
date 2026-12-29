@@ -90,7 +90,22 @@ coordinates are ~[9.0, 11.0, 13.0]~.
 For ~unwrap_centres(positions, cell, mol_ids=..., masses=...)~, pass one
 molecule ID per atom. Omit the masses for geometric centres. The result
 contains ~mol_ids~ in order of first appearance and ~centres~ with shape
-~(n_frames, n_molecules, 3)~.
+~(n_frames, n_molecules, 3)~. ~pydseams.read_trajectory~ reads the
+positions, cells and molecule IDs from a dump, with the atoms of every
+frame in the order of their IDs.
+
+The two atoms of a bond can lie on opposite sides of the box. Unwrapping
+each of them through time does not bring them together, because each
+follows its own path from its first position. Pass the two sets of atoms
+as two steps of one path instead. Each head then lies at the shortest
+periodic distance from its tail:
+
+#+begin_src python
+start, end = unwrap_positions([[[9.0, 2.0, 2.0]], [[1.0, 2.0, 2.0]]], (10.0, 10.0, 10.0))
+print((end - start)[0].tolist())
+#+end_src
+
+The block prints ~[2.0, 0.0, 0.0]~.
 
 * Adapters and utilities
 

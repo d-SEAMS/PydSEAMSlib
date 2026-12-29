@@ -153,6 +153,7 @@ framework.
    tutorials/bulk-ice
    tutorials/ice-and-clathrate
    tutorials/hydrogen-bonds
+   tutorials/diffusion-and-reorientation
    tutorials/rings
    tutorials/incremental-rings-and-cages
    tutorials/order-parameters
