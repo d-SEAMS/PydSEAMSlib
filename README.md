@@ -130,7 +130,8 @@ assert frame.chill_plus().cubic == 8
 | `dseams.unwrap_positions(...)` | `pydseams.unwrap_positions(...)` |
 
 See the [Python tutorial index](https://python.dseams.info/tutorials/) for
-worked examples, including periodic Voronoi cells and hydrogen-bond lifetimes.
+worked examples, including periodic Voronoi cells, hydrogen-bond lifetimes,
+diffusion and reorientation.
 
 ## Development
 

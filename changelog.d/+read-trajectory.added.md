@@ -1,0 +1,1 @@
+`pydseams.read_trajectory` reads the frames of a dump into arrays of positions, cells, atom IDs, molecule IDs and types, with the atoms of every frame in the order of their IDs. It refuses a dump that holds an atom ID twice in a frame, or whose atom IDs, molecule IDs or types change between frames.
