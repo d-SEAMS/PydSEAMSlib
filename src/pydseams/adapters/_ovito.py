@@ -13,10 +13,27 @@ from __future__ import annotations
 
 import numpy as np
 
+from pydseams._native import _reduced_cell
 from pydseams.features import IceFeaturizer
 from pydseams.frame import Frame
 
 PROPERTY = "Ice state"
+
+
+def _upright(cell):
+    """Return the cell in the engine's axes and the turn that takes it there.
+
+    OVITO keeps a, b and c as the columns of the matrix and lets them point
+    anywhere. The engine needs a along x and b in the xy plane, so the
+    positions take the same turn. It is ``None`` for a cell that lies so.
+    """
+    m = np.asarray(cell, dtype=float)
+    vectors = m[:, :3].T
+    if not np.any(np.triu(vectors, 1)) and np.all(np.diag(vectors) > 0.0):
+        return m, None
+    (_, _, _, lx, ly, lz, xy, xz, yz), turn = _reduced_cell(vectors)
+    upright = np.array([[lx, xy, xz], [0.0, ly, yz], [0.0, 0.0, lz]])
+    return np.column_stack([upright, turn @ m[:, 3:]]), turn
 
 
 def _cell_box(cell):
@@ -58,7 +75,10 @@ def ice_states(frame, data, oxygen_type=None, cutoff=3.5, k=4, ring_adjacent=Tru
         mask = np.ones(len(positions), dtype=bool)
     else:
         mask = np.asarray(particles.particle_types) == int(oxygen_type)
-    box, box_low = _cell_box(data.cell)
+    cell, turn = _upright(data.cell)
+    if turn is not None:
+        positions = positions @ turn.T
+    box, box_low = _cell_box(cell)
     fr = Frame.from_arrays(positions[mask], box, cutoff=cutoff, box_low=box_low)
     _, states = IceFeaturizer(
         fr, k=k, ring_adjacent=ring_adjacent, chill=False
