@@ -1,0 +1,1 @@
+`ice_states` turns the positions of an OVITO scene together with a cell whose vectors do not lie along the axes of the engine, as from an extended XYZ or a POSCAR file. The entries below the diagonal of the cell matrix were dropped, so a perfect crystal in such a cell lost its labels without an error.

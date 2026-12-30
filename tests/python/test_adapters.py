@@ -61,6 +61,41 @@ def test_ovito_cell_box_uses_dump_bound_spans_for_tilt():
     assert box_low == [xmin, ymin, 0.0]
 
 
+@pytest.mark.parametrize("lies", ["straight", "tilted", "left-handed", "half turn"])
+def test_ovito_modifier_turns_the_positions_with_the_cell(lies):
+    from pydseams.adapters._ovito import _upright
+
+    pos, cell = _cubic_diamond(4)
+    columns = np.diag(np.asarray(cell, dtype=float))
+    turn, _ = np.linalg.qr([[1.0, 2.0, 3.0], [0.0, 1.0, 4.0], [5.0, 6.0, 0.0]])
+    turn = turn * np.sign(np.linalg.det(turn))
+    if lies == "tilted":
+        # A quarter of the edge is a lattice vector: the crystal is the same.
+        columns[0, 1:] = cell[0] / 4.0
+    elif lies == "left-handed":
+        columns = columns[:, [1, 0, 2]]
+    elif lies == "half turn":
+        # Every edge stays on its axis, two of them point the other way.
+        turn = np.diag([1.0, -1.0, -1.0])
+    corner = np.array([3.0, -2.0, 5.0])
+    ovcell = turn @ np.column_stack([columns, corner])
+    before = ovcell.copy()
+    data = _Data((pos + corner) @ turn.T, np.ones(len(pos), dtype=int), ovcell)
+    ice_states(0, data, cutoff=3.5)
+    assert (data.particles.props["Ice state"] == STATE_IC).all()
+    assert np.array_equal(data.particles.positions, (pos + corner) @ turn.T)
+    assert np.array_equal(ovcell, before)
+
+    # Each atom keeps its place in the cell, as fractions of the edges.
+    upright, back = _upright(ovcell)
+    sites = data.particles.positions.T
+    np.testing.assert_allclose(
+        np.linalg.solve(upright[:, :3], back @ sites - upright[:, 3:]),
+        np.linalg.solve(ovcell[:, :3], sites - ovcell[:, 3:]),
+        atol=1e-12,
+    )
+
+
 def test_mdanalysis_ice_states_over_a_two_frame_lattice():
     mda = pytest.importorskip("MDAnalysis")
     pos, cell = _cubic_diamond(4)
