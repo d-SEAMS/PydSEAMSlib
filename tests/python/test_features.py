@@ -103,15 +103,29 @@ def test_ion_in_ice_sees_an_ice_shell():
     assert names["ion_shell_ice"] == 1.0
 
 
-def test_ion_environment_numpy_fallback_rejects_tilted_box(monkeypatch):
-    import pydseams.features as feat
+def test_ion_environment_on_a_tilted_box_matches_the_engine():
+    from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
-    monkeypatch.setattr(feat, "yoda", type("YodaStub", (), {})())
-    pos = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], dtype=float)
-    frame = Frame.from_arrays(pos, [10.0, 10.0, 10.0, 2.0, 0.0, 0.0], numbers=[1, 3])
-    with pytest.raises(ValueError, match="orthorhombic only"):
-        ion_environment(frame, np.zeros(2, dtype=np.int8), (3,), cutoff=3.5)
+    cell = [15.0, 10.0, 10.0, 5.0, 0.0, 0.0]
+    pos = np.array([[0.0, 0.0, 0.0], [0.5, 1.0, 0.0], [4.5, 9.0, 0.0]])
+    frame = Frame.from_arrays(pos, cell, numbers=[3, 1, 1], cutoff=2.0)
+    states = np.array([STATE_WATER, STATE_IC, STATE_WATER], dtype=np.int8)
+    ions, shell, fraction, ion_states = ion_environment(frame, states, (3,))
+
+    assert ions.tolist() == [0]
+    assert shell.tolist() == [2]
+    assert fraction.tolist() == [0.5]
+    assert ion_states.tolist() == [ION_FRONT]
+    assert ions.dtype == shell.dtype == np.dtype(int)
+    assert fraction.dtype == np.dtype(float)
+    assert ion_states.dtype == np.dtype(np.int8)
+
+    env = yoda.ionEnvironment(frame.cloud, [False, True, False], [0], 1, 2.0)
+    assert ions.tolist() == list(env.ion)
+    assert shell.tolist() == list(env.shell)
+    assert fraction.tolist() == list(env.iceFraction)
+    assert list(env.state) == [yoda.IonState.front]
 
 
 def test_ion_without_water_shell_is_liquid():
@@ -304,8 +318,6 @@ def test_frame_ion_environment_matches_the_feature_path():
     from pydseams import _yoda as yoda
     from pydseams.frame import Frame
 
-    if not hasattr(yoda, "ionEnvironment"):
-        pytest.skip("engine without ionEnvironment")
     pos, cell = _cubic_diamond(4)
     numbers = [1] * len(pos)
     numbers[0] = 3

@@ -58,10 +58,8 @@ def ion_environment(frame, states, ion_types, cutoff=None):
     Ions are not part of the hydrogen-bond network; the cage assignment
     runs on the water alone and the ions are read against it. A frame
     built with ``all_atoms=True`` or :meth:`Frame.from_arrays` carries
-    every species in its cloud; ``frame.atom_type`` names the water. The
-    engine's ``ionEnvironment`` does the work when the compiled module
-    exposes it; the NumPy path below gives the same answer on older
-    engines.
+    every species in its cloud; ``frame.atom_type`` names the water.
+    The engine's ``ionEnvironment`` classifies each ion.
 
     Parameters
     ----------
@@ -82,6 +80,13 @@ def ion_environment(frame, states, ion_types, cutoff=None):
         the fraction of that shell carrying an ice label, and one of
         ``ION_ICE`` (whole shell ice), ``ION_LIQUID`` (no ice) or
         ``ION_FRONT`` per ion. An ion with an empty shell is liquid.
+
+    Raises
+    ------
+    ValueError
+        If ``cutoff`` is negative or not finite, or if ``states`` is
+        not one-dimensional with one entry per cloud atom or per
+        water atom.
     """
     cut = float(frame.cutoff if cutoff is None else cutoff)
     if not np.isfinite(cut) or cut < 0.0:
@@ -101,58 +106,30 @@ def ion_environment(frame, states, ion_types, cutoff=None):
         full = np.zeros(len(pts), dtype=np.result_type(states, np.int8))
         full[types == frame.atom_type] = states
         states = full
-    if hasattr(yoda, "ionEnvironment"):
-        env = yoda.ionEnvironment(
-            frame.cloud,
-            [bool(s != STATE_WATER) for s in states],
-            [int(i) for i in ions],
-            int(frame.atom_type),
-            cut,
-        )
-        ion_states = np.array(
-            [
-                ION_ICE
-                if s == yoda.IonState.ice
-                else ION_FRONT
-                if s == yoda.IonState.front
-                else ION_LIQUID
-                for s in env.state
-            ],
-            dtype=np.int8,
-        )
-        return (
-            np.asarray(env.ion, dtype=int),
-            np.asarray(env.shell, dtype=int),
-            np.asarray(env.iceFraction, dtype=float),
-            ion_states,
-        )
-    pos = np.array([[p.x, p.y, p.z] for p in pts], dtype=float)
-    box_full = np.asarray(frame.box, dtype=float)
-    if box_full.size >= 6 and np.max(np.abs(box_full[3:6])) > 1e-12:
-        raise ValueError(
-            "ion_environment NumPy fallback is orthorhombic only; "
-            "use yoda.ionEnvironment for a tilted box"
-        )
-    box = box_full[:3]
-    water = np.nonzero(types == frame.atom_type)[0]
-    ice_water = states[water] != STATE_WATER
-    water_pos = pos[water]
-    shell = np.zeros(len(ions), dtype=int)
-    fraction = np.zeros(len(ions), dtype=float)
-    ion_states = np.full(len(ions), ION_LIQUID, dtype=np.int8)
-    for j, i in enumerate(ions):
-        d = water_pos - pos[i]
-        d -= box * np.round(d / box)
-        near = np.sqrt((d**2).sum(axis=1)) < cut
-        shell[j] = int(near.sum())
-        if shell[j] == 0:
-            continue
-        fraction[j] = float(ice_water[near].mean())
-        if fraction[j] >= 1.0:
-            ion_states[j] = ION_ICE
-        elif fraction[j] > 0.0:
-            ion_states[j] = ION_FRONT
-    return ions, shell, fraction, ion_states
+    env = yoda.ionEnvironment(
+        frame.cloud,
+        [bool(s != STATE_WATER) for s in states],
+        [int(i) for i in ions],
+        int(frame.atom_type),
+        cut,
+    )
+    ion_states = np.array(
+        [
+            ION_ICE
+            if s == yoda.IonState.ice
+            else ION_FRONT
+            if s == yoda.IonState.front
+            else ION_LIQUID
+            for s in env.state
+        ],
+        dtype=np.int8,
+    )
+    return (
+        np.asarray(env.ion, dtype=int),
+        np.asarray(env.shell, dtype=int),
+        np.asarray(env.iceFraction, dtype=float),
+        ion_states,
+    )
 
 
 def ion_features(frame, states, ion_types, cutoff=None):
