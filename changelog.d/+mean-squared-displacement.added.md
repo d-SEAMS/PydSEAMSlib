@@ -1,0 +1,1 @@
+`pydseams.mean_squared_displacement` gives the mean squared displacement at each lag, in total, along an axis and across it, in square angstroms. `pydseams.mean_squared_displacement_fit` fits the diffusion coefficients in a window of lag times, in square angstroms per unit of `dt`, and the exponent `alpha` with which the displacement grows in time.

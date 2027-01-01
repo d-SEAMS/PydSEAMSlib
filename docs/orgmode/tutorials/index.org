@@ -15,6 +15,7 @@ you want to measure.
 | [[file:bulk-ice.org][Bulk ice]] | Compare cutoff CHILL+, mutual-4 CHILL+, and cages on mixed TIP4P and cubic ice |
 | [[file:ice-and-clathrate.org][Ice and clathrate]] | CHILL+ stars and signature cages on sI clathrate |
 | [[file:hydrogen-bonds.org][Hydrogen bonds]] | Count water pairs and measure how long they persist |
+| [[file:diffusion-and-reorientation.org][Diffusion and reorientation]] | Follow molecules through a dump and measure how fast they move and turn |
 | [[file:rings.org][Primitive rings]] | Hydrogen-bond and cutoff primitive ring census |
 | [[file:incremental-rings-and-cages.org][Track rings and cages across frames]] | Compare carried updates with fresh per-frame calculations |
 | [[file:order-parameters.org][Order parameters]] | Steinhardt q_l and the Lechner-Dellago average |

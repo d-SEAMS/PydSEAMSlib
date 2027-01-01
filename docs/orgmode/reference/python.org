@@ -254,8 +254,11 @@ See the [[file:../howto/ase.org][ASE how-to]] for worked examples.
 
 | Task | Call |
 |------+------|
-| Compute continuous or intermittent hydrogen-bond lifetimes | ~pydseams.hbond_lifetime~ |
+| Compute continuous or intermittent hydrogen-bond lifetimes | ~pydseams.hbond_lifetime~, ~pydseams.hbond_lifetime_fit~ |
+| Read a trajectory into arrays in the order of the atom IDs | ~pydseams.read_trajectory~ |
 | Unwrap sites or centres across periodic frames | ~pydseams.unwrap_positions~, ~pydseams.unwrap_centres~ |
+| Compute mean squared displacements and diffusion coefficients | ~pydseams.mean_squared_displacement~, ~pydseams.mean_squared_displacement_fit~ |
+| Compute rotational correlations and their relaxation times | ~pydseams.reorientation~, ~pydseams.reorientation_fit~ |
 | Find volumes, surfaces, and image-resolved faces | ~Frame.voronoi~ or ~pydseams.voronoi~ |
 | Count primitive rings from a frame | ~Frame.ring_census~ |
 | Compare cutoff and mutual-neighbour CHILL+ | ~Frame.chill_plus(graph="mutual")~ |

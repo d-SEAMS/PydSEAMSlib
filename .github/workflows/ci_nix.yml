@@ -2,7 +2,7 @@ name: Nix flake
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - '.github/workflows/ci_nix.yml'
       - 'flake.nix'
@@ -38,8 +38,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: nix-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: nix-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')) }}
 
 jobs:
   check:

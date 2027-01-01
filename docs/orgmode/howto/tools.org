@@ -38,7 +38,9 @@ data = pipeline.compute()
 print(data.particles["Ice state"][...])
 #+end_src
 
-Triclinic OVITO cells pass through as LAMMPS bound spans and tilts.
+The cell may be tilted, and its vectors may point in any direction. The
+analysis turns a copy of the positions together with the cell, and the
+scene stays as it is.
 
 * Command line
 

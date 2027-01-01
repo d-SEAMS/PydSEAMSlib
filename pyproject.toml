@@ -73,8 +73,9 @@ limited-api = true
 
 [tool.meson-python.args]
 # Eigen always comes from its wrap so the sdist carries it. The runtime
-# tags install libseams and libseams_lang from the seams-core subproject
-# next to the extensions, and leave its headers and static archives out.
+# tags install libyodaLib, libseams and libseams_lang from the seams-core
+# subproject next to the extensions, and leave its headers and static
+# archives out.
 # A conda build appends --force-fallback-for= so the later flag wins and
 # pkg-config eigen3 is used instead.
 setup = ["--force-fallback-for=eigen3"]
@@ -120,7 +121,7 @@ inherit.config-settings = "append"
 # linkcell is a Rust crate; the manylinux image has no toolchain.
 before-all = """
 dnf -y install sqlite-devel
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+bash {project}/scripts/install_rust.sh
 """
 environment = { PATH = "$HOME/.cargo/bin:$PATH" }
 

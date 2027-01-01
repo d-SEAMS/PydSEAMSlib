@@ -134,3 +134,53 @@ def test_skewed_triclinic_unwrap_takes_euclidean_image_across_cell_change():
 
     out = ds.unwrap_positions(wrapped, boxes)
     assert np.allclose(out, truth, atol=1e-9)
+
+
+def test_one_frame_keeps_its_coordinates():
+    atoms = np.array(
+        [[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [9.5, 5.0, 5.0], [0.5, 5.0, 5.0]]]
+    )
+    cell = [10.0, 10.0, 10.0]
+    np.testing.assert_array_equal(ds.unwrap_positions(atoms, cell), atoms)
+    centres = ds.unwrap_centres(atoms, cell, mol_ids=[7, 7, 3, 3])
+    np.testing.assert_array_equal(centres.mol_ids, [7, 3])
+    # The second molecule lies across a face of the cell, and so does its centre.
+    expected = [[[2.5, 3.5, 4.5], [10.0, 5.0, 5.0]]]
+    np.testing.assert_allclose(centres.centres, expected, rtol=1e-14)
+
+
+@pytest.mark.parametrize(
+    "arguments, error, message",
+    [
+        ({"positions": np.zeros((0, 2, 3))}, ValueError, "with frames and atoms"),
+        ({"positions": np.zeros((3, 0, 3))}, ValueError, "with frames and atoms"),
+        ({"positions": np.zeros((2, 3))}, ValueError, "with frames and atoms"),
+        ({"positions": np.full((3, 2, 3), np.nan)}, RuntimeError, "is not finite"),
+        ({"cell": np.ones((2, 3))}, ValueError, "one cell or one cell per frame"),
+        ({"cell": [1.0, 1.0]}, ValueError, "three lengths or nine"),
+        ({"cell": [5.0, -5.0, 5.0]}, RuntimeError, "periodic box is invalid"),
+    ],
+)
+def test_bad_trajectories_are_refused(arguments, error, message):
+    call = {"positions": np.zeros((3, 2, 3)), "cell": [5.0, 5.0, 5.0], **arguments}
+    with pytest.raises(error, match=message):
+        ds.unwrap_positions(**call)
+    with pytest.raises(error, match=message):
+        ds.unwrap_centres(**call, mol_ids=[1, 1])
+
+
+@pytest.mark.parametrize(
+    "arguments, error, message",
+    [
+        ({"mol_ids": [1]}, ValueError, "one integer per atom"),
+        ({"mol_ids": [1.0, 1.0]}, ValueError, "one integer per atom"),
+        ({"mol_ids": [2**31, 1]}, ValueError, "supported integer range"),
+        ({"masses": [1.0]}, ValueError, "one value per atom"),
+        ({"masses": [1.0, 0.0]}, RuntimeError, "masses must be finite and positive"),
+        ({"masses": [1.0, np.nan]}, RuntimeError, "masses must be finite and positive"),
+    ],
+)
+def test_bad_molecules_are_refused(arguments, error, message):
+    call = {"mol_ids": [1, 1], **arguments}
+    with pytest.raises(error, match=message):
+        ds.unwrap_centres(np.zeros((3, 2, 3)), [5.0, 5.0, 5.0], **call)

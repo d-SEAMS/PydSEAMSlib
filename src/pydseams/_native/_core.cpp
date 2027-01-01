@@ -88,18 +88,30 @@ struct Frame {
     Frame &operator=(const Frame &) = delete;
 };
 
+// The time grid of a correlation: every origin_stride-th saved frame starts an
+// origin, and saved frames are dt apart.
+void check_grid(size_t origin_stride, double dt) {
+    if (origin_stride == 0) {
+        throw std::invalid_argument("origin_stride must be > 0");
+    }
+    if (!std::isfinite(dt) || !(dt > 0.0)) {
+        throw std::invalid_argument("dt must be finite and > 0");
+    }
+}
+
+void check_window(double t_start, double t_end) {
+    if (!std::isfinite(t_start) || !std::isfinite(t_end)) {
+        throw std::invalid_argument("fit window must be finite");
+    }
+}
+
 struct HbondLifetimeAccumulator {
     seams_hbond_tcf *handle = nullptr;
     std::vector<int> donors_;
     std::vector<int> acceptors_;
 
     HbondLifetimeAccumulator(size_t max_lag, size_t origin_stride, double dt, bool directed) {
-        if (origin_stride == 0) {
-            throw std::invalid_argument("origin_stride must be > 0");
-        }
-        if (!std::isfinite(dt) || !(dt > 0.0)) {
-            throw std::invalid_argument("dt must be finite and > 0");
-        }
+        check_grid(origin_stride, dt);
         seams_hbond_tcf *created = nullptr;
         const seams_status st
             = seams_hbond_tcf_create(max_lag, origin_stride, dt, directed, &created);
@@ -149,9 +161,7 @@ struct HbondLifetimeAccumulator {
     }
 
     nb::tuple fit(double t_start = 0.0, double t_end = 0.0) const {
-        if (!std::isfinite(t_start) || !std::isfinite(t_end)) {
-            throw std::invalid_argument("fit window must be finite");
-        }
+        check_window(t_start, t_end);
         double tau_c_int = 0.0;
         double tau_c_exp = 0.0;
         double tau_s_int = 0.0;
@@ -159,6 +169,114 @@ struct HbondLifetimeAccumulator {
         check(seams_hbond_tcf_fit(
             handle, t_start, t_end, &tau_c_int, &tau_c_exp, &tau_s_int, &tau_s_exp));
         return nb::make_tuple(tau_c_int, tau_c_exp, tau_s_int, tau_s_exp);
+    }
+};
+
+struct MsdAccumulator {
+    std::unique_ptr<seams_msd, decltype(&seams_msd_destroy)> handle{nullptr, seams_msd_destroy};
+
+    MsdAccumulator(size_t n_particles,
+                   size_t max_lag,
+                   size_t origin_stride,
+                   double dt,
+                   const std::array<double, 3> &axis) {
+        check_grid(origin_stride, dt);
+        seams_msd *created = nullptr;
+        check(seams_msd_create(n_particles, max_lag, origin_stride, dt, axis.data(), &created));
+        handle.reset(created);
+    }
+
+    // An empty cell stands for coordinates that are unwrapped already.
+    void push(const Array<const double, 2> &positions, const Array<const double, 1> &cell) {
+        if (positions.shape(1) != 3) {
+            throw std::invalid_argument("positions are N by 3");
+        }
+        const size_t n_cell = cell.shape(0);
+        if (n_cell != 0 && n_cell != 9) {
+            throw std::invalid_argument("a cell has nine LAMMPS cell numbers");
+        }
+        seams_status st;
+        {
+            nb::gil_scoped_release release;
+            st = seams_msd_push(handle.get(),
+                                positions.data(),
+                                positions.shape(0),
+                                n_cell == 0 ? nullptr : cell.data(),
+                                n_cell);
+        }
+        check(st);
+    }
+
+    nb::tuple curve() const {
+        size_t count = 0;
+        check(
+            seams_msd_curve(handle.get(), nullptr, nullptr, nullptr, nullptr, nullptr, 0, &count));
+        std::vector<double> lag_time(count), total(count), axial(count), lateral(count);
+        std::vector<size_t> n_origins(count);
+        check(seams_msd_curve(handle.get(),
+                              lag_time.data(),
+                              total.data(),
+                              axial.data(),
+                              lateral.data(),
+                              n_origins.data(),
+                              count,
+                              &count));
+        return nb::make_tuple(lag_time, total, axial, lateral, n_origins);
+    }
+
+    nb::tuple fit(double t_start, double t_end) const {
+        check_window(t_start, t_end);
+        double d_total = 0.0;
+        double d_axial = 0.0;
+        double d_lateral = 0.0;
+        double alpha = 0.0;
+        check(seams_msd_fit(handle.get(), t_start, t_end, &d_total, &d_axial, &d_lateral, &alpha));
+        return nb::make_tuple(d_total, d_axial, d_lateral, alpha);
+    }
+};
+
+struct ReorientationAccumulator {
+    std::unique_ptr<seams_reorient, decltype(&seams_reorient_destroy)> handle{
+        nullptr, seams_reorient_destroy};
+
+    ReorientationAccumulator(size_t n_vectors, size_t max_lag, size_t origin_stride, double dt) {
+        check_grid(origin_stride, dt);
+        seams_reorient *created = nullptr;
+        check(seams_reorient_create(n_vectors, max_lag, origin_stride, dt, &created));
+        handle.reset(created);
+    }
+
+    void push(const Array<const double, 2> &vectors) {
+        if (vectors.shape(1) != 3) {
+            throw std::invalid_argument("vectors are N by 3");
+        }
+        seams_status st;
+        {
+            nb::gil_scoped_release release;
+            st = seams_reorient_push(handle.get(), vectors.data(), vectors.shape(0));
+        }
+        check(st);
+    }
+
+    nb::tuple curve() const {
+        size_t count = 0;
+        check(seams_reorient_curve(handle.get(), nullptr, nullptr, nullptr, nullptr, 0, &count));
+        std::vector<double> lag_time(count), c1(count), c2(count);
+        std::vector<size_t> n_origins(count);
+        check(seams_reorient_curve(
+            handle.get(), lag_time.data(), c1.data(), c2.data(), n_origins.data(), count, &count));
+        return nb::make_tuple(lag_time, c1, c2, n_origins);
+    }
+
+    nb::tuple fit(double t_start, double t_end) const {
+        check_window(t_start, t_end);
+        double tau1_int = 0.0;
+        double tau1_exp = 0.0;
+        double tau2_int = 0.0;
+        double tau2_exp = 0.0;
+        check(seams_reorient_fit(
+            handle.get(), t_start, t_end, &tau1_int, &tau1_exp, &tau2_int, &tau2_exp));
+        return nb::make_tuple(tau1_int, tau1_exp, tau2_int, tau2_exp);
     }
 };
 
@@ -195,6 +313,30 @@ NB_MODULE(_core, m) {
              &HbondLifetimeAccumulator::fit,
              nb::arg("t_start") = 0.0,
              nb::arg("t_end") = 0.0);
+
+    nb::class_<MsdAccumulator>(m, "MsdAccumulator")
+        .def(nb::init<size_t, size_t, size_t, double, const std::array<double, 3> &>(),
+             nb::arg("n_particles"),
+             nb::arg("max_lag"),
+             nb::arg("origin_stride"),
+             nb::arg("dt"),
+             nb::arg("axis"))
+        .def("push",
+             &MsdAccumulator::push,
+             nb::arg("positions").noconvert(),
+             nb::arg("cell").noconvert())
+        .def("curve", &MsdAccumulator::curve)
+        .def("fit", &MsdAccumulator::fit, nb::arg("t_start"), nb::arg("t_end"));
+
+    nb::class_<ReorientationAccumulator>(m, "ReorientationAccumulator")
+        .def(nb::init<size_t, size_t, size_t, double>(),
+             nb::arg("n_vectors"),
+             nb::arg("max_lag"),
+             nb::arg("origin_stride"),
+             nb::arg("dt"))
+        .def("push", &ReorientationAccumulator::push, nb::arg("vectors").noconvert())
+        .def("curve", &ReorientationAccumulator::curve)
+        .def("fit", &ReorientationAccumulator::fit, nb::arg("t_start"), nb::arg("t_end"));
 
     m.def(
         "_unwrap_positions",
@@ -307,6 +449,19 @@ NB_MODULE(_core, m) {
             },
             nb::arg("positions").noconvert(),
             nb::arg("box").noconvert())
+        .def(
+            "_copy_identity",
+            [](const Frame &frame,
+               const Array<int, 1> &atom_ids,
+               const Array<int, 1> &mol_ids,
+               const Array<int, 1> &types) {
+                check(seams_system_ids(frame.sys, atom_ids.data(), atom_ids.size()));
+                check(seams_mols(frame.sys, mol_ids.data(), mol_ids.size()));
+                check(seams_system_types(frame.sys, types.data(), types.size()));
+            },
+            nb::arg("atom_ids").noconvert(),
+            nb::arg("mol_ids").noconvert(),
+            nb::arg("types").noconvert())
         .def("count", [](const Frame &frame) { return seams_system_count(frame.sys); })
         .def(
             "_voronoi",

@@ -1,0 +1,1 @@
+`pydseams.reorientation` gives the first and second Legendre correlation of dipoles, bonds or other molecule-fixed vectors at each lag. `pydseams.reorientation_fit` gives their relaxation times, as integrals up to the first zero and as single-exponential decay times fitted in a window.

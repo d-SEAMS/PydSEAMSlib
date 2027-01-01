@@ -1,0 +1,1 @@
+Release wheels on all four platforms now build with Rust 1.91.1 instead of the day's latest stable release, with a SHA-256 check on the fixed Linux rustup installer, and the clean-install test images are named by digest.

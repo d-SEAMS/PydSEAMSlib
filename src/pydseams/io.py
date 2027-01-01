@@ -11,8 +11,12 @@ import math
 import operator
 import os
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+
+from ._native import _core
 from .frame import Frame
 
 _CHEMFILES = {".pdb", ".gro", ".dcd", ".xtc", ".trr"}
@@ -32,6 +36,21 @@ def _is_bool(value):
         isinstance(value, bool)
         or getattr(getattr(value, "dtype", None), "kind", "") == "b"
     )
+
+
+def _frame_window(start, stop, stride):
+    """Check a window of frames and return its bounds as integers."""
+    bounds = "start and stop must be nonnegative and stride must be positive"
+    if _is_bool(start) or _is_bool(stride) or _is_bool(stop):
+        raise ValueError(bounds)
+    try:
+        start, stride = operator.index(start), operator.index(stride)
+        stop = None if stop is None else operator.index(stop)
+    except TypeError as exc:
+        raise ValueError(bounds) from exc
+    if start < 0 or stride < 1 or (stop is not None and stop < 0):
+        raise ValueError(bounds)
+    return start, stop, stride
 
 
 def _site_index(raw, ordinal, n_sites):
@@ -118,27 +137,17 @@ def iter_trajectory(
         retains the periodic cell and the one-based trajectory frame number.
     """
     try:
-        import numpy as np
         import readcon
         from ase.cell import Cell
         from ase.geometry import wrap_positions
     except ImportError as exc:
         raise RuntimeError(
-            "named-site trajectories need numpy, ase, and the readcon extra"
+            "named-site trajectories need ase and the readcon extra"
         ) from exc
 
     from .aseio import _dump_box
 
-    bounds = "start and stop must be nonnegative and stride must be positive"
-    if _is_bool(start) or _is_bool(stride) or _is_bool(stop):
-        raise ValueError(bounds)
-    try:
-        start, stride = operator.index(start), operator.index(stride)
-        stop = None if stop is None else operator.index(stop)
-    except TypeError as exc:
-        raise ValueError(bounds) from exc
-    if start < 0 or stride < 1 or (stop is not None and stop < 0):
-        raise ValueError(bounds)
+    start, stop, stride = _frame_window(start, stop, stride)
     if isinstance(hydrogen_names, str):
         hydrogen_names = (hydrogen_names,)
     else:
@@ -295,6 +304,113 @@ def iter_trajectory(
             frame.cloud.currentFrame = frame.frame
             frame._cell_rotation = rotation
             yield frame
+
+
+@dataclass(frozen=True)
+class TrajectoryArrays:
+    """Frames of a trajectory with the same atom in the same row.
+
+    Attributes
+    ----------
+    positions : numpy.ndarray
+        Coordinates in angstroms, shape ``(n_frames, n_atoms, 3)``.
+    cells : numpy.ndarray
+        Nine LAMMPS cell numbers of each frame, shape ``(n_frames, 9)``: the
+        origin, the edge lengths, and the tilt factors xy, xz and yz.
+    atom_ids, mol_ids, types : numpy.ndarray
+        ID, molecule ID and type of the atom in each row, in ascending order
+        of the atom IDs.
+    """
+
+    positions: np.ndarray
+    cells: np.ndarray
+    atom_ids: np.ndarray
+    mol_ids: np.ndarray
+    types: np.ndarray
+
+
+def read_trajectory(path, *, atom_type=None, start=0, stop=None, stride=1):
+    """Read frames into arrays that hold the same atom in the same row.
+
+    A dump may list its atoms in another order in each frame. Here the rows
+    follow the atom IDs, as `unwrap_positions`, `mean_squared_displacement`
+    and the other functions of trajectories need them.
+
+    Parameters
+    ----------
+    path : str or path-like
+        LAMMPS dump, or another trajectory that this build can read.
+    atom_type : int, optional
+        LAMMPS type of the atoms to read. By default, read every atom.
+    start, stop, stride : int, optional
+        Zero-based start, exclusive stop and positive step in frames.
+        By default, read every frame.
+
+    Returns
+    -------
+    TrajectoryArrays
+        Positions and cells of the frames, and the identity of each row.
+
+    Raises
+    ------
+    ValueError
+        If a frame holds an atom ID twice, or if a later frame has other atom
+        IDs than the first or gives an atom another molecule ID or type.
+
+    Notes
+    -----
+    In a dump without an ``id`` column, the IDs count the lines of a frame, so
+    the lines have to keep their order. Without a ``mol`` column, the molecule
+    ID of an atom is its atom ID.
+    """
+    start, stop, stride = _frame_window(start, stop, stride)
+    kept = -1
+    if atom_type is not None:
+        try:
+            kept = operator.index(atom_type)
+        except TypeError as exc:
+            raise ValueError("atom_type must be a positive LAMMPS type") from exc
+        if _is_bool(atom_type) or kept < 1:
+            raise ValueError("atom_type must be a positive LAMMPS type")
+    filename = os.fsencode(path)
+    total = _core._path_nframes(filename)
+    window = range(start, total if stop is None else min(stop, total), stride)
+    if not window:
+        raise ValueError(f"the window holds none of the {total} frames")
+    frame = _core.Frame()
+    cells = np.empty((len(window), 9))
+    positions = atom_ids = mol_ids = types = None
+    for row, index in enumerate(window):
+        count = frame._read(filename, index + 1, kept)
+        xyz = np.empty((count, 3))
+        ids, molecules, kinds = np.empty((3, count), dtype=np.intc)
+        frame._copy_geometry(xyz, cells[row])
+        frame._copy_identity(ids, molecules, kinds)
+        order = np.argsort(ids, kind="stable")
+        ids, molecules, kinds = ids[order], molecules[order], kinds[order]
+        repeated = ids[1:][ids[1:] == ids[:-1]]
+        if len(repeated):
+            raise ValueError(f"frame {index + 1} holds atom ID {repeated[0]} twice")
+        if positions is None:
+            positions = np.empty((len(window), count, 3))
+            atom_ids, mol_ids, types = ids, molecules, kinds
+        elif not np.array_equal(ids, atom_ids):
+            raise ValueError(
+                f"frame {index + 1} has other atom IDs than frame {start + 1}"
+            )
+        for name, now, first in (
+            ("molecule ID", molecules, mol_ids),
+            ("type", kinds, types),
+        ):
+            changed = np.flatnonzero(now != first)
+            if len(changed):
+                atom = changed[0]
+                raise ValueError(
+                    f"atom {ids[atom]} has {name} {now[atom]} in frame {index + 1} "
+                    f"and {first[atom]} in frame {start + 1}"
+                )
+        positions[row] = xyz[order]
+    return TrajectoryArrays(positions, cells, atom_ids, mol_ids, types)
 
 
 def read(path, frame=1, **kwargs):

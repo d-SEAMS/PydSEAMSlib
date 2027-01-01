@@ -1,0 +1,245 @@
+#+TITLE: Measure diffusion and reorientation from a trajectory
+#+bibliography: ../../source/bibtex/pyseamsDocs.bib
+#+OPTIONS: toc:nil num:nil
+
+Read a LAMMPS dump into arrays ordered by atom ID, follow its
+molecules across the periodic box, and fit a diffusion coefficient and
+two reorientation times. Save the eight Python blocks below together as
+~diffusion.py~ and run ~python diffusion.py~. The script writes a dump
+of about 4 MB and runs in a few seconds.
+
+#+begin_src bash
+python -m pip install 'pydseamslib'
+#+end_src
+
+* Make a trajectory with known answers
+
+With a trajectory made for the purpose, every fitted number can be
+checked against its exact value. This one holds 64 molecules of two
+atoms, 1.1 Å apart, in a cube of 20 Å, and 1001 frames 0.5 ps apart. At
+each step every centre moves by plus or minus 0.1 Å along each axis, and
+every molecule tilts by 0.2 radian in a random direction.
+
+#+begin_src python
+import numpy as np
+
+import pydseams as ds
+
+molecules, frames, dt = 64, 1001, 0.5  # dt in ps
+step, turn, edge = 0.1, 0.2, 20.0  # angstrom, radian, angstrom
+rng = np.random.default_rng(7)
+
+centre = np.empty((frames, molecules, 3))
+axis = np.empty_like(centre)
+centre[0] = rng.uniform(0.0, edge, (molecules, 3))
+axis[0] = [0.0, 0.0, 1.0]
+for k in range(1, frames):
+    centre[k] = centre[k - 1] + rng.choice([-step, step], (molecules, 3))
+    side = np.cross(axis[k - 1], rng.normal(size=(molecules, 3)))
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    axis[k] = np.cos(turn) * axis[k - 1] + np.sin(turn) * side
+#+end_src
+
+The diffusion coefficient of this walk is
+\(D = \mathrm{step}^2 / (2\,\mathrm{dt}) = 0.0100\) square angstroms
+per ps. Its first and second rotational correlations fall by the factors
+\(\cos 0.2\) and \(1 - 1.5 \sin^2 0.2\) per step, which gives
+\(\tau_1 = 24.8\) ps and \(\tau_2 = 8.2\) ps.
+
+The next block writes the trajectory as a LAMMPS dump, with the
+coordinates wrapped into the box and rounded to four decimals and the
+atom lines of every frame in another order.
+
+#+begin_src python
+with open("molecules.lammpstrj", "w") as dump:
+    for k in range(frames):
+        half = 0.55 * axis[k]
+        ends = np.stack([centre[k] - half, centre[k] + half], axis=1)
+        xyz = ends.reshape(-1, 3) % edge
+        dump.write(f"ITEM: TIMESTEP\n{k}\nITEM: NUMBER OF ATOMS\n{len(xyz)}\n")
+        dump.write("ITEM: BOX BOUNDS pp pp pp\n" + 3 * f"0 {edge}\n")
+        dump.write("ITEM: ATOMS id mol type x y z\n")
+        for atom in rng.permutation(len(xyz)):
+            x, y, z = xyz[atom]
+            identity = f"{atom + 1} {atom // 2 + 1} {atom % 2 + 1}"
+            dump.write(f"{identity} {x:.4f} {y:.4f} {z:.4f}\n")
+#+end_src
+
+The two atoms of a molecule share a ~mol~ ID and have the types 1 and 2.
+Wrapping can put them on opposite sides of the box. The changing order
+of the lines is that of a dump written by a parallel LAMMPS run.
+
+* Read the dump into ordered arrays
+
+~ds.read_trajectory~ puts the atoms of every frame in the order of their
+IDs, whatever the order of the lines. It refuses a dump in which an atom
+ID stands twice in a frame, or in which the atom IDs, molecule IDs or
+types change from one frame to another.
+
+#+begin_src python
+data = ds.read_trajectory("molecules.lammpstrj")
+print(data.positions.shape)
+print(data.atom_ids[:4], data.mol_ids[:4], data.types[:4])
+#+end_src
+
+#+begin_example
+(1001, 128, 3)
+[1 2 3 4] [1 1 2 2] [1 2 1 2]
+#+end_example
+
+The array ~data.positions~ holds 1001 frames of 128 atoms in angstroms.
+Its first four rows are the atoms 1 to 4, the two ends of the molecules
+1 and 2. The nine numbers per frame in ~data.cells~ are the origin, the
+edge lengths and the tilts ~xy~, ~xz~ and ~yz~ of the LAMMPS box.
+
+* Follow the molecules across the faces
+
+~ds.unwrap_centres~ puts each molecule together around its first atom
+and follows its centre across the faces of the box. Without ~masses~ it
+returns geometric centres. ~ds.mean_squared_displacement~ averages the
+squared displacement over all time origins, for lags of up to ~max_lag~
+frames. With ~max_lag=0~ it takes every lag and keeps all frames in
+memory.
+
+#+begin_src python
+paths = ds.unwrap_centres(data.positions, data.cells, mol_ids=data.mol_ids).centres
+curve = ds.mean_squared_displacement(paths, dt=dt, max_lag=100)
+for lag in (1, 10, 100):
+    time, total = curve.lag_time[lag], curve.total[lag]
+    print(f"{time:5.1f} ps  {total:.3f} A^2  {curve.n_origins[lag]} origins")
+#+end_src
+
+#+begin_example
+  0.5 ps  0.030 A^2  1000 origins
+  5.0 ps  0.299 A^2  991 origins
+ 50.0 ps  2.993 A^2  901 origins
+#+end_example
+
+The mean squared displacement grows in proportion to the lag time.
+~n_origins~ falls by one with each frame of lag. The result also holds
+the parts ~axial~ and ~lateral~, along the direction ~axis~ and across
+it.
+
+* Fit the diffusion coefficient
+
+~ds.mean_squared_displacement_fit~ fits a line to the lags from
+~t_start~ to ~t_end~ and returns ~d_total~, ~d_axial~ and ~d_lateral~ in
+square angstroms per unit of ~dt~. One square angstrom per ps is
+\(10^{-4}\ \mathrm{cm}^2/\mathrm{s}\). It also returns ~alpha~, the
+exponent with which the displacement grows in time: 1 for diffusion and
+2 for motion at constant velocity.
+
+#+begin_src python
+window = {"max_lag": 100, "t_start": 2.0, "t_end": 20.0}
+fit = ds.mean_squared_displacement_fit(paths, dt=dt, **window)
+exact = step**2 / (2 * dt)
+print(f"D = {fit.d_total:.4f} A^2/ps, alpha = {fit.alpha:.3f}, exact D = {exact:.4f}")
+#+end_src
+
+#+begin_example
+D = 0.0100 A^2/ps, alpha = 0.999, exact D = 0.0100
+#+end_example
+
+The fit returns the exact coefficient, and ~alpha~ shows that the
+motion is diffusive in the window.
+
+The coordinates of the dump jump when an atom crosses a face. Fitted as
+they are, they give a wrong coefficient:
+
+#+begin_src python
+wrapped = ds.mean_squared_displacement_fit(data.positions, dt=dt, **window)
+print(f"D = {wrapped.d_total:.4f} A^2/ps, alpha = {wrapped.alpha:.3f}")
+#+end_src
+
+#+begin_example
+D = 0.2374 A^2/ps, alpha = 0.457
+#+end_example
+
+The jumps make ~d_total~ 24 times too large, and ~alpha~ far from 1
+shows it. With ~cell=data.cells~ the function follows each atom across
+the faces, but does not join the atoms to molecules. It then returns
+0.0126 square angstroms per ps with an ~alpha~ of 0.960, because the
+turning of the molecules adds to the motion of their atoms.
+
+* Measure how fast the molecules turn
+
+The two atoms of a molecule can lie on opposite sides of the box, and
+their plain difference is then about as long as its edge. Unwrapping
+each atom through time does not repair this, because each follows its
+own path from its first position. The function ~bond_vectors~ passes the
+two sets of atoms to ~ds.unwrap_positions~ as two steps of one path, so
+each head lies at the shortest periodic distance from its tail, in every
+cell. ~ds.reorientation~ then returns ~c1~ and ~c2~, the mean first and
+second Legendre polynomial of the cosine between a vector and the same
+vector one lag later. The length of a vector does not matter.
+
+#+begin_src python
+tail, head = data.types == 1, data.types == 2
+assert (data.mol_ids[tail] == data.mol_ids[head]).all()
+
+
+def bond_vectors(xyz, cell):
+    """Shortest periodic vector from the tail of each bond to its head."""
+    start, end = ds.unwrap_positions([xyz[tail], xyz[head]], cell)
+    return end - start
+
+
+bonds = [bond_vectors(xyz, cell) for xyz, cell in zip(data.positions, data.cells)]
+turned = ds.reorientation(bonds, dt=dt, max_lag=100)
+for lag in (1, 10, 50):
+    time, c1, c2 = turned.lag_time[lag], turned.c1[lag], turned.c2[lag]
+    print(f"{time:5.1f} ps  C1 {c1:.3f}  C2 {c2:.3f}")
+#+end_src
+
+#+begin_example
+  0.5 ps  C1 0.980  C2 0.941
+  5.0 ps  C1 0.816  C2 0.541
+ 25.0 ps  C1 0.362  C2 0.041
+#+end_example
+
+~c2~ falls faster than ~c1~: at 25 ps it has all but vanished, while
+~c1~ still stands at 0.362.
+
+For each curve ~ds.reorientation_fit~ returns the integral up to its
+first zero, ~tau1_int~ and ~tau2_int~, and the decay time of a single
+exponential fitted in a window, ~tau1_exp~ and ~tau2_exp~.
+
+#+begin_src python
+times = ds.reorientation_fit(bonds, dt=dt, max_lag=100, t_start=0.5, t_end=20.0)
+print(f"tau1 = {times.tau1_exp:.1f} ps, tau2 = {times.tau2_exp:.1f} ps")
+exact = -dt / np.log([np.cos(turn), 1.0 - 1.5 * np.sin(turn) ** 2])
+print(f"exact {exact[0]:.1f} ps and {exact[1]:.1f} ps")
+#+end_src
+
+#+begin_example
+tau1 = 24.7 ps, tau2 = 8.2 ps
+exact 24.8 ps and 8.2 ps
+#+end_example
+
+Both fitted times lie within one percent of the exact ones.
+
+* Use your own trajectory
+
+Of the first two blocks keep only the imports, and leave out the
+comparisons with ~exact~. Pass the path of your dump to
+~ds.read_trajectory~ and set ~dt~ to the time between saved frames.
+~atom_type~, ~start~, ~stop~ and ~stride~ limit what is read. Choose the
+two atoms of your molecular vector by their types in ~tail~ and ~head~,
+and pass one mass per atom as ~masses~ to ~ds.unwrap_centres~ for
+centres of mass. The frames have to follow each other closely enough
+that no molecule moves by half a box edge between two of them.
+
+In a liquid the shortest lags are ballistic, with ~alpha~ near 2, and
+the longest ones have few time origins. Put the window between them,
+look at ~alpha~, and shift the window to see how much the result
+depends on it. The diffusion coefficient of a simulated liquid also
+depends on the size of the box, through the hydrodynamic interaction
+with the periodic images [cite:@yehHummerDiffusion2004].
+
+For the time that hydrogen bonds persist, see
+[[file:hydrogen-bonds.org][hydrogen-bond lifetimes]].
+
+* References
+
+[cite/t:@allenTildesley2017] describe time correlation functions and
+transport coefficients from simulations.
