@@ -1977,7 +1977,7 @@ class Frame:
             rows.append({"name": name, "rmsd": h.rmsd, "kind": kind})
         return rows
 
-    def soap(self, iatom=None, n_max=3, l_max=6, rcut=None):
+    def soap(self, iatom=None, n_max=3, l_max=6, rcut=None, route=None):
         """SOAP power spectrum of one particle, or of every particle.
 
         Parameters
@@ -1991,12 +1991,34 @@ class Frame:
             Angular momentum cutoff. Default ``6``.
         rcut : float or None, optional
             SOAP cutoff. ``None`` uses :attr:`cutoff`.
+        route : {None, "component", "angle"}, optional
+            How the harmonics of a neighbour are taken. ``"component"`` uses
+            the components of each bond and is the faster route. ``"angle"``
+            uses its two angles and sums over the spherical harmonics of the
+            library. The two agree to rounding.
+            ``None`` (default) follows the environment
+            variable ``SEAMS_SOAP``, which names one of the two and is
+            ``component`` when unset.
 
         Returns
         -------
         list of float or list of list of float
             One spectrum, or one spectrum per particle.
+
+        Raises
+        ------
+        ValueError
+            If ``route`` is not one of the three values.
         """
+        routes = {
+            None: yoda.SoapRoute.process,
+            "component": yoda.SoapRoute.component,
+            "angle": yoda.SoapRoute.angle,
+        }
+        if route not in routes:
+            raise ValueError(
+                f"route must be None, 'component' or 'angle', not {route!r}"
+            )
         r = _positive_distance(self.cutoff if rcut is None else rcut, "rcut")
         n_max = int(n_max)
         l_max = int(l_max)
@@ -2006,14 +2028,16 @@ class Frame:
             return [
                 list(spec)
                 for spec in yoda.soapSpectrumAll(
-                    self.cloud, self.neighbor_list, n_max, l_max, r
+                    self.cloud, self.neighbor_list, n_max, l_max, r, routes[route]
                 )
             ]
         iatom = int(iatom)
         if iatom < 0 or iatom >= self.n_atoms:
             raise IndexError(f"iatom {iatom} outside 0..{self.n_atoms - 1}")
         return list(
-            yoda.soapSpectrum(self.cloud, iatom, self.neighbor_list, n_max, l_max, r)
+            yoda.soapSpectrum(
+                self.cloud, iatom, self.neighbor_list, n_max, l_max, r, routes[route]
+            )
         )
 
     def voronoi_features(self, cutoff=None):

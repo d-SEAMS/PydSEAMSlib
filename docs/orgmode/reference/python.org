@@ -88,7 +88,7 @@ six-ring whose other five vertices carry a label. ~IceFeaturizer~ and
 | ~to_ase~ | ASE ~Atoms~; needs ~pydseamslib[ase]~ |
 | ~to_solvis~ | solvis ~System~; needs ~pydseamslib[solvis]~ |
 | ~steinhardt~ | local and neighbour-averaged ~ql~ |
-| ~soap~ | SOAP power spectrum |
+| ~soap~ | SOAP power spectrum; ~route="angle"~ sums over the spherical harmonics of the library |
 | ~voronoi_features~ | per-atom ~[q4, q6, q8]~ |
 | ~rdf~ | in-memory partial 3D RDF (~yoda.partialRdf~) |
 | ~cn~ | site-site CN to a cutoff (~yoda.coordinationNumber~) |

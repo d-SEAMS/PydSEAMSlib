@@ -1,0 +1,1 @@
+`Frame.soap` takes a `route`, which is `"component"` or `"angle"`. The component route is the default and the faster one. The angle route sums over the spherical harmonics of the library, as earlier releases did. The two agree to rounding. `soapSpectrum` and `soapSpectrumAll` take the same option as a `SoapRoute`.

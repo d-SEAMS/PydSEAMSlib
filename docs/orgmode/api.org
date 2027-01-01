@@ -314,6 +314,7 @@ wrap ~coordinationNumber~, ~runningCN~, ~ionCloud~, and
 | ~BondType~ | Bond classification: staggered, eclipsed, or ~out_of_range~. |
 | ~Result~ | Bond correlation result: ~classifier~ (bond type) and ~c_value~. |
 | ~CrystalKind~ | Crystal template kind: ~other~, ~sc~, ~fcc~, ~hcp~, ~bcc~. |
+| ~SoapRoute~ | How a SOAP spectrum takes the harmonics: ~process~, ~component~, or ~angle~. |
 | ~TemplateHit~ | IRA/Horn overlay hit: ~kind~, ~rmsd~, ~name~. |
 | ~VoronoiWeights~ | Facet-sharing neighbours and facet-area weights of one particle. |
 | ~DensityZ~ | Number-density result: bin centres ~z~, values ~rho~, and selected ~type~. |

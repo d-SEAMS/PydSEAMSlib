@@ -1422,23 +1422,47 @@ NB_MODULE(_yoda, m) {
           nb::arg("yCloud"),
           nb::arg("nList"),
           nb::arg("kNeigh") = 12);
-    m.def("soapSpectrum",
-          &chill::soapSpectrum,
-          "SOAP power spectrum of one particle.",
-          nb::arg("yCloud"),
-          nb::arg("iatom"),
-          nb::arg("nList"),
-          nb::arg("nMax"),
-          nb::arg("lMax"),
-          nb::arg("rcut"));
-    m.def("soapSpectrumAll",
-          &chill::soapSpectrumAll,
-          "SOAP power spectrum of every particle.",
-          nb::arg("yCloud"),
-          nb::arg("nList"),
-          nb::arg("nMax"),
-          nb::arg("lMax"),
-          nb::arg("rcut"));
+    nb::enum_<chill::SoapRoute>(
+        m, "SoapRoute", "How a SOAP spectrum takes the harmonics of a neighbour.")
+        .value("process", chill::SoapRoute::process, "The route named by SEAMS_SOAP.")
+        .value("component", chill::SoapRoute::component, "From the components of each bond.")
+        .value("angle", chill::SoapRoute::angle, "From the two angles of each bond.");
+    m.def(
+        "soapSpectrum",
+        [](const molSys::PointCloud<molSys::Point<double>, double> &yCloud,
+           int iatom,
+           const std::vector<std::vector<int>> &nList,
+           int nMax,
+           int lMax,
+           double rcut,
+           chill::SoapRoute route) {
+            return chill::soapSpectrumBy(route, yCloud, iatom, nList, nMax, lMax, rcut);
+        },
+        "SOAP power spectrum of one particle.",
+        nb::arg("yCloud"),
+        nb::arg("iatom"),
+        nb::arg("nList"),
+        nb::arg("nMax"),
+        nb::arg("lMax"),
+        nb::arg("rcut"),
+        nb::arg("route") = chill::SoapRoute::process);
+    m.def(
+        "soapSpectrumAll",
+        [](const molSys::PointCloud<molSys::Point<double>, double> &yCloud,
+           const std::vector<std::vector<int>> &nList,
+           int nMax,
+           int lMax,
+           double rcut,
+           chill::SoapRoute route) {
+            return chill::soapSpectrumAllBy(route, yCloud, nList, nMax, lMax, rcut);
+        },
+        "SOAP power spectrum of every particle.",
+        nb::arg("yCloud"),
+        nb::arg("nList"),
+        nb::arg("nMax"),
+        nb::arg("lMax"),
+        nb::arg("rcut"),
+        nb::arg("route") = chill::SoapRoute::process);
     m.def("voronoiFeature",
           &chill::voronoiFeature,
           "Per-atom [q4, q6, q8] from the Voronoi-weighted Steinhardt path.",

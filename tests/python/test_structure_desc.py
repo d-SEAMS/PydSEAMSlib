@@ -6,6 +6,9 @@ SOAP spectra, and a linear classifier on Voronoi q4/q6/q8.
 
 from math import isfinite, sqrt
 
+import pytest
+
+import pydseams
 from pydseams import _yoda as yoda
 
 
@@ -93,6 +96,55 @@ def test_soap_spectrum_size_and_cosine():
     dot = sum(x * y for x, y in zip(a, b))
     assert na > 0.0
     assert dot / sqrt(na * nb) > 0.99
+
+
+def _soap_bound(rows, n_max, l_max):
+    """Rounding bound of each entry, from the zeroth degree of each spectrum."""
+    neighbours = 12
+    for row in rows:
+        for i in range(n_max):
+            for j in range(n_max):
+                own = row[(i * n_max + i) * (l_max + 1)]
+                other = row[(j * n_max + j) * (l_max + 1)]
+                for degree in range(l_max + 1):
+                    # At degree zero an entry is W_i W_j / (4 pi).
+                    yield (
+                        (neighbours + 8 * degree + 16)
+                        * 2.0**-52
+                        * (2 * degree + 1)
+                        * sqrt(own * other)
+                    )
+
+
+def test_soap_routes_agree_to_rounding(monkeypatch):
+    cloud = _fcc_cloud()
+    n_list = yoda.neighListO(rcutoff=3.2, yCloud=cloud, typeI=1)
+    route = yoda.SoapRoute
+    component = yoda.soapSpectrumAll(cloud, n_list, 3, 6, 3.2, route.component)
+    angle = yoda.soapSpectrumAll(cloud, n_list, 3, 6, 3.2, route=route.angle)
+    assert list(component[4]) == list(
+        yoda.soapSpectrum(cloud, 4, n_list, 3, 6, 3.2, route=route.component)
+    )
+    assert list(angle[4]) == list(
+        yoda.soapSpectrum(cloud, 4, n_list, 3, 6, 3.2, route=route.angle)
+    )
+    entries = [x for row in component for x in row]
+    others = [x for row in angle for x in row]
+    assert len(entries) == cloud.nop * 3 * 3 * 7
+    for x, y, bound in zip(entries, others, _soap_bound(angle, 3, 6), strict=True):
+        assert abs(x - y) <= bound
+
+
+def test_frame_soap_names_its_route():
+    cloud = _fcc_cloud()
+    frame = pydseams.Frame.from_arrays(
+        [[p.x, p.y, p.z] for p in cloud.pts], list(cloud.box), cutoff=3.2
+    )
+    default = frame.soap(iatom=0)
+    assert default == frame.soap(iatom=0, route="component")
+    assert frame.soap(route="angle")[0] == frame.soap(iatom=0, route="angle")
+    with pytest.raises(ValueError, match="route"):
+        frame.soap(iatom=0, route="angles")
 
 
 def test_linear_classifier_separates_fcc_bcc_voronoi():
