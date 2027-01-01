@@ -7,10 +7,10 @@ name: Build wheels
 # every build host needs cargo.
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - pyproject.toml
       - meson.build
@@ -31,8 +31,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: wheels-${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
-  cancel-in-progress: ${{ !inputs.release_tag && !startsWith(github.ref, 'refs/tags/') }}
+  group: wheels-${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !inputs.release_tag && (github.event_name == 'pull_request' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/'))) }}
 
 env:
   RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
