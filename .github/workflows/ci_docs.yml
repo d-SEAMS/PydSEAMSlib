@@ -57,7 +57,7 @@ jobs:
       - name: Generate Docs
         run: |
           pip install numpy \
-            "meerkat-stats[site] @ git+https://github.com/TurtleTech-ehf/meerkat.git@v0.10.1" \
+            "meerkat-stats[site] @ git+https://github.com/TurtleTech-ehf/meerkat.git@v0.13.0" \
             sphinxcontrib-bibtex sphinx-contributors sphinxcontrib-mermaid
           DSEAMS_BUILD=bbdir python tests/dseams/run_unittest.py \
             --script "$(command -v sphinx-build)" -- -b html docs/source html
