@@ -6,9 +6,6 @@
   pkg-config,
   cmake,
   eigen,
-  blas,
-  lapack,
-  libhwy,
   llvmPackages,
   stdenv,
   cargo,
@@ -122,63 +119,41 @@ let
         exit 1
       fi
     '';
-  geometryLibrary = { pname, version, owner, rev, hash, cargoHash }:
-    rustPlatform.buildRustPackage rec {
-      inherit pname version cargoHash;
-      src = fetchFromGitHub { inherit owner rev hash; repo = pname; };
-      cargoBuildFlags = [ "--package" pname "--lib" ];
-      cargoTestFlags = [ "--package" pname ];
-      RAYON_NUM_THREADS = "8";
-      LINKCELL_OPENMP = "0";
-      preBuild = darwinCdylibHook "lib${pname}.dylib";
-      postInstall = ''
-        mkdir -p "$out/include" "$out/lib/pkgconfig"
-        cp include/*.h include/*.hpp "$out/include/"
-        cat > "$out/lib/pkgconfig/${pname}.pc" <<EOF
-        prefix=$out
-        libdir=$out/lib
-        includedir=$out/include
-        Name: ${pname}
-        Description: Periodic geometry library
-        Version: ${version}
-        Libs: -L$out/lib -l${pname}
-        Libs.private: -lpthread -lm ${lib.optionalString (!stdenv.hostPlatform.isDarwin) "-ldl"}
-        Cflags: -I$out/include
-        EOF
-      '' + assertDarwinInstallName "lib${pname}.dylib";
-    };
-  minimage = geometryLibrary {
-    pname = "minimage";
-    version = "0.1.4";
-    owner = "lode-org";
-    rev = "ce6dfb175f32459de1ee06dfeb70e8a718f61876";
-    hash = "sha256-8Y9UFgj7hEiXcRNpUa0cHx6aT01QomJWCvvAuBfXya0=";
-    cargoHash = "sha256-8NSCv17ACkQbkBnycIZ3K9mUUOWwYX4u7OMii2F2znk=";
-  };
   linkcellSrc = fetchFromGitHub {
     owner = "d-SEAMS";
     repo = "linkcell";
-    rev = "v0.8.8";
-    hash = "sha256-3OHwl/eVW/DyLMuracdiV8oN2DtnHIQlFMaESYcOuu4=";
+    rev = "6034c3b2dce25382b23afd885081e95cf6b0b46b";
+    hash = "sha256-LQmbpNaiXyIyooTkmT/Y1fMYSkGnL/iNViJDTSTLirg=";
+  };
+  minimageSrc = fetchFromGitHub {
+    owner = "lode-org";
+    repo = "minimage";
+    rev = "a9796f6a4a7c1b186a35099083b2b11a4a8c8b28";
+    hash = "sha256-SBHr8In2VMc+LRpCa1n/m67qIywY/jJ2Z8RCWxhLoRg=";
   };
   rgsafemathSrc = fetchFromGitHub {
     owner = "OmniPotentRPC";
     repo = "rgsafemath";
-    rev = "v0.9.0";
-    hash = "sha256-i/MYLdFMgS4vn1N7NrMw1nTnXVr0AoJmIvm/A9aFxl4=";
+    rev = "99e4c793697835f75111b99f21e2fa6aa2c699bf";
+    hash = "sha256-ZUwa5X9tZObCOPWhsqaLKXd1ndFDsnTmg2v94+VfFzE=";
   };
   rgsafemathCargoVendor = rustPlatform.fetchCargoVendor {
     src = rgsafemathSrc;
-    hash = "sha256-gPZdOsMzJAOO1SckD0EsNDaJkhBfdLQJ5Qg/Nc3LkkE=";
+    hash = "sha256-OFlHbzwhkgphYySirqLwt0DK0fU0mQ3Zf/GcuUaz7U0=";
   };
   linkcellCargoVendor = rustPlatform.fetchCargoVendor {
     src = linkcellSrc;
-    hash = "sha256-iGrTF2pQWURLL0HNMqZnO+iP5suJy4Kf1vc7E3YgWlU=";
+    hash = "sha256-ke4bNmuX3kI8ROzo07CMKxwlgGaq0wnpjNMc1hauJUk=";
+  };
+  minimageCargoVendor = rustPlatform.fetchCargoVendor {
+    src = minimageSrc;
+    hash = "sha256-0TrnnQXAwJ5Ex4DvEhKcfG3PgSjnrtDMA6FvqsBRYa4=";
   };
   cargoHome = runCommand "pydseams-cargo-home" { } ''
     mkdir -p "$out/source-registry-0"
     cp -R ${linkcellCargoVendor}/source-registry-0/. "$out/source-registry-0/"
     chmod -R u+w "$out/source-registry-0"
+    cp -R --no-clobber ${minimageCargoVendor}/source-registry-0/. "$out/source-registry-0/"
     cp -R --no-clobber ${rgsafemathCargoVendor}/source-registry-0/. "$out/source-registry-0/"
     cat > "$out/config.toml" <<EOF
     [source.vendored-source-registry-0]
@@ -200,14 +175,18 @@ let
   # pkg-config; the sandbox cannot run the cargo wrap.
   readcon-core = rustPlatform.buildRustPackage rec {
     pname = "readcon-core";
-    version = "0.16.2";
+    version = "0.27.4";
     src = fetchFromGitHub {
       owner = "lode-org";
       repo = pname;
-      rev = "9e12ea9727d5f3c85d8eeb4d927beb634e1bdb59";
-      hash = "sha256-N3dH/eGnulSuq2aV0ghRul0v/OZZE5UBUUc/sUgnUB4=";
+      rev = "1f60f03bc1dbe47a76f7fcc51c2f74bb577212bc";
+      hash = "sha256-VFd1vkdmfMQ4oGBkZN4fSbkvXABoOy0f/75vnhFaeO4=";
     };
-    cargoHash = "sha256-VB5P5YC6JpXTy4cxAZc6kdiEUIw5WquMOlyfhn2NS3I=";
+    cargoHash = "sha256-zd/Sq7HBrampjfNwKlpgYdsskvY42/Z4wChJ0sjhv+Q=";
+    # zlib-ng, which reads the compressed frames, builds with CMake.
+    nativeBuildInputs = [ cmake ];
+    dontUseCmakeConfigure = true;
+    buildFeatures = [ "capi" ];
     cargoBuildFlags = [ "--lib" ];
     cargoTestFlags = [ "--lib" ];
     preBuild = darwinCdylibHook "libreadcon_core.dylib";
@@ -325,10 +304,6 @@ python3.pkgs.buildPythonPackage {
 
   buildInputs = [
     eigen
-    blas
-    lapack
-    libhwy
-    minimage
     readcon-core
     python3.pkgs.nanobind
   ]
@@ -368,11 +343,16 @@ python3.pkgs.buildPythonPackage {
     chmod -R u+w subprojects/seams-core
 
     # Meson builds Linkcell's Rust archive and its shared exception library.
+    # Linkcell reads minimage from the directory beside its own.
     cp -R ${linkcellSrc} subprojects/linkcell
+    cp -R ${minimageSrc} subprojects/minimage
     cp -R ${rgsafemathSrc} subprojects/rgsafemath
     chmod -R u+w subprojects/rgsafemath
+    chmod -R u+w subprojects/minimage
+    patchShebangs subprojects/minimage/scripts
     chmod -R u+w subprojects/linkcell
     cp subprojects/seams-core/subprojects/linkcell.wrap subprojects/linkcell.wrap
+    cp subprojects/seams-core/subprojects/minimage.wrap subprojects/minimage.wrap
     cp subprojects/seams-core/subprojects/rgsafemath.wrap subprojects/rgsafemath.wrap
 
     cp -r ${nanobindSrc} subprojects/nanobind-2.14.0

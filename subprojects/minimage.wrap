@@ -1,8 +1,8 @@
 [wrap-git]
 url = https://github.com/lode-org/minimage.git
-revision = v0.1.4
+# A commit after v0.5.0, which builds beside any accepted rgsafemath.
+revision = a9796f6a4a7c1b186a35099083b2b11a4a8c8b28
 depth = 1
-diff_files = minimage-cargo-target.patch
 
 [provide]
 minimage = minimage_dep

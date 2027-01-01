@@ -143,7 +143,7 @@ The contributing guide at the repository root has the layout, the test
 commands and the commit conventions.
 
 Building the bundled engine from a checkout or sdist needs a C++20
-compiler and Cargo with Rust 1.89 or newer for rgsafemath 0.9.0.
+compiler and Cargo with Rust 1.91.1 or newer for linkcell and minimage.
 Prebuilt wheels include the engine. Set `SEAMS_PRODUCT` and `SEAMS_SUM`
 before starting Python. For instance, `SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier`
 selects compensated products and sums. The defaults are `fp64` and `left`.

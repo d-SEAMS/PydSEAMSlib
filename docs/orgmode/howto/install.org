@@ -11,7 +11,7 @@ optionally with ASE, solvis, or MDAnalysis integrations.
 
 - Python 3.11 or later
 - pip, pixi, or a source build toolchain (C++20 compiler, Meson, and
-  Rust 1.89+ with ~cargo~ for the bundled engine)
+  Rust 1.91.1+ with ~cargo~ for the bundled engine)
 
 Prebuilt wheels bundle the d-SEAMS C++ engine so no local compilation
 is needed for standard installation.
@@ -79,7 +79,7 @@ shell with ~pytest~ and ~hypothesis~.
 
 * Choose the arithmetic
 
-The engine always uses rgsafemath for these modes, 0.9.0 in the bundled
+The engine always uses rgsafemath for these modes, 0.26.0 in the bundled
 engine. A separate engine installation has 0.7.0 or newer and prints its
 version with ~pkg-config --variable=rgsafemath_version seams-core~.
 

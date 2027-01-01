@@ -1,9 +1,8 @@
 [wrap-git]
 url = https://github.com/d-SEAMS/linkcell.git
-# Annotated tag v0.8.8.
-revision = c13e12a43a17c5c0dad96a0ee4746012dcfc159a
+# A commit after v0.11.0, which builds beside any accepted rgsafemath.
+revision = 6034c3b2dce25382b23afd885081e95cf6b0b46b
 depth = 1
-diff_files = linkcell-musl-affinity.patch
 
 [provide]
 linkcell = linkcell_dep
